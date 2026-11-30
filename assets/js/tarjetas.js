@@ -431,16 +431,35 @@
         if (chartSaludMaterna) { chartSaludMaterna.destroy(); chartSaludMaterna = null; }
         if (chartSaludInfantil) { chartSaludInfantil.destroy(); chartSaludInfantil = null; }
 
+        let saludData = {};
+        try {
+            const rawSalud = localStorage.getItem('gesmujer_salud_datos');
+            if (rawSalud) saludData = JSON.parse(rawSalud);
+        } catch(e) {
+            console.error('Error al leer datos de salud:', e);
+        }
+        const valorSalud = (id, valorPredeterminado) => {
+            const valor = Number(saludData[id]);
+            return Number.isFinite(valor) ? valor : valorPredeterminado;
+        };
+
         // 1. 10 Principales Causas de Defunción en Mujeres (GRÁFICA DE BARRAS)
         const ctx0 = document.getElementById('canvasSaludCausas');
         if (ctx0) {
+            const causasValoresActuales = [
+                'salud_enf_endocrinas', 'salud_enf_corazon', 'salud_enf_digestivo',
+                'salud_enf_respiratorio', 'salud_enf_cerebrovascular', 'salud_enf_hipertensiva',
+                'salud_enf_tumores_dig', 'salud_enf_tumores_gen', 'salud_enf_urinario',
+                'salud_enf_tumores_mama'
+            ].map((id, index) => valorSalud(id, causasValoresMujeres[index]));
+
             chartSaludCausas = new Chart(ctx0.getContext('2d'), {
                 type: 'bar',
                 data: {
                     labels: causasLabelsEje,
                     datasets: [{
                         label: 'Defunciones registradas (Mujeres)',
-                        data: causasValoresMujeres,
+                        data: causasValoresActuales,
                         backgroundColor: '#48b5c4',
                         hoverBackgroundColor: '#369da8',
                         borderRadius: 4,
@@ -526,6 +545,12 @@
                 'Disparo de arma de fuego',
                 'Otras causas'
             ];
+            const suicidioValores = [
+                valorSalud('salud_suicidio_ahorcamiento', 33),
+                valorSalud('salud_suicidio_envenenamiento', 7),
+                valorSalud('salud_suicidio_arma', 1),
+                valorSalud('salud_Otra_causa', 0)
+            ];
             chartSaludSuicidio = new Chart(ctx1.getContext('2d'), {
                 type: 'bar',
                 data: {
@@ -537,7 +562,7 @@
                     ],
                     datasets: [{
                         label: 'Defunciones registradas ',
-                        data: [33, 7, 1, 0],
+                        data: suicidioValores,
                         backgroundColor: ['#60ced8', '#e67eb7', '#5aa348', '#ecb0a0'],
                         borderRadius: 6,
                         borderWidth: 1,
@@ -613,6 +638,13 @@
         // 3. Tumor maligno de la mama
         const ctx2 = document.getElementById('canvasSaludMama');
         if (ctx2) {
+            const mamaValores = [
+                'salud_mama_15_19', 'salud_mama_20_24', 'salud_mama_25_29', 'salud_mama_30_34',
+                'salud_mama_35_39', 'salud_mama_40_44', 'salud_mama_45_49', 'salud_mama_50_54',
+                'salud_mama_55_59', 'salud_mama_60_64', 'salud_mama_65_69', 'salud_mama_70_74',
+                'salud_mama_75_79', 'salud_mama_80_84', 'salud_mama_85_mas', 'salud_mama_noesp'
+            ].map((id, index) => valorSalud(id, [0, 0, 2, 4, 11, 19, 18, 23, 19, 24, 30, 22, 10, 16, 12, 0][index]));
+
             chartSaludMama = new Chart(ctx2.getContext('2d'), {
                 type: 'bar',
                 data: {
@@ -623,7 +655,7 @@
                     ],
                     datasets: [{
                         label: 'Defunciones por grupo quinquenal',
-                        data: [0, 0, 2, 4, 11, 19, 18, 23, 19, 24, 30, 22, 10, 16, 12, 0],
+                        data: mamaValores,
                         backgroundColor: [
                             '#60ced8', '#e67eb7', '#5aa348', '#e39d8a',
                             '#60ced8', '#e67eb7', '#5aa348', '#e39d8a',
@@ -651,7 +683,7 @@
                             clip: false,
                             offset: 4, color: '#263238',
                             font: { weight: 'bold', size: 9 },
-                            formatter: v => (v && v > 0) ? Number(v).toLocaleString('es-MX') : ''
+                            formatter: v => v != null ? Number(v).toLocaleString('es-MX') : ''
                         },
                         tooltip: { callbacks: { label: c => ' ' + Number(c.raw).toLocaleString('es-MX') + ' defunciones' } }
                     },
@@ -680,6 +712,16 @@
         // 4. Diabetes mellitus
         const ctx3 = document.getElementById('canvasSaludDiabetes');
         if (ctx3) {
+            const diabetesValores = [
+                'salud_diabetes_0_4', 'salud_diabetes_5_9', 'salud_diabetes_10_14',
+                'salud_diabetes_15_19', 'salud_diabetes_20_24', 'salud_diabetes_25_29',
+                'salud_diabetes_30_34', 'salud_diabetes_35_39', 'salud_diabetes_40_44',
+                'salud_diabetes_45_49', 'salud_diabetes_50_54', 'salud_diabetes_55_59',
+                'salud_diabetes_60_64', 'salud_diabetes_65_69', 'salud_diabetes_70_74',
+                'salud_diabetes_75_79', 'salud_diabetes_80_84', 'salud_diabetes_85_mas',
+                'salud_diabetes_noesp'
+            ].map((id, index) => valorSalud(id, [0, 0, 0, 3, 3, 8, 10, 17, 59, 80, 170, 230, 291, 336, 359, 313, 294, 347, 0][index]));
+
             chartSaludDiabetes = new Chart(ctx3.getContext('2d'), {
                 type: 'bar',
                 data: {
@@ -690,7 +732,7 @@
                     ],
                     datasets: [{
                         label: 'Defunciones por grupo quinquenal',
-                        data: [0, 0, 0, 3, 3, 8, 10, 17, 59, 80, 170, 230, 291, 336, 359, 313, 294, 347, 0],
+                        data: diabetesValores,
                         backgroundColor: [
                             '#60ced8', '#e67eb7', '#5aa348', '#e39d8a',
                             '#60ced8', '#e67eb7', '#5aa348', '#e39d8a',
@@ -719,7 +761,7 @@
                             clip: false,
                             offset: 4, color: '#263238',
                             font: { weight: 'bold', size: 9 },
-                            formatter: v => (v && v > 0) ? Number(v).toLocaleString('es-MX') : ''
+                            formatter: v => v != null ? Number(v).toLocaleString('es-MX') : ''
                         },
                         tooltip: { callbacks: { label: c => ' ' + Number(c.raw).toLocaleString('es-MX') + ' defunciones' } }
                     },
@@ -780,7 +822,13 @@
                 'Causas indirectas '
             ];
 
-            const causasMaternasValores = [2, 2, 24, 1, 3, 1, 1, 1, 6, 3, 7, 1, 6];
+            const causasMaternasValores = [
+                'salud_materna_genitourinarios', 'salud_materna_placenta', 'salud_materna_directas',
+                'salud_materna_aborto', 'salud_materna_hipertensivos', 'salud_materna_feto',
+                'salud_materna_infeccion', 'salud_materna_diabetes', 'salud_materna_hemorragia',
+                'salud_materna_complicaciones', 'salud_materna_directas_no_aborto',
+                'salud_materna_no_especificada', 'salud_materna_indirectas'
+            ].map((id, index) => valorSalud(id, [2, 2, 24, 1, 3, 1, 1, 1, 6, 3, 7, 1, 6][index]));
             chartSaludMaterna = new Chart(ctx4.getContext('2d'), {
                 type: 'bar',
                 data: {
@@ -897,7 +945,12 @@
                 'Endocrinas y metabólicas',
                 'Enf. del sistema nervioso'
             ];
-            const infantilValores = [105, 53, 31, 10, 7, 5, 5, 4, 4, 3];
+            const infantilValores = [
+                'salud_infantil_perinatal', 'salud_infantil_malformaciones', 'salud_infantil_respiratorio',
+                'salud_infantil_intestinales', 'salud_infantil_accidentes', 'salud_infantil_viricas',
+                'salud_infantil_sintomas', 'salud_infantil_bacterianas', 'salud_infantil_endocrinas',
+                'salud_infantil_nervioso'
+            ].map((id, index) => valorSalud(id, [105, 53, 31, 10, 7, 5, 5, 4, 4, 3][index]));
             chartSaludInfantil = new Chart(ctx5.getContext('2d'), {
                 type: 'bar',
                 data: {
@@ -1411,6 +1464,18 @@
         if (chartVivServicios) { chartVivServicios.destroy(); chartVivServicios = null; }
         if (chartVivPisos) { chartVivPisos.destroy(); chartVivPisos = null; }
 
+        let viviendaData = {};
+        try {
+            const rawViv = localStorage.getItem('gesmujer_vivienda_datos');
+            if (rawViv) viviendaData = JSON.parse(rawViv);
+        } catch(e) {
+            console.error('Error al leer datos de vivienda:', e);
+        }
+        const valorVivienda = (id, valorPredeterminado) => {
+            const valor = Number(viviendaData[id]);
+            return Number.isFinite(valor) ? valor : valorPredeterminado;
+        };
+
         // 1. Viviendas según disponibilidad de servicios
         const ctx0 = document.getElementById('canvasVivServicios');
         if (ctx0) {
@@ -1425,7 +1490,12 @@
                     ],
                     datasets: [{
                         label: '',
-                        data: [1093796, 1090470, 901346, 455703],
+                        data: [
+                            valorVivienda('viv_serv_electricidad', 1093796),
+                            valorVivienda('viv_serv_sanitario', 1090470),
+                            valorVivienda('viv_serv_drenaje', 901346),
+                            valorVivienda('viv_serv_agua', 455703)
+                        ],
                         backgroundColor: ['#48b5c4', '#60ced8', '#5aa348', '#ecb0a0'],
                         borderRadius: 6,
                         borderWidth: 1,
@@ -1495,20 +1565,11 @@
         // 2. Viviendas según material en pisos
         const ctx1 = document.getElementById('canvasVivPisos');
         if (ctx1) {
-            let vivPisosData = [969778, 149170, 2898];
-            try {
-                const rawViv = localStorage.getItem('gesmujer_vivienda_datos');
-                if (rawViv) {
-                    const dV = JSON.parse(rawViv);
-                    if (dV.viv_pisos_firme !== undefined && dV.viv_pisos_tierra !== undefined && dV.viv_pisos_noesp !== undefined) {
-                        vivPisosData = [
-                            parseFloat(dV.viv_pisos_firme) || 0,
-                            parseFloat(dV.viv_pisos_tierra) || 0,
-                            parseFloat(dV.viv_pisos_noesp) || 0
-                        ];
-                    }
-                }
-            } catch(e) {}
+            const vivPisosData = [
+                valorVivienda('viv_pisos_firme', 969778),
+                valorVivienda('viv_pisos_tierra', 149170),
+                valorVivienda('viv_pisos_noesp', 2898)
+            ];
 
             chartVivPisos = new Chart(ctx1.getContext('2d'), {
                 type: 'bar',

@@ -1353,19 +1353,9 @@
             if (prev) {
                 localStorage.setItem('gesmujer_salud_datos_prev', prev);
             }
-            const ids = [
-                'salud_enf_endocrinas', 'salud_enf_corazon', 'salud_enf_digestivo', 'salud_enf_respiratorio',
-                'salud_enf_cerebrovascular', 'salud_enf_hipertensiva', 'salud_enf_tumores_dig',
-                'salud_enf_tumores_gen', 'salud_enf_urinario', 'salud_enf_tumores_mama',
-                'salud_suicidio_ahorcamiento', 'salud_suicidio_envenenamiento', 'salud_suicidio_arma',
-                'salud_mama_35_44', 'salud_mama_45_54', 'salud_mama_55_64', 'salud_mama_65_mas',
-                'salud_diabetes_sub50', 'salud_diabetes_50_64', 'salud_diabetes_65_79', 'salud_diabetes_80_mas',
-                'salud_materna_rmm', 'salud_materna_defunciones', 'salud_infantil_tasa', 'salud_infantil_defunciones'
-            ];
             const data = {};
-            ids.forEach(id => {
-                const el = document.getElementById(id);
-                if (el) data[id] = parseFloat(el.value) || 0;
+            document.querySelectorAll('#adminView_salud input[type="number"]').forEach(el => {
+                data[el.id] = parseFloat(el.value) || 0;
             });
             localStorage.setItem('gesmujer_salud_datos', JSON.stringify(data));
             if (typeof window.renderizarSaludINEGI === 'function') {
@@ -3295,6 +3285,31 @@
         if (window.AdminDatosUI && typeof window.AdminDatosUI.init === 'function') {
             window.AdminDatosUI.init();
         }
+
+        const guardadosAutomaticos = {
+            nacional: 'guardarNacional',
+            estatal: 'guardarEstatal',
+            salud: 'guardarSalud',
+            educacion: 'guardarEducacion',
+            vivienda: 'guardarVivienda',
+            ingreso: 'guardarIngreso',
+            lenguas: 'guardarLenguas',
+            violencia: 'guardarViolencia',
+            ciberacoso: 'guardarCiberacoso'
+        };
+        document.addEventListener('change', function(event) {
+            const input = event.target;
+            if (!input || input.tagName !== 'INPUT' || input.type !== 'number') return;
+
+            const vista = input.closest('.admin-form-box[id^="adminView_"]');
+            if (!vista) return;
+
+            const categoria = vista.id.slice('adminView_'.length);
+            const metodo = guardadosAutomaticos[categoria];
+            if (metodo && typeof window.AdminDatosUI[metodo] === 'function') {
+                window.AdminDatosUI[metodo]();
+            }
+        });
     }
 
     if (document.readyState === 'loading') {

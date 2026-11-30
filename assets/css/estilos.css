@@ -637,7 +637,7 @@ html.recarga-modal-activa .modal-backdrop {
     transition: none !important;
 }
 
-/* PANEL DE ADMINISTRACIÓN —  */
+/* PANEL DE ADMINISTRACIÓN */
 
 .admin-discreto-trigger {
     background: transparent;
@@ -921,6 +921,7 @@ h1, h2, h3, h4, h5, h6,
     min-height: 100vh;
     height: auto;
     background: #f0f4f8;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
 /* Sidebar */
@@ -997,7 +998,7 @@ h1, h2, h3, h4, h5, h6,
     margin-bottom: 1px;
 }
 .admin-perfil-nombre {
-    font-family: 'Montserrat', sans-serif;
+    font-family: 'Inter', sans-serif;
     font-weight: 800;
     font-size: 0.95rem;
     color: #07262d;
@@ -1049,7 +1050,7 @@ h1, h2, h3, h4, h5, h6,
     color: #083344;
     font-size: 0.84rem;
     font-weight: 600;
-    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-family: 'Inter', sans-serif;
     outline: none;
     transition: all 0.25s ease;
     box-shadow: 0 2px 8px rgba(13, 92, 102, 0.08);
@@ -1111,6 +1112,7 @@ h1, h2, h3, h4, h5, h6,
     color: #07262d;
     font-size: 0.88rem;
     font-weight: 700;
+    font-family: 'Inter', sans-serif;
     text-align: left;
     cursor: pointer;
     transition: all 0.2s ease;
@@ -1171,6 +1173,7 @@ h1, h2, h3, h4, h5, h6,
     color: #dc2626;
     font-size: 0.82rem;
     font-weight: 700;
+    font-family: 'Inter', sans-serif;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1219,7 +1222,7 @@ h1, h2, h3, h4, h5, h6,
     padding: 7px 14px;
     font-size: 0.80rem;
     font-weight: 700;
-    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-family: 'Inter', sans-serif;
     border: 1px solid #cbd5e1;
     background: #ffffff;
     border-radius: 8px;
@@ -1245,7 +1248,7 @@ h1, h2, h3, h4, h5, h6,
     border-color: #dc2626;
 }
 .admin-topbar-title {
-    font-family: 'Montserrat', sans-serif;
+    font-family: 'Inter', sans-serif;
     font-size: 1.25rem;
     font-weight: 800;
     color: #102a43;
@@ -1290,7 +1293,7 @@ h1, h2, h3, h4, h5, h6,
     margin-bottom: 12px;
 }
 .admin-kpi-value {
-    font-family: 'Montserrat', sans-serif;
+    font-family: 'Inter', sans-serif;
     font-size: 2.1rem;
     font-weight: 800;
     color: #102a43;
@@ -1379,4 +1382,167 @@ h1, h2, h3, h4, h5, h6,
 .recuadro-ciberacoso {
     background: linear-gradient(135deg, #8e24aa, #d81b60) !important;
     color: #ffffff !important;
+}
+
+/* ============================================================
+   FUENTE INTER LOCAL — se carga desde assets/fonts/
+   Sin dependencia de internet. Usada solo en el panel admin.
+   ============================================================ */
+@font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 300;
+    font-display: swap;
+    src: url('../fonts/inter-300.ttf') format('truetype');
+}
+@font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('../fonts/inter-400.woff2') format('woff2'),
+         url('../fonts/inter-400.ttf') format('truetype');
+}
+@font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url('../fonts/inter-500.woff2') format('woff2'),
+         url('../fonts/inter-500.ttf') format('truetype');
+}
+@font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url('../fonts/inter-600.woff2') format('woff2'),
+         url('../fonts/inter-600.ttf') format('truetype');
+}
+@font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('../fonts/inter-700.ttf') format('truetype');
+}
+@font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 800;
+    font-display: swap;
+    src: url('../fonts/inter-800.ttf') format('truetype');
+}
+
+/* ============================================================
+   TIPOGRAFÍA INTER — PANEL ADMINISTRACIÓN
+   Especificidad alta para ganar a Bootstrap.
+   Solo afecta .admin-dashboard-layout y sus descendientes.
+   ============================================================ */
+
+/* Cascada base: todo el panel hereda Inter */
+.admin-dashboard-layout {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* Selector universal dentro del panel con !important para ganar a Bootstrap */
+.admin-dashboard-layout *:not(i):not(.fa):not([class*="fa-"]):not([class*="fas"]):not([class*="far"]):not([class*="fab"]) {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+}
+
+/* Inputs y campos — tamaño y espaciado correcto */
+.admin-dashboard-layout input.form-control,
+.admin-dashboard-layout select.form-select,
+.admin-dashboard-layout textarea.form-control,
+.admin-dashboard-layout .form-control,
+.admin-dashboard-layout .form-select {
+    font-family: 'Inter', sans-serif !important;
+    font-size: 0.875rem !important;
+    font-weight: 500 !important;
+    letter-spacing: 0.01em;
+    color: #1e293b !important;
+}
+
+/* Botones */
+.admin-dashboard-layout button,
+.admin-dashboard-layout .btn,
+.admin-dashboard-layout [type="button"],
+.admin-dashboard-layout [type="submit"] {
+    font-family: 'Inter', sans-serif !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.01em;
+}
+
+/* Títulos y headings — Inter Bold, nada de Montserrat en el admin */
+.admin-dashboard-layout h1,
+.admin-dashboard-layout h2,
+.admin-dashboard-layout h3,
+.admin-dashboard-layout h4,
+.admin-dashboard-layout h5,
+.admin-dashboard-layout h6 {
+    font-family: 'Inter', sans-serif !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.02em;
+    color: #0f172a;
+}
+
+/* Labels, textos auxiliares */
+.admin-dashboard-layout label,
+.admin-dashboard-layout .form-label,
+.admin-dashboard-layout small,
+.admin-dashboard-layout .small,
+.admin-dashboard-layout .text-muted,
+.admin-dashboard-layout p {
+    font-family: 'Inter', sans-serif !important;
+}
+
+/* Tabs / pills de navegación */
+.admin-dashboard-layout .nav-link,
+.admin-dashboard-layout .nav-pills .nav-link,
+.admin-dashboard-layout .nav-tabs .nav-link {
+    font-family: 'Inter', sans-serif !important;
+    font-weight: 600 !important;
+    font-size: 0.84rem !important;
+}
+
+/* Badges */
+.admin-dashboard-layout .badge {
+    font-family: 'Inter', sans-serif !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.02em;
+}
+
+/* Menú lateral */
+.admin-dashboard-layout .admin-menu-btn,
+.admin-dashboard-layout .menu-label,
+.admin-dashboard-layout .admin-nav-section-title {
+    font-family: 'Inter', sans-serif !important;
+}
+
+/* Topbar título */
+.admin-dashboard-layout .admin-topbar-title {
+    font-family: 'Inter', sans-serif !important;
+    font-size: 1.15rem !important;
+    font-weight: 700 !important;
+    color: #0f172a !important;
+    letter-spacing: -0.02em;
+}
+
+/* Nombre perfil sidebar */
+.admin-dashboard-layout .admin-perfil-nombre {
+    font-family: 'Inter', sans-serif !important;
+    font-weight: 700 !important;
+}
+
+/* Buscador sidebar */
+.admin-dashboard-layout .admin-search-input {
+    font-family: 'Inter', sans-serif !important;
+}
+
+/* Logout btn */
+.admin-dashboard-layout .btn-sidebar-logout {
+    font-family: 'Inter', sans-serif !important;
+    font-weight: 600 !important;
 }
