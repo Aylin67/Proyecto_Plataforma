@@ -95,6 +95,9 @@
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     if (parsed && parsed.estados && parsed.estatal && parsed.regiones) {
+                        if (!parsed.nacionalTotal) {
+                            parsed.nacionalTotal = JSON.parse(JSON.stringify(DATOS_DEFAULT.nacionalTotal));
+                        }
                         this._datos = parsed;
                         return;
                     }
@@ -155,8 +158,17 @@
         obtenerEstatal: function() {
             return this.getEstatal();
         },
-        actualizarEstado: function(id, data) {
+        actualizarEstado: function(id, data, muj, hom) {
+            if (typeof data === 'number' || (data !== null && typeof data !== 'object')) {
+                return this.guardarEstado(id, { pob: data, mujeres: muj, hombres: hom });
+            }
             return this.guardarEstado(id, data);
+        },
+        actualizarEstatal: function(data, muj, hom) {
+            if (typeof data === 'number' || (data !== null && typeof data !== 'object')) {
+                return this.guardarEstatal({ pob: data, mujeres: muj, hombres: hom });
+            }
+            return this.guardarEstatal(data);
         },
         persistir: function() {
             return this.guardarEnStorage();
@@ -164,6 +176,9 @@
 
         getNacional: function() {
             if (!this._datos) this.cargar();
+            if (!this._datos.nacionalTotal) {
+                this._datos.nacionalTotal = JSON.parse(JSON.stringify(DATOS_DEFAULT.nacionalTotal));
+            }
             const n = this._datos.nacionalTotal;
             const total = Number(n.pob) || 0;
             const mujeres = Number(n.mujeres) || 0;
@@ -186,10 +201,30 @@
 
         guardarNacional: function(pob, mujeres, hombres) {
             if (!this._datos) this.cargar();
+            if (!this._datos.nacionalTotal) {
+                this._datos.nacionalTotal = JSON.parse(JSON.stringify(DATOS_DEFAULT.nacionalTotal));
+            }
+            let nuevoPob, nuevoMuj, nuevoHom;
+            if (pob !== null && typeof pob === 'object') {
+                nuevoPob = Number(pob.pob) || 0;
+                nuevoMuj = Number(pob.mujeres) || 0;
+                nuevoHom = Number(pob.hombres) || 0;
+            } else {
+                nuevoPob = Number(pob) || 0;
+                nuevoMuj = Number(mujeres) || 0;
+                nuevoHom = Number(hombres) || 0;
+            }
+            if (
+                this._datos.nacionalTotal.pob === nuevoPob &&
+                this._datos.nacionalTotal.mujeres === nuevoMuj &&
+                this._datos.nacionalTotal.hombres === nuevoHom
+            ) {
+                return;
+            }
             this.guardarSnapshot();
-            this._datos.nacionalTotal.pob = Number(pob) || 0;
-            this._datos.nacionalTotal.mujeres = Number(mujeres) || 0;
-            this._datos.nacionalTotal.hombres = Number(hombres) || 0;
+            this._datos.nacionalTotal.pob = nuevoPob;
+            this._datos.nacionalTotal.mujeres = nuevoMuj;
+            this._datos.nacionalTotal.hombres = nuevoHom;
             this.notificarCambio('nacional', this.getNacional());
         },
 
@@ -253,15 +288,22 @@
 
             const idx = this._datos.estados.findIndex(e => e.id === est.id);
             if (idx !== -1) {
+                const cur = this._datos.estados[idx];
+                const nextPob = nuevosDatos.pob !== undefined ? (Number(nuevosDatos.pob) || 0) : cur.pob;
+                const nextMuj = nuevosDatos.mujeres !== undefined ? (Number(nuevosDatos.mujeres) || 0) : cur.mujeres;
+                const nextHom = nuevosDatos.hombres !== undefined ? (Number(nuevosDatos.hombres) || 0) : cur.hombres;
+                if (cur.pob === nextPob && cur.mujeres === nextMuj && cur.hombres === nextHom) {
+                    return true;
+                }
                 this.guardarSnapshot();
-                if (nuevosDatos.pob !== undefined)     this._datos.estados[idx].pob     = Number(nuevosDatos.pob) || 0;
-                if (nuevosDatos.mujeres !== undefined) this._datos.estados[idx].mujeres = Number(nuevosDatos.mujeres) || 0;
-                if (nuevosDatos.hombres !== undefined) this._datos.estados[idx].hombres = Number(nuevosDatos.hombres) || 0;
+                cur.pob = nextPob;
+                cur.mujeres = nextMuj;
+                cur.hombres = nextHom;
 
                 if (est.id === 'oaxaca') {
-                    this._datos.estatal.pob = this._datos.estados[idx].pob;
-                    this._datos.estatal.mujeres = this._datos.estados[idx].mujeres;
-                    this._datos.estatal.hombres = this._datos.estados[idx].hombres;
+                    this._datos.estatal.pob = cur.pob;
+                    this._datos.estatal.mujeres = cur.mujeres;
+                    this._datos.estatal.hombres = cur.hombres;
                 }
 
                 this.notificarCambio('estado', this.getEstado(est.id));
@@ -329,16 +371,23 @@
 
         guardarEstatal: function(nuevosDatos) {
             if (!this._datos) this.cargar();
+            const cur = this._datos.estatal;
+            const nextPob = nuevosDatos.pob !== undefined ? (Number(nuevosDatos.pob) || 0) : cur.pob;
+            const nextMuj = nuevosDatos.mujeres !== undefined ? (Number(nuevosDatos.mujeres) || 0) : cur.mujeres;
+            const nextHom = nuevosDatos.hombres !== undefined ? (Number(nuevosDatos.hombres) || 0) : cur.hombres;
+            if (cur.pob === nextPob && cur.mujeres === nextMuj && cur.hombres === nextHom) {
+                return true;
+            }
             this.guardarSnapshot();
-            if (nuevosDatos.pob !== undefined)     this._datos.estatal.pob     = Number(nuevosDatos.pob) || 0;
-            if (nuevosDatos.mujeres !== undefined) this._datos.estatal.mujeres = Number(nuevosDatos.mujeres) || 0;
-            if (nuevosDatos.hombres !== undefined) this._datos.estatal.hombres = Number(nuevosDatos.hombres) || 0;
+            cur.pob = nextPob;
+            cur.mujeres = nextMuj;
+            cur.hombres = nextHom;
 
             const idxOax = this._datos.estados.findIndex(e => e.id === 'oaxaca');
             if (idxOax !== -1) {
-                this._datos.estados[idxOax].pob     = this._datos.estatal.pob;
-                this._datos.estados[idxOax].mujeres = this._datos.estatal.mujeres;
-                this._datos.estados[idxOax].hombres = this._datos.estatal.hombres;
+                this._datos.estados[idxOax].pob     = cur.pob;
+                this._datos.estados[idxOax].mujeres = cur.mujeres;
+                this._datos.estados[idxOax].hombres = cur.hombres;
             }
 
             this.notificarCambio('estatal', this.getEstatal());
@@ -491,6 +540,9 @@
                 if (!raw) return false;
                 const parsed = JSON.parse(raw);
                 if (parsed && parsed.estados && parsed.estatal && parsed.regiones) {
+                    if (!parsed.nacionalTotal) {
+                        parsed.nacionalTotal = JSON.parse(JSON.stringify(DATOS_DEFAULT.nacionalTotal));
+                    }
                     const actual = JSON.stringify(this._datos);
                     this._datos = parsed;
                     this.guardarEnStorage();
@@ -588,6 +640,81 @@
         modalPinBootstrap: null,
         categoriaActiva: null,
         _toastTimer: null,
+        _baselinePorCategoria: {},
+
+        _storageKeyPorCategoria: function(cat) {
+            if (!cat) return null;
+            if (cat === 'fuentes') return 'gesmujer_fuentes_datos';
+            return 'gesmujer_' + cat + '_datos';
+        },
+
+        _capturarBaselineSiFalta: function(cat) {
+            const key = this._storageKeyPorCategoria(cat);
+            if (!key || localStorage.getItem(key) || this._baselinePorCategoria[cat]) return;
+            if (cat === 'lenguas') {
+                const d = this.obtenerLenguasDefault();
+                d.mono_anios = [2010, 2020];
+                this._baselinePorCategoria[cat] = JSON.stringify(d);
+            } else if (cat === 'violencia') {
+                const d = this.obtenerViolenciaDefault();
+                d.fam_anios = [2006, 2016, 2021];
+                d.def_anios = [2022, 2023, 2024];
+                d.inf_anios = [2016, 2021];
+                d.vida_anios = [2006, 2011, 2016, 2021];
+                this._baselinePorCategoria[cat] = JSON.stringify(d);
+            } else if (cat === 'ciberacoso') {
+                this._baselinePorCategoria[cat] = JSON.stringify(this.obtenerCiberacosoDefault());
+            } else if (cat === 'fuentes') {
+                this._baselinePorCategoria[cat] = JSON.stringify(this.obtenerFuentesDefault());
+            } else {
+                const vista = document.getElementById('adminView_' + cat);
+                if (!vista) return;
+                const snap = {};
+                vista.querySelectorAll('input[type="number"][id]').forEach(el => {
+                    if (el.id.indexOf('_nuevo_') === -1) {
+                        const v = parseFloat(el.value);
+                        snap[el.id] = !isNaN(v) ? v : 0;
+                    }
+                });
+                if (cat === 'ingreso') {
+                    snap.desoc_anios = [2023, 2024, 2025, 2026];
+                    snap.ocup_anios = [2006, 2011, 2016, 2021];
+                }
+                this._baselinePorCategoria[cat] = JSON.stringify(snap);
+            }
+        },
+
+        _guardarCategoriaConHistorial: function(cat, data) {
+            const key = this._storageKeyPorCategoria(cat);
+            if (!key) return;
+            const newJson = JSON.stringify(data);
+            const currentRaw = localStorage.getItem(key);
+            const prevRaw = currentRaw || this._baselinePorCategoria[cat] || null;
+            if (prevRaw && prevRaw !== newJson) {
+                localStorage.setItem(key + '_prev', prevRaw);
+            }
+            localStorage.setItem(key, newJson);
+        },
+
+        _reRenderizarCategoria: function(cat) {
+            if (cat === 'educacion' && typeof window.renderizarEducacionINEGI === 'function') {
+                window.renderizarEducacionINEGI();
+            } else if (cat === 'salud' && typeof window.renderizarSaludINEGI === 'function') {
+                window.renderizarSaludINEGI();
+            } else if (cat === 'vivienda' && typeof window.renderizarViviendaINEGI === 'function') {
+                window.renderizarViviendaINEGI();
+            } else if (cat === 'ingreso' && typeof window.renderizarIngresoINEGI === 'function') {
+                window.renderizarIngresoINEGI();
+            } else if (cat === 'lenguas' && typeof window.renderizarLenguasINEGI === 'function') {
+                window.renderizarLenguasINEGI();
+            } else if (cat === 'violencia' && typeof window.renderizarViolenciaINEGI === 'function') {
+                window.renderizarViolenciaINEGI();
+            } else if (cat === 'ciberacoso' && typeof window.renderizarCiberacosoINEGI === 'function') {
+                window.renderizarCiberacosoINEGI();
+            } else if (cat === 'fuentes') {
+                this.aplicarFuentesEnPlataforma();
+            }
+        },
 
         init: function() {
             this.configurarAtajosTeclado();
@@ -1310,7 +1437,7 @@
 
             if (clave === 'nacional' || clave === 'MX-NAC') {
                 AdminDatos.guardarNacional(total, mujeres, hombres);
-                this.mostrarToast('Datos de Total Nacional guardados con éxito.');
+                this.mostrarToast('Guardado con exito');
             } else {
                 AdminDatos.guardarEstado(clave, { pob: total, mujeres: mujeres, hombres: hombres });
                 const est = AdminDatos.getEstado(clave);
@@ -1324,14 +1451,8 @@
             const mujeres = parseFloat(document.getElementById('inputAdminOaxMujeres')?.value) || 0;
             const hombres = parseFloat(document.getElementById('inputAdminOaxHombres')?.value) || 0;
 
-            AdminDatos.guardarSnapshot();
-            const oax = AdminDatos.obtenerEstatal() || {};
-            oax.pob = total;
-            oax.mujeres = mujeres;
-            oax.hombres = hombres;
-            AdminDatos.actualizarEstatal(oax);
-            AdminDatos.persistir();
-            this.mostrarToast('Datos de Nivel Estatal (Oaxaca) guardados con éxito.');
+            AdminDatos.guardarEstatal({ pob: total, mujeres: mujeres, hombres: hombres });
+            this.mostrarToast('Guardado con éxito.');
         },
 
         // Carga y guardado de Salud (6 categorías)
@@ -1349,19 +1470,15 @@
         },
 
         guardarSalud: function() {
-            const prev = localStorage.getItem('gesmujer_salud_datos');
-            if (prev) {
-                localStorage.setItem('gesmujer_salud_datos_prev', prev);
-            }
             const data = {};
             document.querySelectorAll('#adminView_salud input[type="number"]').forEach(el => {
                 data[el.id] = parseFloat(el.value) || 0;
             });
-            localStorage.setItem('gesmujer_salud_datos', JSON.stringify(data));
+            this._guardarCategoriaConHistorial('salud', data);
             if (typeof window.renderizarSaludINEGI === 'function') {
                 window.renderizarSaludINEGI();
             }
-            this.mostrarToast('Datos de Salud (6 categorías) guardados con éxito.');
+            this.mostrarToast('Guardado con éxito.');
         },
 
         // Carga y guardado de Educación (5 categorías)
@@ -1379,10 +1496,6 @@
         },
 
         guardarEducacion: function() {
-            const prev = localStorage.getItem('gesmujer_educacion_datos');
-            if (prev) {
-                localStorage.setItem('gesmujer_educacion_datos_prev', prev);
-            }
             const ids = [
                 'edu_aptitud_sabe', 'edu_aptitud_nosabe', 'edu_aptitud_noesp',
                 'edu_alfa_si', 'edu_alfa_no', 'edu_alfa_noesp',
@@ -1395,11 +1508,11 @@
                 const el = document.getElementById(id);
                 if (el) data[id] = parseFloat(el.value) || 0;
             });
-            localStorage.setItem('gesmujer_educacion_datos', JSON.stringify(data));
+            this._guardarCategoriaConHistorial('educacion', data);
             if (typeof window.renderizarEducacionINEGI === 'function') {
                 window.renderizarEducacionINEGI();
             }
-            this.mostrarToast('Datos de Educación (5 categorías) guardados con éxito.');
+            this.mostrarToast('Guardado con éxito.');
         },
 
         // Carga y guardado de Vivienda (2 categorías)
@@ -1417,10 +1530,6 @@
         },
 
         guardarVivienda: function() {
-            const prev = localStorage.getItem('gesmujer_vivienda_datos');
-            if (prev) {
-                localStorage.setItem('gesmujer_vivienda_datos_prev', prev);
-            }
             const ids = [
                 'viv_serv_electricidad', 'viv_serv_sanitario', 'viv_serv_drenaje', 'viv_serv_agua',
                 'viv_pisos_firme', 'viv_pisos_tierra', 'viv_pisos_noesp'
@@ -1430,11 +1539,11 @@
                 const el = document.getElementById(id);
                 if (el) data[id] = parseFloat(el.value) || 0;
             });
-            localStorage.setItem('gesmujer_vivienda_datos', JSON.stringify(data));
+            this._guardarCategoriaConHistorial('vivienda', data);
             if (typeof window.renderizarViviendaINEGI === 'function') {
                 window.renderizarViviendaINEGI();
             }
-            this.mostrarToast('Datos de Vivienda (2 categorías) guardados con éxito.');
+            this.mostrarToast('Guardado con éxito.');
         },
 
         // Carga y guardado de Ingreso (2 categorías con ventana móvil de 16 trimestres)
@@ -1583,7 +1692,7 @@
             if (asalInp && asalInp.value !== '') d[`ing_ocu_asalariada_${anio}`] = parseFloat(asalInp.value) || 0;
             if (infInp && infInp.value !== '') d[`ing_ocu_informal_${anio}`] = parseFloat(infInp.value) || 0;
 
-            localStorage.setItem('gesmujer_ingreso_datos', JSON.stringify(d));
+            this._guardarCategoriaConHistorial('ingreso', d);
 
             if (anioInp) anioInp.value = '';
             if (asalInp) asalInp.value = '';
@@ -1676,7 +1785,7 @@
             }
             data.ocup_anios = aniosOcup;
 
-            localStorage.setItem('gesmujer_ingreso_datos', JSON.stringify(data));
+            this._guardarCategoriaConHistorial('ingreso', data);
 
             this.renderizarDesocupacionAnios(aniosActivos, data);
             this.renderizarIngresoOcupacionAnios(aniosOcup, data);
@@ -1685,7 +1794,7 @@
                 window.renderizarIngresoINEGI();
             }
 
-            this.mostrarToast('Datos de Ingreso guardados con éxito.');
+            this.mostrarToast('Guardado con éxito.');
         },
 
         // Valores por defecto de Lenguas Indígenas oficiales (Censos e Intercensal INEGI)
@@ -1790,7 +1899,7 @@
             d.mono_anios = anios;
             if (valInp && valInp.value !== '') d[`lenguas_mono_${anio}`] = parseFloat(valInp.value) || 0;
 
-            localStorage.setItem('gesmujer_lenguas_datos', JSON.stringify(d));
+            this._guardarCategoriaConHistorial('lenguas', d);
 
             if (anioInp) anioInp.value = '';
             if (valInp) valInp.value = '';
@@ -1840,12 +1949,12 @@
             }
             data.mono_anios = monoAnios;
 
-            localStorage.setItem('gesmujer_lenguas_datos', JSON.stringify(data));
+            this._guardarCategoriaConHistorial('lenguas', data);
             this.renderizarLenguasMonoAnios(monoAnios, data);
             if (typeof window.renderizarLenguasINEGI === 'function') {
                 window.renderizarLenguasINEGI();
             }
-            this.mostrarToast('Datos de Lenguas Indígenas guardados con éxito.');
+            this.mostrarToast('Guardado con éxito.');
         },
 
         // Valores por defecto de Violencia (ENDIREH e INEGI)
@@ -1990,7 +2099,7 @@
             if (fInp && fInp.value !== '') d[`violencia_fisica_${anio}`] = parseFloat(fInp.value) || 0;
             if (tInp && tInp.value !== '') d[`violencia_total_${anio}`] = parseFloat(tInp.value) || 0;
 
-            localStorage.setItem('gesmujer_violencia_datos', JSON.stringify(d));
+            this._guardarCategoriaConHistorial('violencia', d);
 
             [anioInp, pInp, eInp, fInp, tInp].forEach(el => { if (el) el.value = ''; });
 
@@ -2074,7 +2183,7 @@
             if (hInp && hInp.value !== '') d[`violencia_homicidio_${anio}`] = parseFloat(hInp.value) || 0;
             if (aInp && aInp.value !== '') d[`violencia_accidentes_${anio}`] = parseFloat(aInp.value) || 0;
 
-            localStorage.setItem('gesmujer_violencia_datos', JSON.stringify(d));
+            this._guardarCategoriaConHistorial('violencia', d);
 
             [anioInp, sInp, hInp, aInp].forEach(el => { if (el) el.value = ''; });
 
@@ -2164,7 +2273,7 @@
             if (fisInp && fisInp.value !== '') d[`violencia_infancia_fisica_${anio}`] = parseFloat(fisInp.value) || 0;
             if (sexInp && sexInp.value !== '') d[`violencia_infancia_sexual_${anio}`] = parseFloat(sexInp.value) || 0;
 
-            localStorage.setItem('gesmujer_violencia_datos', JSON.stringify(d));
+            this._guardarCategoriaConHistorial('violencia', d);
 
             [anioInp, totInp, psiInp, fisInp, sexInp].forEach(el => { if (el) el.value = ''; });
 
@@ -2232,7 +2341,7 @@
             d.vida_anios = anios;
             if (valInp && valInp.value !== '') d[`violencia_vida_${anio}`] = parseFloat(valInp.value) || 0;
 
-            localStorage.setItem('gesmujer_violencia_datos', JSON.stringify(d));
+            this._guardarCategoriaConHistorial('violencia', d);
 
             if (anioInp) anioInp.value = '';
             if (valInp) valInp.value = '';
@@ -2337,7 +2446,7 @@
             }
             data.vida_anios = vidaAnios;
 
-            localStorage.setItem('gesmujer_violencia_datos', JSON.stringify(data));
+            this._guardarCategoriaConHistorial('violencia', data);
 
             this.renderizarViolenciaFamAnios(famAnios, data);
             this.renderizarViolenciaDefAnios(defAnios, data);
@@ -2347,7 +2456,7 @@
             if (typeof window.renderizarViolenciaINEGI === 'function') {
                 window.renderizarViolenciaINEGI();
             }
-            this.mostrarToast('Datos de Violencia guardados con éxito.');
+            this.mostrarToast('Guardado con éxito.');
         },
         // Valores por defecto de Ciberacoso (MOCIBA INEGI 2025)
         obtenerCiberacosoDefault: function() {
@@ -2449,13 +2558,13 @@
                 if (el) data[id] = parseFloat(el.value) || 0;
             });
 
-            localStorage.setItem('gesmujer_ciberacoso_datos', JSON.stringify(data));
+            this._guardarCategoriaConHistorial('ciberacoso', data);
 
             if (typeof window.renderizarCiberacosoINEGI === 'function') {
                 window.renderizarCiberacosoINEGI();
             }
 
-            this.mostrarToast('Datos de Ciberacoso (MOCIBA 2025) guardados con éxito.');
+            this.mostrarToast(' Guardado con éxito.');
         },
 
 
@@ -2494,7 +2603,14 @@
         abrirCategoria: function(cat) {
             this.categoriaActiva = cat;
             if (cat === 'nacional') {
+                const sel = document.getElementById('selectAdminEstado');
+                const claveActual = sel && sel.value ? sel.value : 'nacional';
                 this.cargarNacionalEnFormulario();
+                const selPost = document.getElementById('selectAdminEstado');
+                if (selPost && claveActual && Array.from(selPost.options).some(o => o.value === claveActual)) {
+                    selPost.value = claveActual;
+                    this.cambiarEstadoNacional(claveActual);
+                }
             } else if (cat === 'estatal') {
                 this.cargarEstatalEnFormulario();
             } else if (cat === 'salud') {
@@ -2513,6 +2629,9 @@
                 this.cargarCiberacosoEnFormulario();
             } else if (cat === 'fuentes') {
                 this.cargarFuentesEnFormulario();
+            }
+            if (cat && cat !== 'inicio' && cat !== 'nacional' && cat !== 'estatal') {
+                this._capturarBaselineSiFalta(cat);
             }
         },
 
@@ -2817,7 +2936,7 @@
                     };
                 }
 
-                localStorage.setItem('gesmujer_fuentes_datos', JSON.stringify(todas));
+                this._guardarCategoriaConHistorial('fuentes', todas);
 
                 // Sincronizar en la plataforma en tiempo real
                 this.aplicarFuentesDimension(dim, todas[dim]);
@@ -3028,137 +3147,36 @@
         },
 
         cargarDatosNacional: function() {
-            const select = document.getElementById('selectAdminEstado');
-            if (!select) return;
-
-            const datos = AdminDatos.getTodosEstados();
-            const totalNac = AdminDatos.getNacional();
-
-            select.innerHTML = '';
-            const optTotal = document.createElement('option');
-            optTotal.value = 'nacional';
-            optTotal.textContent = '🇲🇽 Estados Unidos Mexicanos (Total Nacional)';
-            select.appendChild(optTotal);
-
-            datos.forEach(est => {
-                const opt = document.createElement('option');
-                opt.value = est.id;
-                opt.textContent = est.nombre;
-                select.appendChild(opt);
-            });
-
-            const pobInput = document.getElementById('inputNacPob');
-            const mujInput = document.getElementById('inputNacMujeres');
-            const homInput = document.getElementById('inputNacHombres');
-            const badgeClave = document.getElementById('badgeAdminEntidadClave');
-            const lblNombre = document.getElementById('lblAdminEntidadNombre');
-
-            const actualizarCampos = (item) => {
-                if (pobInput) pobInput.value = item.pob;
-                if (mujInput) mujInput.value = item.mujeres;
-                if (homInput) homInput.value = item.hombres;
-                if (badgeClave) badgeClave.textContent = item.claveGeo || 'MX';
-                if (lblNombre) lblNombre.textContent = item.nombre;
-                if (window.AdminMenuDashboard) {
-                    window.AdminMenuDashboard.actualizarKpis('nacional');
-                }
-            };
-
-            actualizarCampos(totalNac);
-
-            select.onchange = () => {
-                const val = select.value;
-                if (val === 'nacional') {
-                    actualizarCampos(AdminDatos.getNacional());
-                } else {
-                    const est = AdminDatos.getEstado(val);
-                    if (est) actualizarCampos(est);
-                }
-            };
+            this.cargarNacionalEnFormulario();
         },
 
         guardarCambiosNacional: function() {
-            const select = document.getElementById('selectAdminEstado');
-            const pobInput = document.getElementById('inputNacPob');
-            const mujInput = document.getElementById('inputNacMujeres');
-            const homInput = document.getElementById('inputNacHombres');
-
-            if (!select || !pobInput || !mujInput || !homInput) return;
-
-            const val = select.value;
-            const nuevoPob = parseInt(pobInput.value, 10);
-            const nuevoMuj = parseInt(mujInput.value, 10);
-            const nuevoHom = parseInt(homInput.value, 10);
-
-            if (isNaN(nuevoPob) || isNaN(nuevoMuj) || isNaN(nuevoHom)) {
-                this.mostrarToast('Por favor ingresa números válidos.');
-                return;
-            }
-
-            if (val === 'nacional') {
-                AdminDatos.actualizarNacionalTotal(nuevoPob, nuevoMuj, nuevoHom);
-            } else {
-                AdminDatos.actualizarEstado(val, nuevoPob, nuevoMuj, nuevoHom);
-            }
-
-            this.mostrarToast('¡Datos nacionales actualizados y sincronizados!');
+            this.guardarNacional();
         },
 
         cargarDatosEstatal: function() {
-            const pobInput = document.getElementById('inputEstPob');
-            const mujInput = document.getElementById('inputEstMujeres');
-            const homInput = document.getElementById('inputEstHombres');
-
-            const est = AdminDatos.getEstatal();
-            if (pobInput) pobInput.value = est.pob;
-            if (mujInput) mujInput.value = est.mujeres;
-            if (homInput) homInput.value = est.hombres;
-
-            if (window.AdminMenuDashboard) {
-                window.AdminMenuDashboard.actualizarKpis('estatal');
-            }
+            this.cargarEstatalEnFormulario();
         },
 
         guardarCambiosEstatal: function() {
-            const pobInput = document.getElementById('inputEstPob');
-            const mujInput = document.getElementById('inputEstMujeres');
-            const homInput = document.getElementById('inputEstHombres');
-
-            if (!pobInput || !mujInput || !homInput) return;
-
-            const nuevoPob = parseInt(pobInput.value, 10);
-            const nuevoMuj = parseInt(mujInput.value, 10);
-            const nuevoHom = parseInt(homInput.value, 10);
-
-            if (isNaN(nuevoPob) || isNaN(nuevoMuj) || isNaN(nuevoHom)) {
-                this.mostrarToast('Por favor ingresa números válidos.');
-                return;
-            }
-
-            AdminDatos.actualizarEstatal(nuevoPob, nuevoMuj, nuevoHom);
-            this.mostrarToast('¡Datos de Oaxaca actualizados y sincronizados!');
+            this.guardarEstatal();
         },
 
         deshacerCambioPrevio: function() {
-            const cat = this.categoriaActiva;
-            if (cat && cat !== 'inicio' && cat !== 'nacional' && cat !== 'estatal') {
-                const prev = localStorage.getItem('gesmujer_' + cat + '_datos_prev');
+            const cat = this.categoriaActiva || window.AdminMenuDashboard?.categoriaActiva || '';
+            const key = this._storageKeyPorCategoria(cat);
+            if (cat && cat !== 'inicio' && cat !== 'nacional' && cat !== 'estatal' && key) {
+                const prev = localStorage.getItem(key + '_prev');
                 if (prev) {
-                    const actual = localStorage.getItem('gesmujer_' + cat + '_datos') || '';
-                    localStorage.setItem('gesmujer_' + cat + '_datos', prev);
+                    const actual = localStorage.getItem(key) || this._baselinePorCategoria[cat] || '';
+                    localStorage.setItem(key, prev);
                     if (actual) {
-                        localStorage.setItem('gesmujer_' + cat + '_datos_prev', actual);
+                        localStorage.setItem(key + '_prev', actual);
                     } else {
-                        localStorage.removeItem('gesmujer_' + cat + '_datos_prev');
+                        localStorage.removeItem(key + '_prev');
                     }
                     this.abrirCategoria(cat);
-                    if (cat === 'educacion' && typeof window.renderizarEducacionINEGI === 'function') {
-                        window.renderizarEducacionINEGI();
-                    } else if (cat === 'salud' && typeof window.renderizarSaludINEGI === 'function') {
-                        window.renderizarSaludINEGI();
-                    } else if (cat === 'vivienda' && typeof window.renderizarViviendaINEGI === 'function') {
-                        window.renderizarViviendaINEGI();
-                    }
+                    this._reRenderizarCategoria(cat);
                     this.mostrarToast(`Se restauró la versión previa de ${cat.charAt(0).toUpperCase() + cat.slice(1)}.`);
                     return;
                 } else {
@@ -3167,10 +3185,17 @@
                 }
             }
 
+            const selEstado = document.getElementById('selectAdminEstado');
+            const claveSeleccionada = (cat === 'nacional' && selEstado) ? selEstado.value : null;
+
             const exito = typeof AdminDatos.deshacer === 'function' ? AdminDatos.deshacer() : AdminDatos.deshacerCambio();
             if (exito) {
-                if (this.categoriaActiva) {
-                    this.abrirCategoria(this.categoriaActiva);
+                if (cat) {
+                    this.abrirCategoria(cat);
+                    if (cat === 'nacional' && claveSeleccionada && selEstado) {
+                        selEstado.value = claveSeleccionada;
+                        this.cambiarEstadoNacional(claveSeleccionada);
+                    }
                 }
                 this.mostrarToast('Se restauró la versión previa de los datos.');
             } else {
@@ -3192,13 +3217,14 @@
             const banner = document.getElementById('adminConfirmBanner');
             if (banner) banner.classList.add('d-none');
 
-            const cat = this.categoriaActiva;
-            if (cat && cat !== 'inicio' && cat !== 'nacional' && cat !== 'estatal') {
-                const prev = localStorage.getItem('gesmujer_' + cat + '_datos');
+            const cat = this.categoriaActiva || window.AdminMenuDashboard?.categoriaActiva || '';
+            const key = this._storageKeyPorCategoria(cat);
+            if (cat && cat !== 'inicio' && cat !== 'nacional' && cat !== 'estatal' && key) {
+                const prev = localStorage.getItem(key);
                 if (prev) {
-                    localStorage.setItem('gesmujer_' + cat + '_datos_prev', prev);
+                    localStorage.setItem(key + '_prev', prev);
                 }
-                localStorage.removeItem('gesmujer_' + cat + '_datos');
+                localStorage.removeItem(key);
 
                 if (cat === 'educacion') {
                     const defs = {

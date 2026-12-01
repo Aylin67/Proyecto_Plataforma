@@ -37,7 +37,7 @@
     <script src="assets/js/mexico_estados.js"></script>
     <script src="assets/js/tarjetas.js?v=<?= time() ?>"></script>
     <script src="assets/js/admin_datos.js?v=<?= time() ?>"></script>
-    <link rel="stylesheet" href="assets/css/estilos.css?v=20261127_inter_v1">
+    <link rel="stylesheet" href="assets/css/estilos.css?v=20261201_ui_v3">
 </head>
 <body>
     <nav class="navbar navbar-expand-lg navbar-dark navbar-ges sticky-top">
@@ -333,8 +333,8 @@
             <hr class="my-3" style="border-color: rgba(255,255,255,0.15);">
 
             <div class="text-center py-2">
-                <p class="small mb-0 text-white-50" style="font-size: 0.78rem;">
-                    &copy; 2026 Grupo de Estudios sobre la Mujer "Rosario Castellanos" A.C. · Plataforma Pública de Transparencia e Indicadores
+                <p class="small mb-0 text-white" style="font-size: 0.78rem;">
+                    Copyright GESMujer © 2026  IACL
                 </p>
             </div>
         </div>
@@ -354,7 +354,7 @@
                             <h5 class="modal-title fw-bold mb-0 text-white" id="modalNacionalLabel">
                                POBLACION TOTAL EN MÉXICO
                             </h5>
-                            <small class="text-white-50"> INEGI   </small>
+                            <small class="modal-header-subtitulo">INEGI</small>
                         </div>
                     </div>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
@@ -468,7 +468,7 @@
                             <h5 class="modal-title fw-bold mb-0 text-white" id="modalEstatalLabel">
                                 POBLACIÓN TOTAL EN OAXACA
                             </h5>
-                            <small class="text-white-50">INEGI</small>
+                            <small class="modal-header-subtitulo">INEGI</small>
                         </div>
                     </div>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
@@ -572,14 +572,14 @@
                                 </h5>
                                 <span class="badge bg-warning text-dark fw-bold rounded-pill" id="modalTematicoBadge" style="font-size: 0.72rem;">INEGI 2020</span>
                             </div>
-                            <small class="text-white-50" id="modalTematicoSubtitulo">Indicadores con Perspectiva de Género: Oaxaca vs. Nacional</small>
+                            <small class="modal-header-subtitulo" id="modalTematicoSubtitulo">Indicadores con Perspectiva de Género: Oaxaca vs. Nacional</small>
                         </div>
                     </div>
                 </div>
 
-                <!-- BARRA FIJA STICKY SUPERIOR CON LAS 10 TARJETAS -->
+                <!-- BARRA FIJA STICKY SUPERIOR CON LAS 14 TARJETAS -->
                 <div class="tarjetas-modal-sticky-bar bg-white border-bottom py-2 px-3 shadow-sm d-flex align-items-center justify-content-between gap-2" style="position: sticky; top: 0; z-index: 1040;">
-                    <div class="d-flex flex-nowrap overflow-auto gap-1 justify-content-center align-items-center flex-grow-1" id="contenedorTarjetasModal"></div>
+                    <div class="flex-grow-1" id="contenedorTarjetasModal"></div>
                     <button type="button" class="btn-close flex-shrink-0" data-bs-dismiss="modal" aria-label="Cerrar" title="Cerrar modal" style="font-size: 0.95rem; opacity: 0.75; cursor: pointer;"></button>
                 </div>
 
@@ -3235,7 +3235,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                             </div>
                                         </div>
 
-                                                                                <!-- Cat 3: Posición en la Ocupación de las Mujeres Trabajadoras (Ventana de 4 años) -->
+                                <!-- Cat 3: Posición en la Ocupación de las Mujeres Trabajadoras (Ventana de 4 años) -->
                                         <div class="p-3 rounded-3 mb-4 bg-light border">
                                             <div class="d-flex justify-content-between align-items-center mb-2">
                                                 <h6 class="fw-bold mb-0 text-dark">
@@ -3430,7 +3430,6 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                     </div>
                                 </div>
 
-                                <!-- 9. VISTA: FUENTES Y METADATOS OFICIALES -->
                                 <!-- 9. VISTA: VIOLENCIA CONTRA LAS MUJERES -->
                                 <div id="adminView_violencia" class="admin-form-box d-none">
                                     <div class="p-4 bg-white rounded-3 shadow-sm border mb-4">
@@ -4557,9 +4556,9 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                 if (s3) s3.textContent = meta.kpi3.sub;
 
                 if (cat === 'nacional') {
-                    const pob = parseFloat(document.getElementById('inputNacPob')?.value) || 126014024;
-                    const muj = parseFloat(document.getElementById('inputNacMujeres')?.value) || 64540634;
-                    const hom = parseFloat(document.getElementById('inputNacHombres')?.value) || 61473390;
+                    const pob = parseFloat(document.getElementById('inputAdminPobTotal')?.value) || 126014024;
+                    const muj = parseFloat(document.getElementById('inputAdminMujeres')?.value) || 64540634;
+                    const hom = parseFloat(document.getElementById('inputAdminHombres')?.value) || 61473390;
                     const pM = pob > 0 ? ((muj / pob) * 100).toFixed(1) + '%' : '0%';
                     const pH = pob > 0 ? ((hom / pob) * 100).toFixed(1) + '%' : '0%';
                     if (v1) v1.textContent = this.formatearNumero(pob);
@@ -4568,9 +4567,9 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                     if (v3) v3.textContent = this.formatearNumero(hom);
                     if (b3) b3.textContent = pH;
                 } else if (cat === 'estatal') {
-                    const pob = parseFloat(document.getElementById('inputEstPob')?.value) || 4132148;
-                    const muj = parseFloat(document.getElementById('inputEstMujeres')?.value) || 2157305;
-                    const hom = parseFloat(document.getElementById('inputEstHombres')?.value) || 1974843;
+                    const pob = parseFloat(document.getElementById('inputAdminOaxTotal')?.value) || 4132148;
+                    const muj = parseFloat(document.getElementById('inputAdminOaxMujeres')?.value) || 2157305;
+                    const hom = parseFloat(document.getElementById('inputAdminOaxHombres')?.value) || 1974843;
                     const pM = pob > 0 ? ((muj / pob) * 100).toFixed(1) + '%' : '0%';
                     const pH = pob > 0 ? ((hom / pob) * 100).toFixed(1) + '%' : '0%';
                     if (v1) v1.textContent = this.formatearNumero(pob);
@@ -4630,10 +4629,10 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
             }
         };
 
-        ['inputNacPob', 'inputNacMujeres', 'inputNacHombres'].forEach(id => {
+        ['inputAdminPobTotal', 'inputAdminMujeres', 'inputAdminHombres'].forEach(id => {
             document.getElementById(id)?.addEventListener('input', () => AdminMenuDashboard.actualizarKpis('nacional'));
         });
-        ['inputEstPob', 'inputEstMujeres', 'inputEstHombres'].forEach(id => {
+        ['inputAdminOaxTotal', 'inputAdminOaxMujeres', 'inputAdminOaxHombres'].forEach(id => {
             document.getElementById(id)?.addEventListener('input', () => AdminMenuDashboard.actualizarKpis('estatal'));
         });
 

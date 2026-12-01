@@ -296,7 +296,7 @@ body { padding-top: 85px; }
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    min-height: 125px;
+    min-height: 138px;
     height: 100%;
 }
 .tema-card:hover {
@@ -457,6 +457,11 @@ body { padding-top: 85px; }
     background: linear-gradient(135deg, #3c0f4d 0%, #521769 50%, #721896 100%);
     color: #ffffff;
     padding: 16px 24px;
+}
+.modal-nacional-header .modal-header-subtitulo,
+#modalTematicoSubtitulo {
+    color: rgba(255, 255, 255, 0.92) !important;
+    font-weight: 500;
 }
 .modal-nacional-icon {
     width: 44px;
@@ -1308,19 +1313,22 @@ h1, h2, h3, h4, h5, h6,
 }
 #contenedorTarjetasModal {
     flex: 1 1 auto !important;
-    max-width: 85% !important;
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    justify-content: space-between !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    display: grid !important;
+    grid-template-columns: repeat(14, minmax(0, 1fr)) !important;
+    align-items: stretch !important;
     gap: 6px !important;
     overflow: visible !important;
     padding: 0 !important;
 }
 #contenedorTarjetasModal.overflow-auto { overflow: visible !important; }
 #contenedorTarjetasModal .tema-card-mini {
-    flex: 1 1 auto !important;
+    width: 100% !important;
+    height: 100% !important;
     min-width: 0 !important;
-    padding: 14px 8px !important;
+    padding: 12px 4px !important;
     border-radius: 14px !important;
     display: flex;
     flex-direction: column;
@@ -1342,35 +1350,49 @@ h1, h2, h3, h4, h5, h6,
     box-shadow: 0 2px 8px rgba(194, 24, 91, 0.25);
 }
 #contenedorTarjetasModal .tema-card-mini .tema-icon-wrapper {
-    width: 52px !important;
-    height: 52px !important;
-    font-size: 1.4rem !important;
+    width: 48px !important;
+    height: 48px !important;
+    font-size: 1.3rem !important;
     margin-bottom: 6px !important;
     border-radius: 12px !important;
+    flex-shrink: 0;
 }
 #contenedorTarjetasModal .tema-nombre-mini {
-    font-size: 0.85rem !important;
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: clamp(0.64rem, 0.78vw, 0.82rem) !important;
     font-weight: 700 !important;
     color: #4a154b;
     text-align: center;
-    line-height: 1.1;
+    line-height: 1.15;
     white-space: nowrap;
 }
 
 /* Responsive para la barra de tarjetas mini */
 @media (max-width: 1400px) {
-    #contenedorTarjetasModal .tema-card-mini { padding: 10px 5px !important; }
+    #contenedorTarjetasModal .tema-card-mini { padding: 10px 4px !important; }
     #contenedorTarjetasModal .tema-card-mini .tema-icon-wrapper {
         width: 42px !important; height: 42px !important; font-size: 1.1rem !important;
     }
-    #contenedorTarjetasModal .tema-nombre-mini { font-size: 0.72rem !important; }
+    #contenedorTarjetasModal .tema-nombre-mini { font-size: clamp(0.6rem, 0.75vw, 0.72rem) !important; }
 }
 @media (max-width: 992px) {
+    #contenedorTarjetasModal,
+    #contenedorTarjetasModal.overflow-auto {
+        grid-template-columns: none !important;
+        grid-auto-flow: column !important;
+        grid-auto-columns: 78px !important;
+        justify-content: start !important;
+        overflow-x: auto !important;
+        padding-bottom: 4px !important;
+    }
     #contenedorTarjetasModal .tema-card-mini { padding: 8px 4px !important; }
     #contenedorTarjetasModal .tema-card-mini .tema-icon-wrapper {
         width: 34px !important; height: 34px !important; font-size: 0.9rem !important;
     }
-    #contenedorTarjetasModal .tema-nombre-mini { font-size: 0.6rem !important; }
+    #contenedorTarjetasModal .tema-nombre-mini { font-size: 0.65rem !important; }
 }
 /* RECUADRO Y BADGE VIOLENCIA */
 .recuadro-violencia {
@@ -1382,56 +1404,6 @@ h1, h2, h3, h4, h5, h6,
 .recuadro-ciberacoso {
     background: linear-gradient(135deg, #8e24aa, #d81b60) !important;
     color: #ffffff !important;
-}
-
-/* ============================================================
-   FUENTE INTER LOCAL — se carga desde assets/fonts/
-   Sin dependencia de internet. Usada solo en el panel admin.
-   ============================================================ */
-@font-face {
-    font-family: 'Inter';
-    font-style: normal;
-    font-weight: 300;
-    font-display: swap;
-    src: url('../fonts/inter-300.ttf') format('truetype');
-}
-@font-face {
-    font-family: 'Inter';
-    font-style: normal;
-    font-weight: 400;
-    font-display: swap;
-    src: url('../fonts/inter-400.woff2') format('woff2'),
-         url('../fonts/inter-400.ttf') format('truetype');
-}
-@font-face {
-    font-family: 'Inter';
-    font-style: normal;
-    font-weight: 500;
-    font-display: swap;
-    src: url('../fonts/inter-500.woff2') format('woff2'),
-         url('../fonts/inter-500.ttf') format('truetype');
-}
-@font-face {
-    font-family: 'Inter';
-    font-style: normal;
-    font-weight: 600;
-    font-display: swap;
-    src: url('../fonts/inter-600.woff2') format('woff2'),
-         url('../fonts/inter-600.ttf') format('truetype');
-}
-@font-face {
-    font-family: 'Inter';
-    font-style: normal;
-    font-weight: 700;
-    font-display: swap;
-    src: url('../fonts/inter-700.ttf') format('truetype');
-}
-@font-face {
-    font-family: 'Inter';
-    font-style: normal;
-    font-weight: 800;
-    font-display: swap;
-    src: url('../fonts/inter-800.ttf') format('truetype');
 }
 
 /* ============================================================

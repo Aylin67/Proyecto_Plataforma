@@ -25,7 +25,6 @@
             subtitulo: "Atención integral a mujeres, adolescentes y niñas",
             icono: "fa-people-group",
             iconoColor: "#00838f",
-            badge: "CISGES",
             fuenteCorta: "CISGES ",
             kpiTotal: { label: "Total de usuarias registradas", valor: "345" },
             graficaPrincipal: {
@@ -43,7 +42,6 @@
             subtitulo: "Citas, sesiones de contención y seguimiento terapéutico",
             icono: "fa-hand-holding-heart",
             iconoColor: "#7b1fa2",
-            badge: "CISGES",
             fuenteCorta: "CISGES ",
             kpiTotal: { label: "Sesiones psicológicas", valor: "0" },
             graficaPrincipal: {
@@ -61,7 +59,6 @@
             subtitulo: "Acompañamiento jurídico, litigio familiar y órdenes de protección",
             icono: "fa-scale-balanced",
             iconoColor: "#283593",
-            badge: "CISGES",
             fuenteCorta: "CISGES ",
             kpiTotal: { label: "Servicios jurídicos", valor: "0" },
             graficaPrincipal: {
@@ -79,7 +76,6 @@
             subtitulo: "Monitoreo de muertes violentas, armas y alertas de género ",
             icono: "fa-ribbon",
             iconoColor: "#c62828",
-            badge: "CISGES",
             fuenteCorta: "CISGES",
             kpiTotal: { label: "Casos registrados", valor: "154" },
             graficaPrincipal: {
@@ -97,7 +93,6 @@
             subtitulo: "Procesos formativos comunitarios, diplomados y asistencia",
             icono: "fa-chalkboard-user",
             iconoColor: "#e65100",
-            badge: "CISGES",
             fuenteCorta: "CISGES",
             kpiTotal: { label: "Procesos formativos", valor: "0" },
             graficaPrincipal: {
@@ -111,11 +106,10 @@
         },
         // PROYECTOS
         proyectos: {
-            titulo: "PROYECTOS INSTITUCIONALES Y FONDOS",
+            titulo: "PROYECTOS ",
             subtitulo: "Gestión de proyectos, financiamiento y beneficiarias",
             icono: "fa-diagram-project",
             iconoColor: "#00695c",
-            badge: "CISGES",
             fuenteCorta: "CISGES",
             kpiTotal: { label: "Proyectos institucionales", valor: "0" },
             graficaPrincipal: {
@@ -130,70 +124,62 @@
         // SALUD 
         salud: {
             titulo: "SALUD Y MORTALIDAD EN MUJERES",
-        
             subtitulo: "Mortalidad general, materna e infantil.",
             icono: "fa-heart-pulse",
             iconoColor: "#00897b",
-            badge: "INEGI · EDR",
             fuenteCorta: "INEGI · EDR",
             pieFuente: "Fuente: INEGI, Estadísticas de Defunciones Registradas (EDR) 2025",
         },
         // EDUCACIÓN 
         educacion: {
-            titulo: "DIMENSIÓN DE EDUCACIÓN Y TRAYECTORIA ACADÉMICA",
-            subtitulo: "Acceso escolar, trayectoria académica y analfabetismo en Oaxaca (INEGI & SEP)",
+            titulo: "EDUCACIÓN Y TRAYECTORIA ACADÉMICA",
+            subtitulo: "Acceso escolar, trayectoria académica y analfabetismo",
             icono: "fa-book-open",
             iconoColor: "#f57c00",
-            badge: "INEGI & SEP",
             fuenteCorta: "INEGI / SEP / ANUIES",
         },
         // VIVIENDA 
         vivienda: {
-            titulo: "DIMENSIÓN DE VIVIENDA, SERVICIOS Y PATRIMONIO",
-            subtitulo: "Tenencia, servicios básicos y condiciones habitacionales en Oaxaca (INEGI)",
+            titulo: " VIVIENDA, SERVICIOS Y PATRIMONIO",
+            subtitulo: "Tenencia, servicios básicos y condiciones habitacionales ",
             icono: "fa-house-chimney",
             iconoColor: "#1565c0",
-            badge: "INEGI Censo 2020",
             fuenteCorta: "INEGI / CONEVAL",
         },
         // INGRESO 
         ingreso: {
-            titulo: "DIMENSIÓN DE INGRESOS, INFORMALIDAD Y REMESAS",
-            subtitulo: "Ingresos por hogar y desocupación trimestral en Oaxaca (INEGI · ENIGH & ENOE)",
+            titulo: "INGRESOS, INFORMALIDAD DE DESEMPLEO ",
+            subtitulo: "Ingresos por hogar y desocupación de desempleo ",
             icono: "fa-sack-dollar",
             iconoColor: "#2e7d32",
-            badge: "INEGI · ENIGH & ENOE",
             fuenteCorta: "INEGI / ENIGH / ENOE",
         },
         // LENGUAS INDÍGENAS
         lenguas: {
             titulo: "DIMENSIÓN DE LENGUAS INDÍGENAS",
-            subtitulo: "Población de 3 años y más hablante de lengua indígena y condición de habla de español (INEGI)",
+            subtitulo: "Población de 3 años y más hablante de lengua indígena y condición de habla de español ",
             icono: "fa-language",
             iconoColor: "#7b1fa2",
-            badge: "INEGI · Censos e Intercensal",
             fuenteCorta: "INEGI / Censos / Intercensal",
             pieFuente: "INEGI · Censos 2010, 2020 y Encuesta Intercensal 2025",
             kpiTotal: { label: "Habla lengua indígena (2025)", valor: "29.39%" }
         },
         // VIOLENCIA CONTRA LAS MUJERES (ENDIREH)
         violencia: {
-            titulo: "DIMENSIÓN DE VIOLENCIA CONTRA LAS MUJERES",
-            subtitulo: "Prevalencia de violencia contra las mujeres en el ámbito familiar (ENDIREH)",
+            titulo: " VIOLENCIA CONTRA LAS MUJERES",
+            subtitulo: "Prevalencia de violencia contra las mujeres en el ámbito familiar",
             icono: "fa-shield-heart",
             iconoColor: "#c2185b",
-            badge: "INEGI · ENDIREH 2006, 2016 y 2021",
             fuenteCorta: "INEGI / ENDIREH",
             pieFuente: "INEGI · Encuesta Nacional sobre la Dinámica de las Relaciones en los Hogares, 2006, 2016 y 2021",
             kpiTotal: { label: "Violencia Total en la Familia (2021)", valor: "12.0" }
         },
         // CIBERACOSO (INEGI MOCIBA)
         ciberacoso: {
-            titulo: "DIMENSIÓN DE CIBERACOSO (MOCIBA)",
-            subtitulo: "Prevalencia de ciberacoso en personas de 12 años y más en Oaxaca (INEGI · MOCIBA 2025)",
+            titulo: " CIBERACOSO CONTRA LAS MUJERES ",
+            subtitulo: "Prevalencia de ciberacoso en personas de 12 años y más",
             icono: "fa-laptop-code",
             iconoColor: "#d81b60",
-            badge: "INEGI · MOCIBA 2025",
             fuenteCorta: "INEGI / MOCIBA 2025",
             pieFuente: "INEGI. Módulo sobre Ciberacoso (MOCIBA) 2025.",
             kpiTotal: { label: "Prevalencia en Mujeres (2025)", valor: "22.4%" }
@@ -201,10 +187,9 @@
         // DESARROLLO SUSTENTABLE (SIODS · AGENDA 2030)
         sustentable: {
             titulo: "DESARROLLO SUSTENTABLE",
-            subtitulo: "México | SIODS | Sistema de Información de los Objetivos de Desarrollo Sostenible",
+            subtitulo: " Sistema de Información de los Objetivos de Desarrollo Sostenible",
             icono: "fa-globe",
             iconoColor: "#455a64",
-            badge: "SIODS",
             fuenteCorta: "SIODS / INEGI",
             pieFuente: "México | SIODS | Sistema de Información de los Objetivos de Desarrollo Sostenible (agenda2030.mx)",
             kpiTotal: { label: "Portal Oficial", valor: "SIODS" }
