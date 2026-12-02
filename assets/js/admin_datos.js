@@ -696,6 +696,64 @@
             localStorage.setItem(key, newJson);
         },
 
+        exportarCategoria: function() {
+            const cat = this.categoriaActiva;
+            if (!cat || cat === 'inicio') {
+                this.mostrarToast('Selecciona una categoría para generar el respaldo.');
+                return;
+            }
+
+            let datos;
+            if (cat === 'nacional') {
+                datos = {
+                    nacionalTotal: AdminDatos._datos.nacionalTotal,
+                    estados: AdminDatos._datos.estados
+                };
+            } else if (cat === 'estatal') {
+                datos = {
+                    estatal: AdminDatos._datos.estatal,
+                    oaxaca: AdminDatos._datos.estados.find(e => e.id === 'oaxaca')
+                };
+            } else {
+                const key = this._storageKeyPorCategoria(cat);
+                if (!key) {
+                    this.mostrarToast('No se pudo identificar la categoría seleccionada.');
+                    return;
+                }
+
+                try {
+                    this._capturarBaselineSiFalta(cat);
+                    const raw = localStorage.getItem(key) || this._baselinePorCategoria[cat];
+                    if (!raw) {
+                        this.mostrarToast('No hay datos disponibles para respaldar esta categoría.');
+                        return;
+                    }
+                    datos = JSON.parse(raw);
+                } catch (error) {
+                    console.error('Error al preparar el respaldo de la categoría:', error);
+                    this.mostrarToast('No se pudo preparar el respaldo de esta categoría.');
+                    return;
+                }
+            }
+
+            const respaldo = {
+                categoria: cat,
+                fechaRespaldo: new Date().toISOString(),
+                datos: datos
+            };
+            const blob = new Blob([JSON.stringify(respaldo, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const enlace = document.createElement('a');
+            const fecha = respaldo.fechaRespaldo.slice(0, 10);
+            enlace.href = url;
+            enlace.download = `gesmujer_respaldo_${cat}_${fecha}.json`;
+            document.body.appendChild(enlace);
+            enlace.click();
+            enlace.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            this.mostrarToast(`Respaldo de ${cat} descargado correctamente.`);
+        },
+
         _reRenderizarCategoria: function(cat) {
             if (cat === 'educacion' && typeof window.renderizarEducacionINEGI === 'function') {
                 window.renderizarEducacionINEGI();

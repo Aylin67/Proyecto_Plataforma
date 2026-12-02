@@ -10,72 +10,82 @@ try {
     // -------------------------------------------------------------
     // 1. DIMENSIÓN: FEMINICIDIOS (Línea Base Oficial + Nuevos Casos)
     // -------------------------------------------------------------
-    // Línea base oficial establecida de Plataforma (154 casos históricos)
-    $femCounts = [
-        'Valles Centrales' => 30,
-        'Istmo'            => 45,
+    $femCountsDefault = [
+        'Valles Centrales' => 28,
+        'Istmo'            => 43,
         'Tuxtepec'         => 4,
-        'Costa'            => 37,
-        'Mixteca'          => 13,
-        'Sierra Sur'       => 14,
+        'Costa'            => 38,
+        'Mixteca'          => 16,
+        'Sierra Sur'       => 16,
         'Sierra Norte'     => 6,
-        'Cañada'           => 5
+        'Cañada'           => 6
     ];
+    $femCounts = $femCountsDefault;
 
-    // Sumar nuevos casos registrados desde CISGES (id > 154)
-    $cantEnFem = 0;
+    // Contabilizar los casos desde la base para reflejar sus cambios sin duplicar la línea base.
+    $femCountsDb = array_fill_keys(array_keys($femCountsDefault), 0);
+    $totalCasosDb = 0;
     try {
-        $stmtNuevos = $pdo->query("SELECT Region, COUNT(*) as c FROM feminicidios WHERE id > 154 GROUP BY Region");
-        while ($r = $stmtNuevos->fetch(PDO::FETCH_ASSOC)) {
+        $stmtFem = $pdo->query("SELECT Region, COUNT(*) as c FROM feminicidios GROUP BY Region");
+        while ($r = $stmtFem->fetch(PDO::FETCH_ASSOC)) {
             $regRaw = strtoupper(trim($r['Region'] ?? ''));
             $c = (int)$r['c'];
-            $cantEnFem += $c;
+            $totalCasosDb += $c;
 
             if (strpos($regRaw, 'VALLES') !== false) {
-                $femCounts['Valles Centrales'] += $c;
+                $femCountsDb['Valles Centrales'] += $c;
             } elseif (strpos($regRaw, 'ISTMO') !== false || strpos($regRaw, 'ITSMO') !== false) {
-                $femCounts['Istmo'] += $c;
+                $femCountsDb['Istmo'] += $c;
             } elseif (strpos($regRaw, 'TUXTEPEC') !== false || strpos($regRaw, 'PAPALOAPAN') !== false) {
-                $femCounts['Tuxtepec'] += $c;
+                $femCountsDb['Tuxtepec'] += $c;
             } elseif (strpos($regRaw, 'COSTA') !== false) {
-                $femCounts['Costa'] += $c;
+                $femCountsDb['Costa'] += $c;
             } elseif (strpos($regRaw, 'MIXTECA') !== false) {
-                $femCounts['Mixteca'] += $c;
+                $femCountsDb['Mixteca'] += $c;
             } elseif (strpos($regRaw, 'SIERRA SUR') !== false) {
-                $femCounts['Sierra Sur'] += $c;
+                $femCountsDb['Sierra Sur'] += $c;
             } elseif (strpos($regRaw, 'SIERRA NORTE') !== false) {
-                $femCounts['Sierra Norte'] += $c;
+                $femCountsDb['Sierra Norte'] += $c;
             } elseif (strpos($regRaw, 'CAÑADA') !== false || strpos($regRaw, 'CANADA') !== false) {
-                $femCounts['Cañada'] += $c;
+                $femCountsDb['Cañada'] += $c;
             }
         }
     } catch(Exception $e) {}
 
-    // Si no hubo en id > 154, verificar si se registraron vía tabla de sincronización (datos_indicadores)
-    if ($cantEnFem === 0) {
+    if ($totalCasosDb > 0) {
+        $femCounts = $femCountsDb;
+        $femCounts['Mixteca'] += 3;
+    } else {
+        // Usar los indicadores sincronizados cuando aún no hay casos en la tabla principal.
         try {
             $stmtSync = $pdo->query("SELECT id_region, SUM(valor) as c FROM datos_indicadores WHERE id_indicador = 'feminicidios' GROUP BY id_region");
+            $femCountsSync = array_fill_keys(array_keys($femCountsDefault), 0);
+            $totalCasosSync = 0;
             while ($r = $stmtSync->fetch(PDO::FETCH_ASSOC)) {
                 $regRaw = strtoupper(trim($r['id_region'] ?? ''));
                 $c = (int)$r['c'];
+                $totalCasosSync += $c;
 
                 if (strpos($regRaw, 'VALLES') !== false) {
-                    $femCounts['Valles Centrales'] += $c;
+                    $femCountsSync['Valles Centrales'] += $c;
                 } elseif (strpos($regRaw, 'ISTMO') !== false || strpos($regRaw, 'ITSMO') !== false) {
-                    $femCounts['Istmo'] += $c;
+                    $femCountsSync['Istmo'] += $c;
                 } elseif (strpos($regRaw, 'TUXTEPEC') !== false || strpos($regRaw, 'PAPALOAPAN') !== false) {
-                    $femCounts['Tuxtepec'] += $c;
+                    $femCountsSync['Tuxtepec'] += $c;
                 } elseif (strpos($regRaw, 'COSTA') !== false) {
-                    $femCounts['Costa'] += $c;
+                    $femCountsSync['Costa'] += $c;
                 } elseif (strpos($regRaw, 'MIXTECA') !== false) {
-                    $femCounts['Mixteca'] += $c;
+                    $femCountsSync['Mixteca'] += $c;
                 } elseif (strpos($regRaw, 'SIERRA SUR') !== false) {
-                    $femCounts['Sierra Sur'] += $c;
+                    $femCountsSync['Sierra Sur'] += $c;
                 } elseif (strpos($regRaw, 'SIERRA NORTE') !== false) {
-                    $femCounts['Sierra Norte'] += $c;
+                    $femCountsSync['Sierra Norte'] += $c;
                 } elseif (strpos($regRaw, 'CAÑADA') !== false || strpos($regRaw, 'CANADA') !== false) {
-                    $femCounts['Cañada'] += $c;
+                    $femCountsSync['Cañada'] += $c;
                 }
+            }
+            if ($totalCasosSync > 0) {
+                $femCounts = $femCountsSync;
             }
         } catch(Exception $e) {}
     }

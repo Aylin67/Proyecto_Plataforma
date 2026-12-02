@@ -2398,8 +2398,8 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                     <button type="button" class="btn-topbar-action" onclick="AdminDatosUI.deshacerCambioPrevio()" title="Deshacer último cambio">
                                         <i class="fa-solid fa-rotate-left"></i> Deshacer
                                     </button>
-                                    <button type="button" class="btn-topbar-action" onclick="AdminDatos.exportarJSON()" title="Respaldar en JSON">
-                                        <i class="fa-solid fa-download"></i> Respaldar
+                                    <button type="button" class="btn-topbar-action" onclick="AdminDatosUI.exportarCategoria()" title="Respaldar los datos de la categoría seleccionada">
+                                        <i class="fa-solid fa-download"></i> Respaldar categoría
                                     </button>
                                     <button type="button" class="btn-topbar-action btn-topbar-reset" onclick="AdminDatosUI.solicitarRestablecer()" title="Restablecer datos INEGI">
                                         <i class="fa-solid fa-arrows-rotate"></i> Restablecer

@@ -103,11 +103,11 @@
             icono: "fa-ribbon",
             iconoColor: "#c62828",
             fuenteCorta: "CISGES",
-            kpiTotal: { label: "Casos registrados", valor: "154" },
+            kpiTotal: { label: "Casos registrados", valor: "157" },
             graficaPrincipal: {
                 titulo: "Distribución por regiones de Oaxaca",
                 labels: ["Valles Centrales", "Istmo", "Tuxtepec", "Costa", "Mixteca", "Sierra Sur", "Sierra Norte", "Cañada"],
-                data: [30, 45, 4, 37, 13, 14, 6, 5],
+                data: [28, 43, 4, 38, 13, 16, 6, 6],
                 colores: ["#60ced8", "#e67eb7", "#5aa348", "#e39d8a", "#c592e6", "#ea8d8d", "#f7ee73", "#e089b7"],
                 tipo: "bar"
             },
