@@ -1,20 +1,46 @@
 (function(window) {
     'use strict';
 
-    if (typeof Chart !== 'undefined' && typeof ChartDataLabels !== 'undefined') {
+    if (typeof Chart !== 'undefined') {
+        const ajustarBarrasMinimas = (chart, args) => {
+            const meta = args && args.meta;
+            if (!meta || meta.type !== 'bar') return;
+            const dataset = chart.data.datasets[args.index];
+            const data = dataset && dataset.data ? dataset.data : [];
+            const minPx = 9;
+            meta.data.forEach((bar, i) => {
+                if (!bar || typeof bar.base !== 'number' || typeof bar.y !== 'number') return;
+                const val = Number(data[i]);
+                if (!Number.isFinite(val) || val <= 0) {
+                    bar.y = bar.base;
+                    bar.height = 0;
+                } else if ((bar.base - bar.y) < minPx) {
+                    bar.y = bar.base - minPx;
+                    bar.height = minPx;
+                }
+            });
+        };
+
         try {
-            Chart.register(ChartDataLabels);
-            if (Chart.defaults && Chart.defaults.plugins) {
-                Chart.defaults.plugins.datalabels = {
-                    display: true,
-                    anchor: 'end',
-                    align: 'top',
-                    offset: 4,
-                    color: '#263238',
-                    font: { weight: 'bold', size: 10.5 },
-                    clip: false
-                };
+            if (typeof ChartDataLabels !== 'undefined') {
+                Chart.register(ChartDataLabels);
+                if (Chart.defaults && Chart.defaults.plugins) {
+                    Chart.defaults.plugins.datalabels = {
+                        display: true,
+                        anchor: 'end',
+                        align: 'top',
+                        offset: 4,
+                        color: '#263238',
+                        font: { weight: 'bold', size: 10.5 },
+                        clip: false
+                    };
+                }
             }
+            Chart.register({
+                id: 'minVisibleBar',
+                afterDatasetUpdate: ajustarBarrasMinimas,
+                beforeDatasetDraw: ajustarBarrasMinimas
+            });
         } catch(e) {}
     }
 
@@ -1760,7 +1786,7 @@ function renderizarDesocupacionOaxaca() {
                             parseFloat(dI.ing_rubro_renta) || 0,
                             parseFloat(dI.ing_rubro_transf) || 0,
                             parseFloat(dI.ing_rubro_alquiler) || 0,
-                            parseFloat(dI.ing_rubro_otros) !== undefined ? parseFloat(dI.ing_rubro_otros) : 22
+                            dI.ing_rubro_otros !== undefined ? (parseFloat(dI.ing_rubro_otros) || 0) : 22
                         ];
                     }
                 }
@@ -1853,20 +1879,53 @@ function renderizarDesocupacionOaxaca() {
 
         const ctx2 = document.getElementById('canvasIngresoDesocupacion');
         if (ctx2) {
- chartIngresoDesocupacion = new Chart(ctx2.getContext('2d'), {
-type: 'bar',
- data: {labels: [['2023', 'I'],['2023', 'II'],['2023', 'III'],['2023', 'IV'],['2024', 'I'],['2024', 'II'],
-['2024', 'III'],['2024', 'IV'],['2025', 'I'],['2025', 'II'],['2025', 'III'],['2025', 'IV'],['2026', 'I'],
-['2026', 'II']],
+            let savedDesoc = {};
+            try {
+                const rawDesoc = localStorage.getItem('gesmujer_ingreso_datos');
+                if (rawDesoc) savedDesoc = JSON.parse(rawDesoc);
+            } catch(e) {}
+
+            const aniosDesoc = (Array.isArray(savedDesoc.desoc_anios) && savedDesoc.desoc_anios.length >= 4)
+                ? savedDesoc.desoc_anios.slice(-4)
+                : [2023, 2024, 2025, 2026];
+
+            const defaultsDesoc = {
+                '2023_1': 1.35, '2023_2': 1.22, '2023_3': 1.94, '2023_4': 1.54,
+                '2024_1': 1.42, '2024_2': 1.20, '2024_3': 1.05, '2024_4': 1.87,
+                '2025_1': 1.63, '2025_2': 1.08, '2025_3': 1.66, '2025_4': 1.32,
+                '2026_1': 1.16, '2026_2': 0.80
+            };
+            const coloresDesoc = ['#95d5b2', '#90e0ef', '#d8b4e2', '#ffb4a2'];
+            const romanos = ['I', 'II', 'III', 'IV'];
+            const labelsDesoc = [];
+            const valsDesoc = [];
+            const bgDesoc = [];
+
+            aniosDesoc.forEach((yr, idx) => {
+                for (let q = 1; q <= 4; q++) {
+                    const k = yr + '_' + q;
+                    const stored = savedDesoc['desoc_' + k];
+                    const hasStored = stored !== undefined && stored !== null && stored !== '' && Number(stored) > 0;
+                    const hasDef = defaultsDesoc[k] !== undefined;
+                    if (hasStored || hasDef) {
+                        const val = stored !== undefined && stored !== null && stored !== '' ? Number(stored) : defaultsDesoc[k];
+                        if (val > 0 || hasDef) {
+                            labelsDesoc.push([String(yr), romanos[q - 1]]);
+                            valsDesoc.push(val);
+                            bgDesoc.push(coloresDesoc[idx % coloresDesoc.length]);
+                        }
+                    }
+                }
+            });
+
+            chartIngresoDesocupacion = new Chart(ctx2.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: labelsDesoc,
                     datasets: [{
                         label: 'Tasa de desocupación (%)',
-                        data: [1.35, 1.22, 1.94, 1.54, 1.42, 1.20, 1.05, 1.87, 1.63, 1.08, 1.66, 1.32, 1.16, 0.80],
-                        backgroundColor: [
-                            '#95d5b2', '#95d5b2', '#95d5b2', '#95d5b2', // 2023 (verde menta pastel)
-                            '#90e0ef', '#90e0ef', '#90e0ef', '#90e0ef', // 2024 (azul cielo pastel)
-                            '#d8b4e2', '#d8b4e2', '#d8b4e2', '#d8b4e2', // 2025 (lila / morado pastel)
-                            '#ffb4a2', '#ffb4a2'                         // 2026 (melocotón / naranja pastel)
-                        ],
+                        data: valsDesoc,
+                        backgroundColor: bgDesoc,
                         borderRadius: 6,
                         borderWidth: 1.5,
                         borderColor: '#ffffff',
@@ -2189,7 +2248,7 @@ type: 'bar',
         if (ctx1) {
             const condSi = saved['lenguas_cond_si'] !== undefined ? Number(saved['lenguas_cond_si']) : 29.39;
             const condNo = saved['lenguas_cond_no'] !== undefined ? Number(saved['lenguas_cond_no']) : 70.29;
-            const condNoesp = saved['lenguas_cond_noesp'] !== undefined ? Number(saved['lenguas_cond_noesp']) : 0;
+            const condNoesp = saved['lenguas_cond_noesp'] !== undefined ? Number(saved['lenguas_cond_noesp']) : 0.32;
 
             chartLenguasCondicion = new Chart(ctx1.getContext('2d'), {
                 type: 'bar',
@@ -2532,7 +2591,7 @@ type: 'bar',
             chartViolenciaFamiliar = new Chart(ctx0.getContext('2d'), {
                 type: 'bar',
                 data: {
-                    labels: ['Violencia Psicológica', 'Violencia Económica / Patrimonial', 'Violencia Física', 'Violencia Total en la Familia'],
+                    labels: ['Violencia Psicológica', 'Violencia Económica ', 'Violencia Física', 'Violencia Familiar'],
                     datasets: datasetsFam
                 },
                 options: {
@@ -2773,7 +2832,7 @@ type: 'bar',
                 chartViolenciaInfancia = new Chart(ctxInf.getContext('2d'), {
                     type: 'bar',
                     data: {
-                        labels: ['Violencia Psicológica', 'Violencia Física', 'Violencia Sexual', 'Prevalencia Total en la Infancia'],
+                        labels: ['Violencia Psicológica', 'Violencia Física', 'Violencia Sexual', 'Violencia en la  Infancia'],
                         datasets: datasetsInf
                     },
                     options: {

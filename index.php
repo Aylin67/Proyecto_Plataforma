@@ -37,7 +37,7 @@
     <script src="assets/js/mexico_estados.js"></script>
     <script src="assets/js/tarjetas.js?v=<?= time() ?>"></script>
     <script src="assets/js/admin_datos.js?v=<?= time() ?>"></script>
-    <link rel="stylesheet" href="assets/css/estilos.css?v=20261201_ui_v3">
+    <link rel="stylesheet" href="assets/css/estilos.css?v=20261202_ui_v4">
 </head>
 <body>
     <nav class="navbar navbar-expand-lg navbar-dark navbar-ges sticky-top">

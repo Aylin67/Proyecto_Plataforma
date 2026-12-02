@@ -3228,11 +3228,11 @@
 
                 if (cat === 'educacion') {
                     const defs = {
-                        edu_aptitud_sabe: 89.19, edu_aptitud_nosabe: 10.23, edu_aptitud_noesp: 0.58,
-                        edu_alfa_si: 88.35, edu_alfa_no: 11.32, edu_alfa_noesp: 0.33,
+                        edu_aptitud_sabe: 89.19, edu_aptitud_nosabe: 10.23, edu_aptitud_noesp: 0,
+                        edu_alfa_si: 88.35, edu_alfa_no: 11.32, edu_alfa_noesp: 0,
                         edu_mat_inicial: 3938, edu_mat_preescolar: 84019, edu_mat_primaria: 239800, edu_mat_secundaria: 110641, edu_mat_mediasup: 78735, edu_mat_superior: 48973,
-                        edu_esc_sinesc: 9.78, edu_esc_basica: 52.72, edu_esc_mediasup: 20.19, edu_esc_superior: 16.98, edu_esc_noesp: 0.33,
-                        edu_asist_si: 25.55, edu_asist_no: 74.13, edu_asist_noesp: 0.32
+                        edu_esc_sinesc: 9.78, edu_esc_basica: 52.72, edu_esc_mediasup: 20.19, edu_esc_superior: 16.98, edu_esc_noesp: 0,
+                        edu_asist_si: 25.55, edu_asist_no: 74.13, edu_asist_noesp: 0
                     };
                     Object.keys(defs).forEach(k => {
                         const el = document.getElementById(k);
@@ -3246,10 +3246,27 @@
                         salud_enf_endocrinas: 2622, salud_enf_corazon: 2367, salud_enf_digestivo: 894, salud_enf_respiratorio: 862,
                         salud_enf_cerebrovascular: 799, salud_enf_hipertensiva: 707, salud_enf_tumores_dig: 606,
                         salud_enf_tumores_gen: 367, salud_enf_urinario: 337, salud_enf_tumores_mama: 287,
-                        salud_suicidio_ahorcamiento: 34, salud_suicidio_envenenamiento: 8, salud_suicidio_arma: 4,
-                        salud_mama_35_44: 21, salud_mama_45_54: 53, salud_mama_55_64: 84, salud_mama_65_mas: 129,
-                        salud_diabetes_sub50: 112, salud_diabetes_50_64: 528, salud_diabetes_65_79: 981, salud_diabetes_80_mas: 1001,
-                        salud_materna_rmm: 35.8, salud_materna_defunciones: 28, salud_infantil_tasa: 11.4, salud_infantil_defunciones: 412
+                        salud_suicidio_ahorcamiento: 33, salud_suicidio_envenenamiento: 7, salud_suicidio_arma: 1, salud_Otra_causa: 0,
+                        salud_mama_15_19: 0, salud_mama_20_24: 0, salud_mama_25_29: 2, salud_mama_30_34: 4,
+                        salud_mama_35_39: 11, salud_mama_40_44: 19, salud_mama_45_49: 18, salud_mama_50_54: 23,
+                        salud_mama_55_59: 19, salud_mama_60_64: 24, salud_mama_65_69: 30, salud_mama_70_74: 22,
+                        salud_mama_75_79: 10, salud_mama_80_84: 16, salud_mama_85_mas: 12, salud_mama_noesp: 0,
+                        salud_diabetes_0_4: 0, salud_diabetes_5_9: 0, salud_diabetes_10_14: 0,
+                        salud_diabetes_15_19: 3, salud_diabetes_20_24: 3, salud_diabetes_25_29: 8,
+                        salud_diabetes_30_34: 10, salud_diabetes_35_39: 17, salud_diabetes_40_44: 59,
+                        salud_diabetes_45_49: 80, salud_diabetes_50_54: 170, salud_diabetes_55_59: 230,
+                        salud_diabetes_60_64: 291, salud_diabetes_65_69: 336, salud_diabetes_70_74: 359,
+                        salud_diabetes_75_79: 313, salud_diabetes_80_84: 294, salud_diabetes_85_mas: 347,
+                        salud_diabetes_noesp: 0,
+                        salud_materna_genitourinarios: 2, salud_materna_placenta: 2, salud_materna_directas: 24,
+                        salud_materna_aborto: 1, salud_materna_hipertensivos: 3, salud_materna_feto: 1,
+                        salud_materna_infeccion: 1, salud_materna_diabetes: 1, salud_materna_hemorragia: 6,
+                        salud_materna_complicaciones: 3, salud_materna_directas_no_aborto: 7,
+                        salud_materna_no_especificada: 1, salud_materna_indirectas: 6,
+                        salud_infantil_perinatal: 105, salud_infantil_malformaciones: 53, salud_infantil_respiratorio: 31,
+                        salud_infantil_intestinales: 10, salud_infantil_accidentes: 7, salud_infantil_viricas: 5,
+                        salud_infantil_sintomas: 5, salud_infantil_bacterianas: 4, salud_infantil_endocrinas: 4,
+                        salud_infantil_nervioso: 3
                     };
                     Object.keys(defs).forEach(k => {
                         const el = document.getElementById(k);
@@ -3260,7 +3277,7 @@
                     }
                 } else if (cat === 'vivienda') {
                     const defs = {
-                        viv_serv_electricidad: 98.4, viv_serv_sanitario: 91.2, viv_serv_drenaje: 78.5, viv_serv_agua: 72.1,
+                        viv_serv_electricidad: 1093796, viv_serv_sanitario: 1090470, viv_serv_drenaje: 901346, viv_serv_agua: 455703,
                         viv_pisos_firme: 969778, viv_pisos_tierra: 149170, viv_pisos_noesp: 2898
                     };
                     Object.keys(defs).forEach(k => {
@@ -3270,8 +3287,23 @@
                     if (typeof window.renderizarViviendaINEGI === 'function') {
                         window.renderizarViviendaINEGI();
                     }
+                } else if (cat === 'ingreso') {
+                    const defs = {
+                        ing_rubro_trabajo: 32613, ing_rubro_renta: 1992, ing_rubro_transf: 11587, ing_rubro_alquiler: 5811, ing_rubro_otros: 22,
+                        desoc_2023_1: 1.35, desoc_2023_2: 1.22, desoc_2023_3: 1.94, desoc_2023_4: 1.54,
+                        desoc_2024_1: 1.42, desoc_2024_2: 1.20, desoc_2024_3: 1.05, desoc_2024_4: 1.87,
+                        desoc_2025_1: 1.63, desoc_2025_2: 1.08, desoc_2025_3: 1.66, desoc_2025_4: 1.32,
+                        desoc_2026_1: 1.16, desoc_2026_2: 0.80, desoc_2026_3: 0, desoc_2026_4: 0
+                    };
+                    Object.keys(defs).forEach(k => {
+                        const el = document.getElementById(k);
+                        if (el) el.value = defs[k];
+                    });
+                    this.abrirCategoria(cat);
+                    this._reRenderizarCategoria(cat);
                 } else {
                     this.abrirCategoria(cat);
+                    this._reRenderizarCategoria(cat);
                 }
                 this.mostrarToast(`Datos de ${cat.charAt(0).toUpperCase() + cat.slice(1)} restablecidos al Censo Oficial INEGI.`);
             } else {
