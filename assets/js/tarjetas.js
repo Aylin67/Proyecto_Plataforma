@@ -52,11 +52,11 @@
             icono: "fa-people-group",
             iconoColor: "#00838f",
             fuenteCorta: "CISGES ",
-            kpiTotal: { label: "Total de usuarias registradas", valor: "345" },
+            kpiTotal: { label: "Total de usuarias registradas", valor: "35" },
             graficaPrincipal: {
                 titulo: "Atendidas ",
                 labels: ["Mujeres adultas", "Adolescentes", "Madres tutoras", "Niñas y niños"],
-                data: [216, 60, 39, 30],
+                data: [4, 2, 2, 27],
                 colores: ["#60ced8", "#e67eb7", "#5aa348", "#ecb0a0"],
                 tipo: "bar"
             },
@@ -226,8 +226,40 @@
     let modalTematicoBootstrap = null;
     let timerTarjetaActiva = null;
 
+    const camposCisgesAdministrados = {
+        atendidas: ['mujeres_adultas', 'adolescentes', 'madres_tutoras', 'ninas_ninos'],
+        psicologia: ['psicologia_asesoria_inicial', 'psicologia_terapia_continua', 'psicologia_contencion_crisis', 'psicologia_canalizacion_clinica'],
+        juicios: ['juicios_asesoria_legal', 'juicios_pension_alimenticia', 'juicios_guarda_custodia', 'juicios_divorcio_incausado', 'juicios_ordenes_proteccion'],
+        talleres: ['talleres_comunitarios', 'talleres_diplomados', 'talleres_seminarios', 'talleres_modulos'],
+        proyectos: ['proyectos_activos', 'proyectos_concluidos', 'proyectos_en_gestion']
+    };
+
+    function aplicarDatosCisgesAdministrados(nombreTema, data) {
+        const campos = camposCisgesAdministrados[nombreTema];
+        if (!campos) return;
+
+        try {
+            const raw = window.localStorage.getItem('gesmujer_' + nombreTema + '_datos');
+            if (!raw) return;
+
+            const guardados = JSON.parse(raw);
+            const dataAdmin = campos.map(campo => Number(guardados[campo]));
+            if (!dataAdmin.every(valor => Number.isSafeInteger(valor) && valor >= 0)) {
+                console.error('Los datos administrados de ' + nombreTema + ' deben ser enteros no negativos.');
+                return;
+            }
+
+            data.kpiTotal.valor = String(dataAdmin.reduce((total, valor) => total + valor, 0));
+            data.graficaPrincipal.data = dataAdmin;
+        } catch (error) {
+            console.error('No se pudieron leer los datos administrados de ' + nombreTema + ':', error);
+        }
+    }
+
     // RENDERIZADO DEL MODAL TEMÁTICO
     function renderizarModalTematico(nombreTema, data) {
+        aplicarDatosCisgesAdministrados(nombreTema, data);
+
         const labelTotal = document.getElementById('labelTematicaTotal');
         const valorTotal = document.getElementById('valorTematicaTotal');
         const notaTotal  = document.getElementById('notaTematicaTotal');

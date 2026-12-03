@@ -641,6 +641,12 @@
         categoriaActiva: null,
         _toastTimer: null,
         _baselinePorCategoria: {},
+        _camposCisges: {
+            psicologia: ['psicologia_asesoria_inicial', 'psicologia_terapia_continua', 'psicologia_contencion_crisis', 'psicologia_canalizacion_clinica'],
+            juicios: ['juicios_asesoria_legal', 'juicios_pension_alimenticia', 'juicios_guarda_custodia', 'juicios_divorcio_incausado', 'juicios_ordenes_proteccion'],
+            talleres: ['talleres_comunitarios', 'talleres_diplomados', 'talleres_seminarios', 'talleres_modulos'],
+            proyectos: ['proyectos_activos', 'proyectos_concluidos', 'proyectos_en_gestion']
+        },
 
         _storageKeyPorCategoria: function(cat) {
             if (!cat) return null;
@@ -1511,6 +1517,126 @@
 
             AdminDatos.guardarEstatal({ pob: total, mujeres: mujeres, hombres: hombres });
             this.mostrarToast('Guardado con éxito.');
+        },
+
+        cargarAtendidasEnFormulario: function() {
+            const datos = {
+                mujeres_adultas: 4,
+                adolescentes: 2,
+                madres_tutoras: 2,
+                ninas_ninos: 27
+            };
+            try {
+                const raw = localStorage.getItem('gesmujer_atendidas_datos');
+                if (raw) {
+                    Object.assign(datos, JSON.parse(raw));
+                }
+            } catch (error) {
+                console.error('No se pudieron cargar los datos de Atendidas:', error);
+            }
+
+            Object.keys(datos).forEach(campo => {
+                const input = document.getElementById('atendidas_' + campo);
+                if (input) input.value = datos[campo];
+            });
+            this.actualizarAtendidasEnPortal(datos);
+        },
+
+        actualizarAtendidasEnPortal: function(datos) {
+            const tema = window.datosTematicos?.atendidas;
+            if (!tema) return;
+
+            const valores = [
+                Number(datos.mujeres_adultas),
+                Number(datos.adolescentes),
+                Number(datos.madres_tutoras),
+                Number(datos.ninas_ninos)
+            ];
+            tema.kpiTotal.valor = String(valores.reduce((total, valor) => total + valor, 0));
+            tema.graficaPrincipal.data = valores;
+        },
+
+        guardarAtendidas: function() {
+            const campos = ['mujeres_adultas', 'adolescentes', 'madres_tutoras', 'ninas_ninos'];
+            const datos = {};
+            for (const campo of campos) {
+                const input = document.getElementById('atendidas_' + campo);
+                const valor = input ? Number(input.value) : NaN;
+                if (!input || input.value.trim() === '' || !Number.isSafeInteger(valor) || valor < 0) {
+                    this.mostrarToast('Ingresa cantidades enteras iguales o mayores que cero para Atendidas.');
+                    return;
+                }
+                datos[campo] = valor;
+            }
+
+            this._capturarBaselineSiFalta('atendidas');
+            this._guardarCategoriaConHistorial('atendidas', datos);
+            this.actualizarAtendidasEnPortal(datos);
+            this.mostrarToast('Datos de Atendidas guardados correctamente.');
+        },
+
+        cargarDatosCisges: function(categoria) {
+            const campos = this._camposCisges[categoria];
+            if (!campos) return;
+
+            let guardados = {};
+            try {
+                const raw = localStorage.getItem('gesmujer_' + categoria + '_datos');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+                        throw new Error('El formato guardado no es válido.');
+                    }
+                    guardados = parsed;
+                }
+            } catch (error) {
+                console.error('No se pudieron cargar los datos de ' + categoria + ':', error);
+            }
+
+            const datos = {};
+            campos.forEach(campo => {
+                const input = document.getElementById(campo);
+                const valor = Number(guardados[campo] !== undefined ? guardados[campo] : (input ? input.value : 0));
+                if (!Number.isSafeInteger(valor) || valor < 0) {
+                    console.error('El valor guardado para ' + campo + ' no es un entero no negativo.');
+                    datos[campo] = 0;
+                } else {
+                    datos[campo] = valor;
+                }
+                if (input) input.value = datos[campo];
+            });
+            this.actualizarCisgesEnPortal(categoria, datos);
+        },
+
+        actualizarCisgesEnPortal: function(categoria, datos) {
+            const tema = window.datosTematicos?.[categoria];
+            const campos = this._camposCisges[categoria];
+            if (!tema || !campos) return;
+
+            const valores = campos.map(campo => Number(datos[campo]));
+            tema.kpiTotal.valor = String(valores.reduce((total, valor) => total + valor, 0));
+            tema.graficaPrincipal.data = valores;
+        },
+
+        guardarDatosCisges: function(categoria) {
+            const campos = this._camposCisges[categoria];
+            if (!campos) return;
+
+            const datos = {};
+            for (const campo of campos) {
+                const input = document.getElementById(campo);
+                const valor = input ? Number(input.value) : NaN;
+                if (!input || input.value.trim() === '' || !Number.isSafeInteger(valor) || valor < 0) {
+                    this.mostrarToast('Ingresa cantidades enteras iguales o mayores que cero.');
+                    return;
+                }
+                datos[campo] = valor;
+            }
+
+            this._capturarBaselineSiFalta(categoria);
+            this._guardarCategoriaConHistorial(categoria, datos);
+            this.actualizarCisgesEnPortal(categoria, datos);
+            this.mostrarToast('Datos de ' + categoria + ' guardados correctamente.');
         },
 
         // Carga y guardado de Salud (6 categorías)
@@ -2671,6 +2797,10 @@
                 }
             } else if (cat === 'estatal') {
                 this.cargarEstatalEnFormulario();
+            } else if (cat === 'atendidas') {
+                this.cargarAtendidasEnFormulario();
+            } else if (this._camposCisges[cat]) {
+                this.cargarDatosCisges(cat);
             } else if (cat === 'salud') {
                 this.cargarSaludEnFormulario();
             } else if (cat === 'educacion') {
@@ -3405,6 +3535,7 @@
         const guardadosAutomaticos = {
             nacional: 'guardarNacional',
             estatal: 'guardarEstatal',
+            atendidas: 'guardarAtendidas',
             salud: 'guardarSalud',
             educacion: 'guardarEducacion',
             vivienda: 'guardarVivienda',
@@ -3421,6 +3552,10 @@
             if (!vista) return;
 
             const categoria = vista.id.slice('adminView_'.length);
+            if (window.AdminDatosUI._camposCisges[categoria]) {
+                window.AdminDatosUI.guardarDatosCisges(categoria);
+                return;
+            }
             const metodo = guardadosAutomaticos[categoria];
             if (metodo && typeof window.AdminDatosUI[metodo] === 'function') {
                 window.AdminDatosUI[metodo]();

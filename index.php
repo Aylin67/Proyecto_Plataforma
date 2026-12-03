@@ -2269,7 +2269,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                             </div>
                         </div>
 
-                        <!-- MENÚ LATERAL CON LOS BOTONES INICIALES, LAS 5 DIMENSIONES Y FUENTES -->
+                        <!-- MENÚ LATERAL DE CATEGORÍAS ADMINISTRATIVAS -->
                         <div class="admin-sidebar-nav">
                             <ul class="admin-menu-list" id="adminSidebarMenu">
                                 <li class="admin-menu-item">
@@ -2296,6 +2296,51 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                         <div class="admin-btn-left">
                                             <i class="fa-solid fa-location-dot menu-icon"></i>
                                             <span class="menu-label">Nivel Estatal (Oaxaca)</span>
+                                        </div>
+                                        <i class="fa-solid fa-chevron-right menu-chevron"></i>
+                                    </button>
+                                </li>
+                                <li class="admin-menu-item">
+                                    <button type="button" class="admin-menu-btn" data-cat="atendidas" onclick="AdminMenuDashboard.seleccionar('atendidas')">
+                                        <div class="admin-btn-left">
+                                            <i class="fa-solid fa-people-group menu-icon"></i>
+                                            <span class="menu-label">Usuarias Atendidas</span>
+                                        </div>
+                                        <i class="fa-solid fa-chevron-right menu-chevron"></i>
+                                    </button>
+                                </li>
+                                <li class="admin-menu-item">
+                                    <button type="button" class="admin-menu-btn" data-cat="psicologia" onclick="AdminMenuDashboard.seleccionar('psicologia')">
+                                        <div class="admin-btn-left">
+                                            <i class="fa-solid fa-hand-holding-heart menu-icon"></i>
+                                            <span class="menu-label">Psicología</span>
+                                        </div>
+                                        <i class="fa-solid fa-chevron-right menu-chevron"></i>
+                                    </button>
+                                </li>
+                                <li class="admin-menu-item">
+                                    <button type="button" class="admin-menu-btn" data-cat="juicios" onclick="AdminMenuDashboard.seleccionar('juicios')">
+                                        <div class="admin-btn-left">
+                                            <i class="fa-solid fa-scale-balanced menu-icon"></i>
+                                            <span class="menu-label">Juicios y asesoría legal</span>
+                                        </div>
+                                        <i class="fa-solid fa-chevron-right menu-chevron"></i>
+                                    </button>
+                                </li>
+                                <li class="admin-menu-item">
+                                    <button type="button" class="admin-menu-btn" data-cat="talleres" onclick="AdminMenuDashboard.seleccionar('talleres')">
+                                        <div class="admin-btn-left">
+                                            <i class="fa-solid fa-chalkboard-user menu-icon"></i>
+                                            <span class="menu-label">Talleres</span>
+                                        </div>
+                                        <i class="fa-solid fa-chevron-right menu-chevron"></i>
+                                    </button>
+                                </li>
+                                <li class="admin-menu-item">
+                                    <button type="button" class="admin-menu-btn" data-cat="proyectos" onclick="AdminMenuDashboard.seleccionar('proyectos')">
+                                        <div class="admin-btn-left">
+                                            <i class="fa-solid fa-diagram-project menu-icon"></i>
+                                            <span class="menu-label">Proyectos</span>
                                         </div>
                                         <i class="fa-solid fa-chevron-right menu-chevron"></i>
                                     </button>
@@ -2561,6 +2606,94 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                 <i class="fa-solid fa-floppy-disk me-1"></i> Guardar
                                             </button>
                                         </div>
+                                    </div>
+                                </div>
+
+                                <!-- VISTA: USUARIAS ATENDIDAS -->
+                                <div id="adminView_atendidas" class="admin-form-box d-none">
+                                    <div class="p-4 bg-white rounded-3 shadow-sm border mb-4">
+                                        <div class="d-flex justify-content-between align-items-center mb-3">
+                                            <h5 class="fw-bold mb-0" style="color: #4a154b;">
+                                                <i class="fa-solid fa-people-group me-2" style="color: #00838f;"></i> Usuarias Atendidas
+                                            </h5>
+                                            <span class="badge bg-light text-secondary border px-3 py-1">Datos CISGES</span>
+                                        </div>
+                                        <div class="row g-3 mb-4">
+                                            <div class="col-12 col-md-6">
+                                                <label class="form-label small fw-bold text-muted mb-1" for="atendidas_mujeres_adultas">Mujeres adultas</label>
+                                                <input type="number" min="0" step="1" id="atendidas_mujeres_adultas" class="form-control form-control-sm fw-semibold" value="4">
+                                            </div>
+                                            <div class="col-12 col-md-6">
+                                                <label class="form-label small fw-bold text-muted mb-1" for="atendidas_adolescentes">Adolescentes</label>
+                                                <input type="number" min="0" step="1" id="atendidas_adolescentes" class="form-control form-control-sm fw-semibold" value="2">
+                                            </div>
+                                            <div class="col-12 col-md-6">
+                                                <label class="form-label small fw-bold text-muted mb-1" for="atendidas_madres_tutoras">Madres tutoras</label>
+                                                <input type="number" min="0" step="1" id="atendidas_madres_tutoras" class="form-control form-control-sm fw-semibold" value="2">
+                                            </div>
+                                            <div class="col-12 col-md-6">
+                                                <label class="form-label small fw-bold text-muted mb-1" for="atendidas_ninas_ninos">Niñas y niños</label>
+                                                <input type="number" min="0" step="1" id="atendidas_ninas_ninos" class="form-control form-control-sm fw-semibold" value="27">
+                                            </div>
+                                        </div>
+                                        <div class="d-flex justify-content-end">
+                                            <button type="button" class="btn text-white fw-bold px-4 py-2" style="background: linear-gradient(135deg, #00897b, #00695c); border-radius: 8px;" onclick="AdminDatosUI.guardarAtendidas()">
+                                                <i class="fa-solid fa-floppy-disk me-1"></i> Guardar
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- VISTAS DE INDICADORES CISGES -->
+                                <div id="adminView_psicologia" class="admin-form-box d-none">
+                                    <div class="p-4 bg-white rounded-3 shadow-sm border mb-4">
+                                        <h5 class="fw-bold mb-3" style="color: #4a154b;"><i class="fa-solid fa-hand-holding-heart me-2" style="color: #7b1fa2;"></i>Atención psicológica</h5>
+                                        <div class="row g-3">
+                                            <div class="col-12 col-md-6"><label class="form-label small fw-bold text-muted" for="psicologia_asesoria_inicial">Asesoría inicial</label><input id="psicologia_asesoria_inicial" type="number" min="0" step="1" value="0" class="form-control"></div>
+                                            <div class="col-12 col-md-6"><label class="form-label small fw-bold text-muted" for="psicologia_terapia_continua">Terapia continua</label><input id="psicologia_terapia_continua" type="number" min="0" step="1" value="0" class="form-control"></div>
+                                            <div class="col-12 col-md-6"><label class="form-label small fw-bold text-muted" for="psicologia_contencion_crisis">Contención en crisis</label><input id="psicologia_contencion_crisis" type="number" min="0" step="1" value="0" class="form-control"></div>
+                                            <div class="col-12 col-md-6"><label class="form-label small fw-bold text-muted" for="psicologia_canalizacion_clinica">Canalización clínica</label><input id="psicologia_canalizacion_clinica" type="number" min="0" step="1" value="0" class="form-control"></div>
+                                        </div>
+                                        <div class="d-flex justify-content-end mt-3"><button type="button" class="btn text-white fw-bold px-4" style="background: #00695c;" onclick="AdminDatosUI.guardarDatosCisges('psicologia')"><i class="fa-solid fa-floppy-disk me-1"></i> Guardar</button></div>
+                                    </div>
+                                </div>
+
+                                <div id="adminView_juicios" class="admin-form-box d-none">
+                                    <div class="p-4 bg-white rounded-3 shadow-sm border mb-4">
+                                        <h5 class="fw-bold mb-3" style="color: #4a154b;"><i class="fa-solid fa-scale-balanced me-2" style="color: #283593;"></i>Juicios y asesoría legal</h5>
+                                        <div class="row g-3">
+                                            <div class="col-12 col-md-6"><label class="form-label small fw-bold text-muted" for="juicios_asesoria_legal">Asesoría legal</label><input id="juicios_asesoria_legal" type="number" min="0" step="1" value="0" class="form-control"></div>
+                                            <div class="col-12 col-md-6"><label class="form-label small fw-bold text-muted" for="juicios_pension_alimenticia">Pensión alimenticia</label><input id="juicios_pension_alimenticia" type="number" min="0" step="1" value="0" class="form-control"></div>
+                                            <div class="col-12 col-md-6"><label class="form-label small fw-bold text-muted" for="juicios_guarda_custodia">Guarda y custodia</label><input id="juicios_guarda_custodia" type="number" min="0" step="1" value="0" class="form-control"></div>
+                                            <div class="col-12 col-md-6"><label class="form-label small fw-bold text-muted" for="juicios_divorcio_incausado">Divorcio incausado</label><input id="juicios_divorcio_incausado" type="number" min="0" step="1" value="0" class="form-control"></div>
+                                            <div class="col-12 col-md-6"><label class="form-label small fw-bold text-muted" for="juicios_ordenes_proteccion">Órdenes de protección</label><input id="juicios_ordenes_proteccion" type="number" min="0" step="1" value="0" class="form-control"></div>
+                                        </div>
+                                        <div class="d-flex justify-content-end mt-3"><button type="button" class="btn text-white fw-bold px-4" style="background: #00695c;" onclick="AdminDatosUI.guardarDatosCisges('juicios')"><i class="fa-solid fa-floppy-disk me-1"></i> Guardar</button></div>
+                                    </div>
+                                </div>
+
+                                <div id="adminView_talleres" class="admin-form-box d-none">
+                                    <div class="p-4 bg-white rounded-3 shadow-sm border mb-4">
+                                        <h5 class="fw-bold mb-3" style="color: #4a154b;"><i class="fa-solid fa-chalkboard-user me-2" style="color: #e65100;"></i>Talleres y capacitación</h5>
+                                        <div class="row g-3">
+                                            <div class="col-12 col-md-6"><label class="form-label small fw-bold text-muted" for="talleres_comunitarios">Talleres comunitarios</label><input id="talleres_comunitarios" type="number" min="0" step="1" value="0" class="form-control"></div>
+                                            <div class="col-12 col-md-6"><label class="form-label small fw-bold text-muted" for="talleres_diplomados">Diplomados</label><input id="talleres_diplomados" type="number" min="0" step="1" value="0" class="form-control"></div>
+                                            <div class="col-12 col-md-6"><label class="form-label small fw-bold text-muted" for="talleres_seminarios">Seminarios</label><input id="talleres_seminarios" type="number" min="0" step="1" value="0" class="form-control"></div>
+                                            <div class="col-12 col-md-6"><label class="form-label small fw-bold text-muted" for="talleres_modulos">Módulos</label><input id="talleres_modulos" type="number" min="0" step="1" value="0" class="form-control"></div>
+                                        </div>
+                                        <div class="d-flex justify-content-end mt-3"><button type="button" class="btn text-white fw-bold px-4" style="background: #00695c;" onclick="AdminDatosUI.guardarDatosCisges('talleres')"><i class="fa-solid fa-floppy-disk me-1"></i> Guardar</button></div>
+                                    </div>
+                                </div>
+
+                                <div id="adminView_proyectos" class="admin-form-box d-none">
+                                    <div class="p-4 bg-white rounded-3 shadow-sm border mb-4">
+                                        <h5 class="fw-bold mb-3" style="color: #4a154b;"><i class="fa-solid fa-diagram-project me-2" style="color: #00695c;"></i>Proyectos institucionales</h5>
+                                        <div class="row g-3">
+                                            <div class="col-12 col-md-6"><label class="form-label small fw-bold text-muted" for="proyectos_activos">Activos</label><input id="proyectos_activos" type="number" min="0" step="1" value="0" class="form-control"></div>
+                                            <div class="col-12 col-md-6"><label class="form-label small fw-bold text-muted" for="proyectos_concluidos">Concluidos</label><input id="proyectos_concluidos" type="number" min="0" step="1" value="0" class="form-control"></div>
+                                            <div class="col-12 col-md-6"><label class="form-label small fw-bold text-muted" for="proyectos_en_gestion">En gestión</label><input id="proyectos_en_gestion" type="number" min="0" step="1" value="0" class="form-control"></div>
+                                        </div>
+                                        <div class="d-flex justify-content-end mt-3"><button type="button" class="btn text-white fw-bold px-4" style="background: #00695c;" onclick="AdminDatosUI.guardarDatosCisges('proyectos')"><i class="fa-solid fa-floppy-disk me-1"></i> Guardar</button></div>
                                     </div>
                                 </div>
 
@@ -4404,6 +4537,46 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                     kpi2: { label: 'Mujeres en Oaxaca', sub: 'Cálculo porcentual automático' },
                     kpi3: { label: 'Hombres en Oaxaca', sub: 'Cálculo porcentual automático' }
                 },
+                atendidas: {
+                    label: '<i class="fa-solid fa-people-group me-2"></i>USUARIAS ATENDIDAS',
+                    clase: 'recuadro-estatal',
+                    titulo: 'Usuarias Atendidas',
+                    kpi1: { label: 'Personas atendidas', sub: 'Total registrado' },
+                    kpi2: { label: 'Mujeres adultas y adolescentes', sub: 'Atención directa' },
+                    kpi3: { label: 'Madres tutoras y niñas/os', sub: 'Atención familiar' }
+                },
+                psicologia: {
+                    label: '<i class="fa-solid fa-hand-holding-heart me-2"></i>ATENCIÓN PSICOLÓGICA',
+                    clase: 'recuadro-estatal',
+                    titulo: 'Atención psicológica',
+                    kpi1: { label: 'Sesiones psicológicas', sub: 'Total registrado' },
+                    kpi2: { label: 'Asesoría inicial', sub: 'Primer indicador' },
+                    kpi3: { label: 'Terapia continua', sub: 'Segundo indicador' }
+                },
+                juicios: {
+                    label: '<i class="fa-solid fa-scale-balanced me-2"></i>JUICIOS Y ASESORÍA LEGAL',
+                    clase: 'recuadro-estatal',
+                    titulo: 'Juicios y asesoría legal',
+                    kpi1: { label: 'Servicios jurídicos', sub: 'Total registrado' },
+                    kpi2: { label: 'Asesoría legal', sub: 'Primer indicador' },
+                    kpi3: { label: 'Pensión alimenticia', sub: 'Segundo indicador' }
+                },
+                talleres: {
+                    label: '<i class="fa-solid fa-chalkboard-user me-2"></i>TALLERES Y CAPACITACIÓN',
+                    clase: 'recuadro-estatal',
+                    titulo: 'Talleres y capacitación',
+                    kpi1: { label: 'Procesos formativos', sub: 'Total registrado' },
+                    kpi2: { label: 'Talleres comunitarios', sub: 'Primer indicador' },
+                    kpi3: { label: 'Diplomados', sub: 'Segundo indicador' }
+                },
+                proyectos: {
+                    label: '<i class="fa-solid fa-diagram-project me-2"></i>PROYECTOS',
+                    clase: 'recuadro-estatal',
+                    titulo: 'Proyectos institucionales',
+                    kpi1: { label: 'Proyectos', sub: 'Total registrado' },
+                    kpi2: { label: 'Activos', sub: 'Primer indicador' },
+                    kpi3: { label: 'Concluidos', sub: 'Segundo indicador' }
+                },
                 salud: {
                     label: '<i class="fa-solid fa-heart-pulse me-2"></i>SALUD (MUJERES Y NIÑAS)',
                     clase: 'recuadro-salud',
@@ -4482,7 +4655,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                     btn.classList.toggle('active', btn.dataset.cat === cat);
                 });
 
-                const vistas = ['inicio', 'nacional', 'estatal', 'salud', 'educacion', 'vivienda', 'ingreso', 'lenguas', 'violencia', 'ciberacoso', 'fuentes'];
+                const vistas = ['inicio', 'nacional', 'estatal', 'atendidas', 'psicologia', 'juicios', 'talleres', 'proyectos', 'salud', 'educacion', 'vivienda', 'ingreso', 'lenguas', 'violencia', 'ciberacoso', 'fuentes'];
                 vistas.forEach(v => {
                     const el = document.getElementById('adminView_' + v);
                    if (el) el.classList.toggle('d-none', v !== cat);
@@ -4577,6 +4750,24 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                     if (b2) b2.textContent = pM;
                     if (v3) v3.textContent = this.formatearNumero(hom);
                     if (b3) b3.textContent = pH;
+                } else if (cat === 'atendidas') {
+                    const adultas = Number(document.getElementById('atendidas_mujeres_adultas')?.value) || 0;
+                    const adolescentes = Number(document.getElementById('atendidas_adolescentes')?.value) || 0;
+                    const madres = Number(document.getElementById('atendidas_madres_tutoras')?.value) || 0;
+                    const ninasNinos = Number(document.getElementById('atendidas_ninas_ninos')?.value) || 0;
+                    if (v1) v1.textContent = this.formatearNumero(adultas + adolescentes + madres + ninasNinos);
+                    if (v2) v2.textContent = this.formatearNumero(adultas + adolescentes);
+                    if (b2) b2.textContent = 'Mujeres adultas + adolescentes';
+                    if (v3) v3.textContent = this.formatearNumero(madres + ninasNinos);
+                    if (b3) b3.textContent = 'Madres tutoras + niñas/os';
+                } else if (['psicologia', 'juicios', 'talleres', 'proyectos'].indexOf(cat) !== -1) {
+                    const valores = Array.from(document.querySelectorAll('#adminView_' + cat + ' input[type="number"]'))
+                        .map(input => Number(input.value) || 0);
+                    if (v1) v1.textContent = this.formatearNumero(valores.reduce((total, valor) => total + valor, 0));
+                    if (v2) v2.textContent = this.formatearNumero(valores[0]);
+                    if (v3) v3.textContent = this.formatearNumero(valores[1]);
+                    if (b2) b2.textContent = 'Primer indicador';
+                    if (b3) b3.textContent = 'Segundo indicador';
                 } else if (cat === 'salud') {
                     if (v1) v1.textContent = '9,848 defunciones';
                     if (v2) v2.textContent = '2,521 diabetes';
@@ -4634,6 +4825,14 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
         });
         ['inputAdminOaxTotal', 'inputAdminOaxMujeres', 'inputAdminOaxHombres'].forEach(id => {
             document.getElementById(id)?.addEventListener('input', () => AdminMenuDashboard.actualizarKpis('estatal'));
+        });
+        ['atendidas_mujeres_adultas', 'atendidas_adolescentes', 'atendidas_madres_tutoras', 'atendidas_ninas_ninos'].forEach(id => {
+            document.getElementById(id)?.addEventListener('input', () => AdminMenuDashboard.actualizarKpis('atendidas'));
+        });
+        ['psicologia', 'juicios', 'talleres', 'proyectos'].forEach(cat => {
+            document.querySelectorAll('#adminView_' + cat + ' input[type="number"]').forEach(input => {
+                input.addEventListener('input', () => AdminMenuDashboard.actualizarKpis(cat));
+            });
         });
 
         document.addEventListener('DOMContentLoaded', () => {
