@@ -2,16 +2,8 @@
     'use strict';
 
     const STORAGE_KEY = 'gesmujer_plataforma_admin_datos_v2';
-    const SESSION_AUTH_KEY = 'gesmujer_admin_autenticado';
     const STORAGE_SNAPSHOT_KEY = 'gesmujer_admin_version_anterior';
     const STORAGE_FOTO_KEY = 'gesmujer_admin_foto';
-    const STORAGE_PASSWORD_KEY = 'gesmujer_admin_password';
-    const STORAGE_REMEMBER_PIN_KEY = 'gesmujer_admin_pin_recordado';
-    const STORAGE_REMEMBER_USER_KEY = 'gesmujer_admin_user_recordado';
-    const DEFAULT_ADMIN_USER = 'admin@gesmujer.org';
-    const DEFAULT_ADMIN_PASSWORD = 'Gesmujer2026!';
-    const ADMIN_PASSWORD = DEFAULT_ADMIN_PASSWORD;
-    const DEFAULT_PIN = ADMIN_PASSWORD;
 
     // DATOS DE FÁBRICA / BASELINE OFICIAL (INEGI Censo de Población y Vivienda 2020)
     const DATOS_DEFAULT = {
@@ -641,6 +633,11 @@
         categoriaActiva: null,
         _toastTimer: null,
         _baselinePorCategoria: {},
+        _sesionServidorActiva: false,
+        _csrfToken: '',
+        _totpActivo: false,
+        _usuarioServidor: '',
+        _nombreServidor: '',
         _camposCisges: {
             psicologia: ['psicologia_asesoria_inicial', 'psicologia_terapia_continua', 'psicologia_contencion_crisis', 'psicologia_canalizacion_clinica'],
             juicios: ['juicios_asesoria_legal', 'juicios_pension_alimenticia', 'juicios_guarda_custodia', 'juicios_divorcio_incausado', 'juicios_ordenes_proteccion'],
@@ -702,6 +699,32 @@
             localStorage.setItem(key, newJson);
         },
 
+        _agruparGraficasCategoria: function(cat, datos) {
+            const vista = document.getElementById('adminView_' + cat);
+            if (!vista) throw new Error('No se encontró el formulario de la categoría ' + cat + '.');
+
+            const bloques = Array.from(vista.querySelectorAll('div.p-3.rounded-3.bg-light.border'));
+            if (bloques.length === 0) {
+                throw new Error('No se encontraron gráficas para la categoría ' + cat + '.');
+            }
+
+            return bloques.map((bloque, indice) => {
+                const titulo = bloque.querySelector('h6');
+                const campos = new Set(
+                    Array.from(bloque.querySelectorAll('[id]')).map(elemento => elemento.id)
+                );
+                const valores = Object.keys(datos).reduce((resultado, campo) => {
+                    if (campos.has(campo)) resultado[campo] = datos[campo];
+                    return resultado;
+                }, {});
+                return {
+                    id: cat + '_' + (indice + 1),
+                    titulo: titulo ? titulo.textContent.replace(/\s+/g, ' ').trim() : 'Gráfica ' + (indice + 1),
+                    datos: valores
+                };
+            });
+        },
+
         exportarCategoria: function() {
             const cat = this.categoriaActiva;
             if (!cat || cat === 'inicio') {
@@ -710,16 +733,35 @@
             }
 
             let datos;
+            let graficas;
+            let secciones;
             if (cat === 'nacional') {
                 datos = {
                     nacionalTotal: AdminDatos._datos.nacionalTotal,
                     estados: AdminDatos._datos.estados
                 };
+                secciones = [
+                    {
+                        id: 'nacional',
+                        titulo: datos.nacionalTotal.nombre,
+                        datos: datos.nacionalTotal
+                    },
+                    ...datos.estados.map(estado => ({
+                        id: estado.id,
+                        titulo: estado.nombre,
+                        datos: estado
+                    }))
+                ];
             } else if (cat === 'estatal') {
                 datos = {
                     estatal: AdminDatos._datos.estatal,
                     oaxaca: AdminDatos._datos.estados.find(e => e.id === 'oaxaca')
                 };
+                secciones = [{
+                    id: 'oaxaca',
+                    titulo: 'Nivel Estatal (Oaxaca)',
+                    datos: datos
+                }];
             } else {
                 const key = this._storageKeyPorCategoria(cat);
                 if (!key) {
@@ -735,6 +777,45 @@
                         return;
                     }
                     datos = JSON.parse(raw);
+                    if (cat === 'fuentes') {
+                        if (!datos || typeof datos !== 'object' || Array.isArray(datos)) {
+                            throw new Error('Los datos de Fuentes no tienen un formato válido.');
+                        }
+                        const defaults = this.obtenerFuentesDefault();
+                        datos = Object.keys(defaults).reduce((resultado, dimension) => {
+                            resultado[dimension] = Object.assign({}, defaults[dimension], datos[dimension] || {});
+                            return resultado;
+                        }, Object.assign({}, datos));
+                        const nombres = {
+                            salud: 'Salud',
+                            educacion: 'Educación',
+                            vivienda: 'Vivienda',
+                            ingreso: 'Ingreso',
+                            lenguas: 'Lenguas Indígenas',
+                            violencia: 'Violencia',
+                            ciberacoso: 'Ciberacoso'
+                        };
+                        secciones = Object.keys(nombres).map(dimension => ({
+                            id: dimension,
+                            titulo: nombres[dimension],
+                            datos: datos[dimension]
+                        }));
+                    }
+                    const categoriasConGraficas = ['salud', 'educacion', 'vivienda', 'ingreso', 'lenguas', 'violencia', 'ciberacoso'];
+                    if (categoriasConGraficas.includes(cat)) {
+                        if (!datos || typeof datos !== 'object' || Array.isArray(datos)) {
+                            throw new Error('Los datos de ' + cat + ' no tienen un formato válido.');
+                        }
+                        const vista = document.getElementById('adminView_' + cat);
+                        if (vista) {
+                            vista.querySelectorAll('input[type="number"][id]').forEach(elemento => {
+                                if (elemento.id.indexOf('_nuevo_') === -1) {
+                                    datos[elemento.id] = parseFloat(elemento.value) || 0;
+                                }
+                            });
+                        }
+                        graficas = this._agruparGraficasCategoria(cat, datos);
+                    }
                 } catch (error) {
                     console.error('Error al preparar el respaldo de la categoría:', error);
                     this.mostrarToast('No se pudo preparar el respaldo de esta categoría.');
@@ -744,9 +825,17 @@
 
             const respaldo = {
                 categoria: cat,
-                fechaRespaldo: new Date().toISOString(),
-                datos: datos
+                fechaRespaldo: new Date().toISOString()
             };
+            if (graficas) {
+                respaldo.totalGraficas = graficas.length;
+                respaldo.graficas = graficas;
+            }
+            if (secciones) {
+                respaldo.totalSecciones = secciones.length;
+                respaldo.secciones = secciones;
+            }
+            respaldo.datos = datos;
             const blob = new Blob([JSON.stringify(respaldo, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const enlace = document.createElement('a');
@@ -781,8 +870,10 @@
         },
 
         init: function() {
+            this._limpiarClavesInsegurasLegacy();
             this.configurarAtajosTeclado();
             this.configurarRutaHash();
+            this.verificarSesionServidor();
 
             // Auto-pérdida de selección en el buscador tras segundos de inactividad
             setTimeout(() => {
@@ -803,6 +894,79 @@
             }, 500);
             this.cargarFotoPerfil();
             this.aplicarFuentesEnPlataforma();
+        },
+
+        _limpiarClavesInsegurasLegacy: function() {
+            const clavesLegacy = [
+                'gesmujer_admin_password',
+                'gesmujer_admin_pin_recordado',
+                'gesmujer_admin_user_recordado',
+                'gesmujer_admin_autenticado',
+                'plataforma_admin_sesion_activa'
+            ];
+            clavesLegacy.forEach(k => {
+                try { localStorage.removeItem(k); } catch(e) {}
+                try { sessionStorage.removeItem(k); } catch(e) {}
+            });
+        },
+
+        _postAuth: async function(action, payload = {}) {
+            if (!this._csrfToken) {
+                await this.verificarSesionServidor();
+            }
+            const body = Object.assign({ action, csrf_token: this._csrfToken }, payload);
+            const res = await fetch('api/admin_auth.php', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-Token': this._csrfToken || ''
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify(body)
+            });
+            const data = await res.json().catch(() => ({
+                status: 'error',
+                mensaje: 'Respuesta inválida del servidor.'
+            }));
+            if (data && data.csrf_token) {
+                this._csrfToken = data.csrf_token;
+            }
+            return { ok: res.ok, statusCode: res.status, data };
+        },
+
+        verificarSesionServidor: async function() {
+            try {
+                const res = await fetch('api/admin_auth.php?action=status', {
+                    method: 'GET',
+                    credentials: 'same-origin',
+                    cache: 'no-store'
+                });
+                const data = await res.json();
+                if (data && data.csrf_token) {
+                    this._csrfToken = data.csrf_token;
+                }
+                this._sesionServidorActiva = Boolean(data && data.autenticado === true);
+                this._totpActivo = Boolean(data && data.totp_activo === true);
+                this._usuarioServidor = (data && data.usuario) ? data.usuario : '';
+                this._nombreServidor = (data && data.nombre) ? data.nombre : '';
+                return this._sesionServidorActiva;
+            } catch(e) {
+                this._sesionServidorActiva = false;
+                return false;
+            }
+        },
+
+        restaurarAdminDesdeServidor: async function(forzarLogin = false) {
+            const autenticado = await this.verificarSesionServidor();
+            if (autenticado) {
+                this.abrirModalAdmin();
+            } else {
+                sessionStorage.removeItem('plataforma_admin_modal_abierto');
+                document.documentElement.classList.remove('recarga-modal-activa');
+                if (forzarLogin) {
+                    this.solicitarAccesoAdmin(true);
+                }
+            }
         },
 
         configurarAtajosTeclado: function() {
@@ -844,11 +1008,10 @@
         },
 
         configurarRutaHash: function() {
-            const verificarHash = () => {
+            const verificarHash = async () => {
                 if (window.location.hash === '#admin') {
-                    const sesionActiva = sessionStorage.getItem(SESSION_AUTH_KEY) === 'true' || 
-                                         sessionStorage.getItem('plataforma_admin_sesion_activa') === 'true';
-                    if (sesionActiva) {
+                    const autenticado = await this.verificarSesionServidor();
+                    if (autenticado) {
                         this.abrirModalAdmin();
                     } else {
                         this.solicitarAccesoAdmin(true);
@@ -861,19 +1024,8 @@
             }
         },
 
-        obtenerPasswordActiva: function() {
-            try {
-                return localStorage.getItem(STORAGE_PASSWORD_KEY) || DEFAULT_ADMIN_PASSWORD;
-            } catch(e) {
-                return DEFAULT_ADMIN_PASSWORD;
-            }
-        },
-
-        solicitarAccesoAdmin: function(forzarLogin = false) {
-            const sesionActiva = localStorage.getItem(SESSION_AUTH_KEY) === 'true' ||
-                                 localStorage.getItem('plataforma_admin_sesion_activa') === 'true' ||
-                                 sessionStorage.getItem(SESSION_AUTH_KEY) === 'true' || 
-                                 sessionStorage.getItem('plataforma_admin_sesion_activa') === 'true';
+        solicitarAccesoAdmin: async function(forzarLogin = false) {
+            const sesionActiva = await this.verificarSesionServidor();
 
             // Cerrar cualquier modal público abierto para evitar superposiciones o pantallas oscuras
             ['modalNacional', 'modalEstatal', 'modalTematico'].forEach(id => {
@@ -896,7 +1048,6 @@
             document.body.style.removeProperty('overflow');
             document.body.style.removeProperty('padding-right');
 
-            // Si ya tiene sesión activa y no se fuerza el login, abrir el panel directamente sin pedir contraseña
             if (sesionActiva && !forzarLogin) {
                 this.abrirModalAdmin();
             } else {
@@ -908,7 +1059,6 @@
             const pinModalEl = document.getElementById('modalAdminPin');
             if (!pinModalEl) return;
 
-            // Limpiar cualquier otro modal activo
             ['modalNacional', 'modalEstatal', 'modalTematico', 'modalAdmin'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) {
@@ -930,16 +1080,18 @@
             this.mostrarVistaLogin();
             const pinInput = document.getElementById('inputAdminPin');
             const userInput = document.getElementById('inputAdminUsername');
-            const userRecordado = localStorage.getItem(STORAGE_REMEMBER_USER_KEY) || DEFAULT_ADMIN_USER;
-            const pinRecordado = localStorage.getItem(STORAGE_REMEMBER_PIN_KEY) || this.obtenerPasswordActiva();
+            const hpInput = document.getElementById('inputAdminWebsite');
+            const pinError = document.getElementById('adminPinError');
+            const err2fa = document.getElementById('admin2faError');
 
-            if (userInput) {
-                userInput.value = userRecordado;
-            }
-            if (pinInput) {
-                pinInput.value = pinRecordado;
-                const pinError = document.getElementById('adminPinError');
-                if (pinError) pinError.classList.add('d-none');
+            if (userInput) userInput.value = '';
+            if (pinInput) pinInput.value = '';
+            if (hpInput) hpInput.value = '';
+            if (pinError) pinError.classList.add('d-none');
+            if (err2fa) err2fa.classList.add('d-none');
+
+            if (!this._csrfToken) {
+                this.verificarSesionServidor();
             }
 
             if (window.bootstrap && bootstrap.Modal) {
@@ -950,17 +1102,13 @@
                 this.modalPinBootstrap.show();
             }
 
-            // Visualización directa inmediata garantizada
             pinModalEl.classList.add('show');
             pinModalEl.style.display = 'block';
             pinModalEl.removeAttribute('aria-hidden');
             document.body.classList.add('modal-open');
 
             setTimeout(() => {
-                if (pinInput) {
-                    pinInput.focus();
-                    pinInput.select();
-                }
+                if (userInput) userInput.focus();
             }, 100);
         },
 
@@ -999,115 +1147,176 @@
         },
 
         verificarPin: function(event) {
+            if (event && event.preventDefault) event.preventDefault();
             const pinInput = document.getElementById('inputAdminPin');
             const userInput = document.getElementById('inputAdminUsername');
+            const hpInput = document.getElementById('inputAdminWebsite');
             const pinError = document.getElementById('adminPinError');
+            const submitBtn = document.getElementById('btnAdminLoginSubmit');
             if (!pinInput) return false;
 
-            const pinIngresado = pinInput.value.trim();
-            const userIngresado = userInput ? userInput.value.trim() : '';
-            const passActiva = this.obtenerPasswordActiva();
+            const password = pinInput.value;
+            const usuario = userInput ? userInput.value.trim() : '';
+            const website = hpInput ? hpInput.value : '';
 
-            if (!userIngresado) {
-                if (event && event.preventDefault) event.preventDefault();
+            if (!usuario) {
                 if (pinError) {
                     pinError.className = 'text-danger small mt-2 fw-semibold';
-                    pinError.innerHTML = '<i class="fa-solid fa-circle-exclamation me-1"></i> Por favor ingresa tu correo electrónico.';
+                    pinError.innerHTML = '<i class="fa-solid fa-circle-exclamation me-1"></i> Por favor ingresa tu usuario.';
                     pinError.classList.remove('d-none');
                 }
                 if (userInput) userInput.focus();
                 return false;
             }
-
-            if (pinIngresado === passActiva || pinIngresado === '@dminGeSol.' || pinIngresado === '@dminGeSol' || pinIngresado === 'gesmujer' || pinIngresado === 'Gesmujer2026!') {
-                // 1. Guardar de forma permanente en el ordenador (localStorage)
-                localStorage.setItem(STORAGE_REMEMBER_USER_KEY, userIngresado);
-                localStorage.setItem(STORAGE_REMEMBER_PIN_KEY, pinIngresado);
-                localStorage.setItem(SESSION_AUTH_KEY, 'true');
-                localStorage.setItem('plataforma_admin_sesion_activa', 'true');
-
-                sessionStorage.setItem(SESSION_AUTH_KEY, 'true');
-                sessionStorage.setItem('plataforma_admin_sesion_activa', 'true');
-
-                // 2. Intentar API de credenciales nativas si está disponible
-                if (window.PasswordCredential && navigator.credentials && navigator.credentials.store) {
-                    try {
-                        const credManual = new window.PasswordCredential({
-                            id: userIngresado,
-                            password: pinIngresado
-                        });
-                        navigator.credentials.store(credManual).catch(() => {});
-                    } catch(e) {}
-                }
-
-                // 3. Abrir directamente el panel de administracion
-                setTimeout(() => {
-                    this.cerrarModalPin();
-                    this.abrirModalAdmin();
-                }, 100);
-
-                return true;
-            } else {
-                if (event && event.preventDefault) event.preventDefault();
+            if (!password) {
                 if (pinError) {
                     pinError.className = 'text-danger small mt-2 fw-semibold';
-                    pinError.innerHTML = '<i class="fa-solid fa-circle-exclamation me-1"></i> Contraseña incorrecta. Inténtalo nuevamente o restablécela con el enlace de abajo.';
+                    pinError.innerHTML = '<i class="fa-solid fa-circle-exclamation me-1"></i> Por favor ingresa tu contraseña.';
                     pinError.classList.remove('d-none');
                 }
-                pinInput.select();
                 pinInput.focus();
                 return false;
             }
+
+            if (pinError) pinError.classList.add('d-none');
+            if (submitBtn) submitBtn.disabled = true;
+
+            this._postAuth('login', { usuario, password, website })
+                .then(({ ok, data }) => {
+                    if (ok && data && data.status === '2fa_required') {
+                        pinInput.value = '';
+                        this.mostrarVista2fa();
+                        return;
+                    }
+                    if (ok && data && data.status === 'success') {
+                        pinInput.value = '';
+                        this._sesionServidorActiva = true;
+                        this._totpActivo = Boolean(data.totp_activo);
+                        this._usuarioServidor = data.usuario || usuario;
+                        this._nombreServidor = data.nombre || '';
+                        this.cerrarModalPin();
+                        this.abrirModalAdmin();
+                        return;
+                    }
+                    if (pinError) {
+                        pinError.className = 'text-danger small mt-2 fw-semibold';
+                        pinError.innerHTML = '<i class="fa-solid fa-circle-exclamation me-1"></i> ' +
+                            this.escapeHtml((data && data.mensaje) || 'Credenciales incorrectas.');
+                        pinError.classList.remove('d-none');
+                    }
+                    pinInput.value = '';
+                    pinInput.focus();
+                })
+                .catch(() => {
+                    if (pinError) {
+                        pinError.className = 'text-danger small mt-2 fw-semibold';
+                        pinError.innerHTML = '<i class="fa-solid fa-circle-exclamation me-1"></i> No se pudo contactar al servidor de autenticación.';
+                        pinError.classList.remove('d-none');
+                    }
+                })
+                .finally(() => {
+                    if (submitBtn) submitBtn.disabled = false;
+                });
+
+            return false;
         },
 
-        mostrarVistaRestablecer: function() {
+        mostrarVista2fa: function() {
             const loginV = document.getElementById('adminPinLoginView');
-            const resetV = document.getElementById('adminPinResetView');
+            const twoFaV = document.getElementById('adminPin2faView');
+            const err2fa = document.getElementById('admin2faError');
+            const inp2fa = document.getElementById('inputAdmin2faCode');
             if (loginV) loginV.classList.add('d-none');
-            if (resetV) resetV.classList.remove('d-none');
-
-            // Limpiar campos y alertas
-            const inPass = document.getElementById('inputResetNuevaPass');
-            const inConf = document.getElementById('inputResetConfirmPass');
-            const err = document.getElementById('adminResetError');
-            const succ = document.getElementById('adminResetSuccess');
-
-            if (inPass) inPass.value = '';
-            if (inConf) inConf.value = '';
-            if (err) err.classList.add('d-none');
-            if (succ) succ.classList.add('d-none');
-
-            this.validarRequisitosInput('');
-            this.validarCoincidenciaPassword();
-
-            setTimeout(() => {
-                if (inPass) inPass.focus();
-            }, 100);
+            if (twoFaV) twoFaV.classList.remove('d-none');
+            if (err2fa) err2fa.classList.add('d-none');
+            if (inp2fa) {
+                inp2fa.value = '';
+                setTimeout(() => inp2fa.focus(), 100);
+            }
         },
 
-        validarCoincidenciaPassword: function() {
-            const inPass = document.getElementById('inputResetNuevaPass');
-            const inConf = document.getElementById('inputResetConfirmPass');
-            const icon = document.getElementById('iconConfirmPass');
-            const badge = document.getElementById('badgeCoincidenciaPass');
-            const msg = document.getElementById('msgCoincidenciaPass');
+        volverALoginDesde2fa: function() {
+            this.mostrarVistaLogin();
+        },
+
+        verificarCodigo2fa: function(event) {
+            if (event && event.preventDefault) event.preventDefault();
+            const inp2fa = document.getElementById('inputAdmin2faCode');
+            const err2fa = document.getElementById('admin2faError');
+            const btn = document.getElementById('btnAdmin2faSubmit');
+            if (!inp2fa) return false;
+
+            const codigo = inp2fa.value.trim();
+            if (!/^\d{6}$/.test(codigo)) {
+                if (err2fa) {
+                    err2fa.textContent = 'Ingresa un código numérico válido de 6 dígitos.';
+                    err2fa.classList.remove('d-none');
+                }
+                inp2fa.focus();
+                return false;
+            }
+
+            if (err2fa) err2fa.classList.add('d-none');
+            if (btn) btn.disabled = true;
+
+            this._postAuth('verify_2fa', { codigo })
+                .then(({ ok, data }) => {
+                    if (ok && data && data.status === 'success') {
+                        inp2fa.value = '';
+                        this._sesionServidorActiva = true;
+                        this._totpActivo = true;
+                        this._usuarioServidor = data.usuario || '';
+                        this._nombreServidor = data.nombre || '';
+                        this.cerrarModalPin();
+                        this.abrirModalAdmin();
+                        return;
+                    }
+                    if (err2fa) {
+                        err2fa.textContent = (data && data.mensaje) || 'Código inválido o expirado.';
+                        err2fa.classList.remove('d-none');
+                    }
+                    inp2fa.select();
+                    inp2fa.focus();
+                })
+                .catch(() => {
+                    if (err2fa) {
+                        err2fa.textContent = 'Error de conexión con el servidor.';
+                        err2fa.classList.remove('d-none');
+                    }
+                })
+                .finally(() => {
+                    if (btn) btn.disabled = false;
+                });
+
+            return false;
+        },
+
+        escapeHtml: function(str) {
+            return String(str || '').replace(/[&<>"']/g, c => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            })[c]);
+        },
+
+        _validarCoincidenciaConIds: function(passId, confId, badgeId, msgId) {
+            const inPass = document.getElementById(passId);
+            const inConf = document.getElementById(confId);
+            const badge = document.getElementById(badgeId);
+            const msg = document.getElementById(msgId);
 
             const pass = inPass ? inPass.value : '';
             const conf = inConf ? inConf.value : '';
 
             if (!inConf || conf.length === 0) {
-                if (icon) {
-                    icon.className = 'fa-solid fa-shield-halved me-1 text-secondary';
-                }
                 if (badge) badge.classList.add('d-none');
                 if (msg) msg.classList.add('d-none');
                 return false;
             }
 
             if (pass === conf) {
-                if (icon) {
-                    icon.className = 'fa-solid fa-circle-check me-1 text-success';
-                }
                 if (badge) {
                     badge.className = 'badge bg-success-subtle text-success border border-success-subtle fw-semibold';
                     badge.innerHTML = '<i class="fa-solid fa-check me-1"></i> Coinciden';
@@ -1120,9 +1329,6 @@
                 }
                 return true;
             } else {
-                if (icon) {
-                    icon.className = 'fa-solid fa-circle-xmark me-1 text-danger';
-                }
                 if (badge) {
                     badge.className = 'badge bg-danger-subtle text-danger border border-danger-subtle fw-semibold';
                     badge.innerHTML = '<i class="fa-solid fa-xmark me-1"></i> No coinciden';
@@ -1137,31 +1343,68 @@
             }
         },
 
+        validarCoincidenciaPassword: function() {
+            return this._validarCoincidenciaConIds('inputResetNuevaPass', 'inputResetConfirmPass', 'badgeCoincidenciaPass', 'msgCoincidenciaPass');
+        },
+
+        validarCoincidenciaModal: function() {
+            return this._validarCoincidenciaConIds('inputModalResetNuevaPass', 'inputModalResetConfirmPass', 'modalBadgeCoincidencia', 'modalMsgCoincidencia');
+        },
+
         mostrarVistaLogin: function() {
             const loginV = document.getElementById('adminPinLoginView');
+            const twoFaV = document.getElementById('adminPin2faView');
             const resetV = document.getElementById('adminPinResetView');
+            if (twoFaV) twoFaV.classList.add('d-none');
             if (resetV) resetV.classList.add('d-none');
             if (loginV) loginV.classList.remove('d-none');
 
             const userInput = document.getElementById('inputAdminUsername');
             const pinInput = document.getElementById('inputAdminPin');
-            const userRecordado = localStorage.getItem(STORAGE_REMEMBER_USER_KEY) || DEFAULT_ADMIN_USER;
-            const pinRecordado = localStorage.getItem(STORAGE_REMEMBER_PIN_KEY) || this.obtenerPasswordActiva();
-
-            if (userInput) userInput.value = userRecordado;
-            if (pinInput) {
-                pinInput.value = pinRecordado;
-                if (!userRecordado && userInput) {
-                    userInput.focus();
-                } else {
-                    pinInput.focus();
-                }
+            const pinError = document.getElementById('adminPinError');
+            if (pinInput) pinInput.value = '';
+            if (pinError) pinError.classList.add('d-none');
+            if (userInput) {
+                setTimeout(() => userInput.focus(), 80);
             }
         },
 
-                validarRequisitosInput: function(pass) {
+        mostrarVistaRestablecer: function() {
+            const loginV = document.getElementById('adminPinLoginView');
+            const twoFaV = document.getElementById('adminPin2faView');
+            const resetV = document.getElementById('adminPinResetView');
+            if (loginV) loginV.classList.add('d-none');
+            if (twoFaV) twoFaV.classList.add('d-none');
+            if (resetV) resetV.classList.remove('d-none');
+
+            const inUser = document.getElementById('inputModalResetUsuario');
+            const inCod = document.getElementById('inputModalResetCodigo');
+            const inPass = document.getElementById('inputModalResetNuevaPass');
+            const inConf = document.getElementById('inputModalResetConfirmPass');
+            const inHp = document.getElementById('inputModalResetWebsite');
+            const err = document.getElementById('modalResetError');
+            const succ = document.getElementById('modalResetSuccess');
+
+            if (inUser) inUser.value = document.getElementById('inputAdminUsername')?.value.trim() || '';
+            if (inCod) inCod.value = '';
+            if (inPass) inPass.value = '';
+            if (inConf) inConf.value = '';
+            if (inHp) inHp.value = '';
+            if (err) err.classList.add('d-none');
+            if (succ) succ.classList.add('d-none');
+
+            this.validarRequisitosModal('');
+            this.validarCoincidenciaModal();
+
+            setTimeout(() => {
+                if (inUser && !inUser.value) inUser.focus();
+                else if (inCod) inCod.focus();
+            }, 100);
+        },
+
+        _validarRequisitosConIds: function(pass, ids) {
             pass = pass || '';
-            const tieneMin8 = pass.length >= 8;
+            const tieneMin10 = pass.length >= 10;
             const tieneMayus = /[A-Z]/.test(pass);
             const tieneMinus = /[a-z]/.test(pass);
             const tieneNum = /[0-9]/.test(pass);
@@ -1179,49 +1422,271 @@
                 }
             };
 
-            actualizarItem('reqMin8', tieneMin8, 'Mínimo 8 caracteres');
-            actualizarItem('reqMayus', tieneMayus, 'Al menos una letra mayúscula (A-Z)');
-            actualizarItem('reqMinus', tieneMinus, 'Al menos una letra minúscula (a-z)');
-            actualizarItem('reqNum', tieneNum, 'Al menos un número (0-9)');
-            actualizarItem('reqSimbolo', tieneSimbolo, 'Al menos un símbolo o carácter especial (!@#$%...)');
+            actualizarItem(ids.min, tieneMin10, 'Mínimo 10 caracteres');
+            actualizarItem(ids.mayus, tieneMayus, 'Al menos una letra mayúscula (A-Z)');
+            actualizarItem(ids.minus, tieneMinus, 'Al menos una letra minúscula (a-z)');
+            actualizarItem(ids.num, tieneNum, 'Al menos un número (0-9)');
+            actualizarItem(ids.simbolo, tieneSimbolo, 'Al menos un símbolo o carácter especial (!@#$%...)');
 
-            return tieneMin8 && tieneMayus && tieneMinus && tieneNum && tieneSimbolo;
+            return tieneMin10 && tieneMayus && tieneMinus && tieneNum && tieneSimbolo;
         },
 
-        procesarRestablecerPassword: function() {
-            const inPass = document.getElementById('inputResetNuevaPass');
-            const inConf = document.getElementById('inputResetConfirmPass');
-            const err = document.getElementById('adminResetError');
-            const succ = document.getElementById('adminResetSuccess');
+        validarRequisitosInput: function(pass) {
+            return this._validarRequisitosConIds(pass, {
+                min: 'reqMin8',
+                mayus: 'reqMayus',
+                minus: 'reqMinus',
+                num: 'reqNum',
+                simbolo: 'reqSimbolo'
+            });
+        },
 
+        validarRequisitosModal: function(pass) {
+            return this._validarRequisitosConIds(pass, {
+                min: 'modalReqMin',
+                mayus: 'modalReqMayus',
+                minus: 'modalReqMinus',
+                num: 'modalReqNum',
+                simbolo: 'modalReqSimbolo'
+            });
+        },
+
+        procesarRestablecerModal: async function(event) {
+            if (event && event.preventDefault) event.preventDefault();
+            const inUser = document.getElementById('inputModalResetUsuario');
+            const inCod = document.getElementById('inputModalResetCodigo');
+            const inPass = document.getElementById('inputModalResetNuevaPass');
+            const inConf = document.getElementById('inputModalResetConfirmPass');
+            const inHp = document.getElementById('inputModalResetWebsite');
+            const err = document.getElementById('modalResetError');
+            const succ = document.getElementById('modalResetSuccess');
+            const btn = document.getElementById('btnModalResetSubmit');
+
+            const usuario = inUser?.value.trim() || '';
+            const codigoVerif = inCod?.value.trim() || '';
             const nuevaPass = inPass?.value || '';
             const confPass = inConf?.value || '';
+            const website = inHp?.value || '';
 
             if (err) err.classList.add('d-none');
             if (succ) succ.classList.add('d-none');
 
+            if (!usuario || !codigoVerif) {
+                if (err) {
+                    err.textContent = 'Ingresa tu usuario y tu código 2FA o clave de recuperación.';
+                    err.classList.remove('d-none');
+                }
+                return false;
+            }
+            if (!this.validarRequisitosModal(nuevaPass)) {
+                if (err) {
+                    err.textContent = 'La nueva contraseña debe cumplir todos los requisitos de seguridad.';
+                    err.classList.remove('d-none');
+                }
+                if (inPass) inPass.focus();
+                return false;
+            }
+            if (nuevaPass !== confPass) {
+                if (err) {
+                    err.textContent = 'Las contraseñas ingresadas no coinciden.';
+                    err.classList.remove('d-none');
+                }
+                if (inConf) inConf.focus();
+                return false;
+            }
+
+            if (btn) btn.disabled = true;
+            try {
+                const { ok, data } = await this._postAuth('reset_password', {
+                    usuario,
+                    codigo_verificacion: codigoVerif,
+                    nueva_password: nuevaPass,
+                    confirmar_password: confPass,
+                    website
+                });
+                if (!ok || !data || data.status !== 'success') {
+                    if (err) {
+                        err.textContent = (data && data.mensaje) || 'No se pudo restablecer la contraseña.';
+                        err.classList.remove('d-none');
+                    }
+                    return false;
+                }
+                if (inCod) inCod.value = '';
+                if (inPass) inPass.value = '';
+                if (inConf) inConf.value = '';
+                if (succ) {
+                    succ.textContent = data.mensaje || 'Contraseña actualizada. Redirigiendo al inicio de sesión...';
+                    succ.classList.remove('d-none');
+                }
+                setTimeout(() => {
+                    this.mostrarVistaLogin();
+                    const userInput = document.getElementById('inputAdminUsername');
+                    if (userInput) userInput.value = usuario;
+                }, 1300);
+            } catch(e) {
+                if (err) {
+                    err.textContent = 'Error de conexión con el servidor.';
+                    err.classList.remove('d-none');
+                }
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+            return false;
+        },
+
+        cargarVistaSeguridad: async function() {
+            await this.verificarSesionServidor();
+            const badge = document.getElementById('badgeEstado2fa');
+            const panelInactivo = document.getElementById('panel2faInactivo');
+            const panelActivo = document.getElementById('panel2faActivo');
+            const bloqueSetup = document.getElementById('bloqueSetup2fa');
+            const bloquePass2fa = document.getElementById('bloqueSecPass2fa');
+            const msg2fa = document.getElementById('msgSeguridad2fa');
+
+            if (msg2fa) msg2fa.classList.add('d-none');
+            if (bloqueSetup) bloqueSetup.classList.add('d-none');
+
+            if (this._totpActivo) {
+                if (badge) {
+                    badge.className = 'badge bg-success-subtle text-success border border-success-subtle px-3 py-1';
+                    badge.textContent = '2FA Activado';
+                }
+                if (panelInactivo) panelInactivo.classList.add('d-none');
+                if (panelActivo) panelActivo.classList.remove('d-none');
+                if (bloquePass2fa) bloquePass2fa.classList.remove('d-none');
+            } else {
+                if (badge) {
+                    badge.className = 'badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-3 py-1';
+                    badge.textContent = '2FA Desactivado';
+                }
+                if (panelActivo) panelActivo.classList.add('d-none');
+                if (panelInactivo) panelInactivo.classList.remove('d-none');
+                if (bloquePass2fa) bloquePass2fa.classList.add('d-none');
+            }
+        },
+
+        iniciarConfiguracion2fa: async function() {
+            const msg2fa = document.getElementById('msgSeguridad2fa');
+            if (msg2fa) msg2fa.classList.add('d-none');
+
+            try {
+                const { ok, data } = await this._postAuth('setup_2fa', {});
+                if (!ok || !data || data.status !== 'success') {
+                    this._mostrarMsg2fa((data && data.mensaje) || 'No se pudo iniciar la configuración 2FA.', true);
+                    return;
+                }
+
+                const bloque = document.getElementById('bloqueSetup2fa');
+                const qrCont = document.getElementById('qr2faContenedor');
+                const secretoSpan = document.getElementById('secreto2faManual');
+                if (secretoSpan) secretoSpan.textContent = data.secret || '';
+                if (qrCont) {
+                    qrCont.innerHTML = '';
+                    if (typeof window.qrcode === 'function' && data.uri) {
+                        const qr = window.qrcode(0, 'M');
+                        qr.addData(data.uri);
+                        qr.make();
+                        qrCont.innerHTML = qr.createSvgTag(4, 2);
+                    } else {
+                        qrCont.innerHTML = '<span class="small text-muted">Usa la clave manual de abajo en tu app autenticadora.</span>';
+                    }
+                }
+                if (bloque) bloque.classList.remove('d-none');
+            } catch(e) {
+                this._mostrarMsg2fa('Error de conexión al generar secreto 2FA.', true);
+            }
+        },
+
+        activar2fa: async function() {
+            const pass = document.getElementById('input2faEnablePass')?.value || '';
+            const codigo = document.getElementById('input2faEnableCode')?.value.trim() || '';
+            try {
+                const { ok, data } = await this._postAuth('enable_2fa', {
+                    password_actual: pass,
+                    codigo
+                });
+                if (!ok || !data || data.status !== 'success') {
+                    this._mostrarMsg2fa((data && data.mensaje) || 'No se pudo activar 2FA.', true);
+                    return;
+                }
+                if (document.getElementById('input2faEnablePass')) document.getElementById('input2faEnablePass').value = '';
+                if (document.getElementById('input2faEnableCode')) document.getElementById('input2faEnableCode').value = '';
+                await this.cargarVistaSeguridad();
+                this._mostrarMsg2fa(data.mensaje || '2FA activado correctamente.', false);
+            } catch(e) {
+                this._mostrarMsg2fa('Error de conexión al activar 2FA.', true);
+            }
+        },
+
+        desactivar2fa: async function() {
+            const pass = document.getElementById('input2faDisablePass')?.value || '';
+            const codigo = document.getElementById('input2faDisableCode')?.value.trim() || '';
+            try {
+                const { ok, data } = await this._postAuth('disable_2fa', {
+                    password_actual: pass,
+                    codigo
+                });
+                if (!ok || !data || data.status !== 'success') {
+                    this._mostrarMsg2fa((data && data.mensaje) || 'No se pudo desactivar 2FA.', true);
+                    return;
+                }
+                if (document.getElementById('input2faDisablePass')) document.getElementById('input2faDisablePass').value = '';
+                if (document.getElementById('input2faDisableCode')) document.getElementById('input2faDisableCode').value = '';
+                await this.cargarVistaSeguridad();
+                this._mostrarMsg2fa(data.mensaje || '2FA desactivado.', false);
+            } catch(e) {
+                this._mostrarMsg2fa('Error de conexión al desactivar 2FA.', true);
+            }
+        },
+
+        _mostrarMsg2fa: function(texto, esError) {
+            const msg2fa = document.getElementById('msgSeguridad2fa');
+            if (!msg2fa) return;
+            msg2fa.className = esError
+                ? 'alert alert-danger py-2 px-3 small mt-3 mb-0'
+                : 'alert alert-success py-2 px-3 small mt-3 mb-0';
+            msg2fa.textContent = texto;
+            msg2fa.classList.remove('d-none');
+        },
+
+        procesarRestablecerPassword: async function() {
+            const inActual = document.getElementById('inputSecPassActual');
+            const inPass = document.getElementById('inputResetNuevaPass');
+            const inConf = document.getElementById('inputResetConfirmPass');
+            const in2fa = document.getElementById('inputSecPass2fa');
+            const err = document.getElementById('adminResetError');
+            const succ = document.getElementById('adminResetSuccess');
+
+            const passActual = inActual?.value || '';
+            const nuevaPass = inPass?.value || '';
+            const confPass = inConf?.value || '';
+            const codigo = in2fa?.value.trim() || '';
+
+            if (err) err.classList.add('d-none');
+            if (succ) succ.classList.add('d-none');
+
+            if (!passActual) {
+                if (err) {
+                    err.textContent = 'Ingresa tu contraseña actual.';
+                    err.classList.remove('d-none');
+                }
+                if (inActual) inActual.focus();
+                return;
+            }
+
             const cumpleReq = this.validarRequisitosInput(nuevaPass);
             if (!cumpleReq) {
                 if (err) {
-                    err.innerHTML = '<i class="fa-solid fa-circle-exclamation me-1"></i> La nueva contraseña debe cumplir con todos los requisitos de seguridad de Google.';
+                    err.textContent = 'La nueva contraseña debe cumplir todos los requisitos de seguridad.';
                     err.classList.remove('d-none');
                 }
                 if (inPass) inPass.focus();
                 return;
             }
 
-            if (!confPass) {
-                if (err) {
-                    err.innerHTML = '<i class="fa-solid fa-circle-exclamation me-1"></i> Por favor repite la nueva contraseña en el campo de confirmación.';
-                    err.classList.remove('d-none');
-                }
-                if (inConf) inConf.focus();
-                return;
-            }
-
             if (nuevaPass !== confPass) {
                 if (err) {
-                    err.innerHTML = '<i class="fa-solid fa-circle-exclamation me-1"></i> Las contraseñas ingresadas no coinciden.';
+                    err.textContent = 'Las contraseñas ingresadas no coinciden.';
                     err.classList.remove('d-none');
                 }
                 if (inConf) inConf.focus();
@@ -1229,29 +1694,45 @@
             }
 
             try {
-                localStorage.setItem(STORAGE_PASSWORD_KEY, nuevaPass);
-                localStorage.setItem(STORAGE_REMEMBER_PIN_KEY, nuevaPass);
-            } catch(e) {}
+                const { ok, data } = await this._postAuth('change_password', {
+                    password_actual: passActual,
+                    nueva_password: nuevaPass,
+                    confirmar_password: confPass,
+                    codigo
+                });
 
-            if (succ) {
-                succ.innerHTML = '<i class="fa-solid fa-circle-check me-1"></i> ¡Contraseña actualizada con éxito! Redirigiendo al inicio de sesión...';
-                succ.classList.remove('d-none');
-            }
-
-            setTimeout(() => {
-                this.mostrarVistaLogin();
-                const pinInput = document.getElementById('inputAdminPin');
-                if (pinInput) pinInput.value = nuevaPass;
-                const pinError = document.getElementById('adminPinError');
-                if (pinError) {
-                    pinError.className = 'text-success small mt-2 fw-semibold';
-                    pinError.innerHTML = '<i class="fa-solid fa-circle-check me-1"></i> Contraseña actualizada. Haz clic en "Ingresar al Panel".';
-                    pinError.classList.remove('d-none');
+                if (!ok || !data || data.status !== 'success') {
+                    if (err) {
+                        err.textContent = (data && data.mensaje) || 'No se pudo actualizar la contraseña.';
+                        err.classList.remove('d-none');
+                    }
+                    return;
                 }
-            }, 1200);
+
+                if (inActual) inActual.value = '';
+                if (inPass) inPass.value = '';
+                if (inConf) inConf.value = '';
+                if (in2fa) in2fa.value = '';
+                this.validarRequisitosInput('');
+                this.validarCoincidenciaPassword();
+
+                if (succ) {
+                    succ.textContent = data.mensaje || 'Contraseña actualizada correctamente.';
+                    succ.classList.remove('d-none');
+                }
+            } catch(e) {
+                if (err) {
+                    err.textContent = 'Error de conexión con el servidor.';
+                    err.classList.remove('d-none');
+                }
+            }
         },
 
         abrirModalAdmin: function() {
+            if (!this._sesionServidorActiva) {
+                this.solicitarAccesoAdmin(true);
+                return;
+            }
             sessionStorage.setItem('plataforma_admin_modal_abierto', 'true');
             try { history.replaceState(null, document.title, '#admin'); } catch(e) {}
             this.cerrarModalPin();
@@ -1330,15 +1811,19 @@
             }
         },
 
-        cerrarSesion: function() {
-            localStorage.removeItem(SESSION_AUTH_KEY);
-            localStorage.removeItem('plataforma_admin_sesion_activa');
-            sessionStorage.removeItem(SESSION_AUTH_KEY);
-            sessionStorage.removeItem('plataforma_admin_sesion_activa');
+        cerrarSesion: async function() {
+            try {
+                await this._postAuth('logout', {});
+            } catch(e) {}
+            this._sesionServidorActiva = false;
+            this._totpActivo = false;
+            this._usuarioServidor = '';
+            this._nombreServidor = '';
+            this._limpiarClavesInsegurasLegacy();
             sessionStorage.removeItem('plataforma_admin_categoria');
             sessionStorage.removeItem('plataforma_admin_modal_abierto');
             this.cerrarModalAdmin();
-            this.mostrarToast('Sesión cerrada. Tus credenciales siguen recordadas en este equipo.');
+            this.mostrarToast('Sesión cerrada de forma segura.');
         },
 
         
@@ -2817,8 +3302,10 @@
                 this.cargarCiberacosoEnFormulario();
             } else if (cat === 'fuentes') {
                 this.cargarFuentesEnFormulario();
+            } else if (cat === 'seguridad') {
+                this.cargarVistaSeguridad();
             }
-            if (cat && cat !== 'inicio' && cat !== 'nacional' && cat !== 'estatal') {
+            if (cat && cat !== 'inicio' && cat !== 'nacional' && cat !== 'estatal' && cat !== 'seguridad') {
                 this._capturarBaselineSiFalta(cat);
             }
         },

@@ -1,11 +1,12 @@
 <?php
 // admin/dashboard.php - Panel de control y auditoría para la administradora de GESMujer
 require_once __DIR__ . '/includes/sesion.php';
+aplicarCabecerasSeguridadHtml();
 verificarAutenticacion();
 
 // Cerrar sesión
 if (isset($_GET['logout'])) {
-    session_destroy();
+    cerrarSesionCompleta();
     header('Location: login.php');
     exit;
 }
@@ -175,7 +176,7 @@ try {
                 <span class="text-white small me-3 d-none d-md-inline">
                     <i class="fa-solid fa-user-circle me-1"></i> <?php echo htmlspecialchars($_SESSION['admin_nombre'] ?? 'Administradora'); ?>
                 </span>
-                <a href="../index.html" class="btn btn-outline-light btn-sm rounded-pill px-3 me-2" target="_blank">
+                <a href="../index.php" class="btn btn-outline-light btn-sm rounded-pill px-3 me-2" target="_blank">
                     <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Ver Portal Público
                 </a>
                 <a href="dashboard.php?logout=1" class="btn btn-danger btn-sm rounded-pill px-3 fw-bold">

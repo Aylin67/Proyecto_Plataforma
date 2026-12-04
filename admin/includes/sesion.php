@@ -1,12 +1,11 @@
 <?php
 // admin/includes/sesion.php - Control de autenticación y sesiones del panel administrativo
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+require_once __DIR__ . '/../../api/security.php';
+iniciarSesionSegura();
 
 function verificarAutenticacion() {
-    if (!isset($_SESSION['admin_autenticado']) || $_SESSION['admin_autenticado'] !== true) {
+    if (empty($_SESSION['admin_autenticado']) || $_SESSION['admin_autenticado'] !== true) {
         header('Location: login.php');
         exit;
     }

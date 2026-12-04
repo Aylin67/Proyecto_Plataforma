@@ -2,10 +2,11 @@
 // api/sincronizar.php - Endpoint de la API REST para recibir datos de CISGES
 
 header('Content-Type: application/json; charset=utf-8');
+header('X-Content-Type-Options: nosniff');
 require_once __DIR__ . '/conexion.php';
 
-// 1. TOKEN DE SEGURIDAD SECRETO (Solo CISGES)
-$token_autorizado = 'GESMUJER_SECRET_TOKEN_2026';
+// 1. TOKEN DE SEGURIDAD SECRETO (leído desde api/config.php o variable de entorno)
+$token_autorizado = defined('GESMUJER_SYNC_TOKEN') ? GESMUJER_SYNC_TOKEN : '';
 
 // 2. VERIFICAR QUE LA PETICIÓN SEA POR MÉTODO POST
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -18,13 +19,19 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 // 3. VERIFICAR EL TOKEN DE SEGURIDAD EN LAS CABECERAS
-$headers = getallheaders();
-$token_recibido = $headers['Authorization'] ?? $headers['authorization'] ?? '';
+$headers = function_exists('getallheaders') ? getallheaders() : [];
+$token_recibido = $headers['Authorization']
+    ?? $headers['authorization']
+    ?? $_SERVER['HTTP_AUTHORIZATION']
+    ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION']
+    ?? '';
 
 // Limpiar la palabra "Bearer " si viene incluida
-$token_recibido = str_replace('Bearer ', '', $token_recibido);
+if (stripos($token_recibido, 'Bearer ') === 0) {
+    $token_recibido = trim(substr($token_recibido, 7));
+}
 
-if ($token_recibido !== $token_autorizado) {
+if ($token_autorizado === '' || $token_recibido === '' || !hash_equals($token_autorizado, $token_recibido)) {
     http_response_code(401);
     echo json_encode([
         'status' => 'error',
@@ -114,9 +121,10 @@ try {
         ]);
     } catch (Exception $ex) {}
 
+    error_log('Error en sincronizar.php: ' . $e->getMessage());
     echo json_encode([
         'status' => 'error',
-        'mensaje' => 'Ocurrió un error interno al guardar los datos: ' . $e->getMessage(),
+        'mensaje' => 'Ocurrió un error interno al guardar los datos.',
         'registros_procesados' => $total_guardados
     ]);
 }

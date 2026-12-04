@@ -8,12 +8,8 @@
         (function() {
             try {
                 var guardada = sessionStorage.getItem('plataforma_vista_activa');
-                var adminModalAbierto = sessionStorage.getItem('plataforma_admin_modal_abierto') === 'true';
-                var adminAutenticado = sessionStorage.getItem('plataforma_admin_sesion_activa') === 'true' || 
-                                       sessionStorage.getItem('gesmujer_admin_autenticado') === 'true';
                 var hash = window.location.hash;
-                var adminActivo = adminAutenticado && (adminModalAbierto || hash === '#admin');
-                if (adminActivo || guardada || (hash && (hash === '#admin' || hash === '#nacional' || hash === '#estatal' || hash.indexOf('#tema-') === 0))) {
+                if (guardada || (hash && (hash === '#nacional' || hash === '#estatal' || hash.indexOf('#tema-') === 0))) {
                     document.documentElement.classList.add('recarga-modal-activa');
                 }
             } catch(e) {}
@@ -34,6 +30,7 @@
     </script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <script src="assets/js/mexico_estados.js"></script>
     <script src="assets/js/tarjetas.js?v=<?= time() ?>"></script>
     <script src="assets/js/admin_datos.js?v=<?= time() ?>"></script>
@@ -2112,16 +2109,20 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                         </div>
                         <h6 class="fw-bold mb-1" style="color: #4a154b;">Plataforma GESMujer</h6>
                         <p class="small text-muted mb-3">
-                            Ingresa la contraseña 
+                            Acceso seguro verificado
                         </p>
-                        <form id="formAdminLogin" action="javascript:void(0)" autocomplete="on" onsubmit="return AdminDatosUI.verificarPin(event);">
+                        <form id="formAdminLogin" action="javascript:void(0)" autocomplete="off" onsubmit="return AdminDatosUI.verificarPin(event);">
+                            <div style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;" aria-hidden="true">
+                                <label for="inputAdminWebsite">Sitio web</label>
+                                <input type="text" id="inputAdminWebsite" name="website" tabindex="-1" autocomplete="off">
+                            </div>
                             <div class="mb-2 text-start">
-                                <label for="inputAdminUsername" class="form-label small fw-bold text-muted mb-1">Correo electrónico:</label>
+                                <label for="inputAdminUsername" class="form-label small fw-bold text-muted mb-1">Usuario o correo:</label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-white" style="border-right: none; color: #682260;">
-                                        <i class="fa-solid fa-envelope"></i>
+                                        <i class="fa-solid fa-user"></i>
                                     </span>
-                                    <input type="email" name="username" id="inputAdminUsername" class="form-control" style="border-left: none;" placeholder="ejemplo@correo.com" autocomplete="username email" required autofocus>
+                                    <input type="text" name="username" id="inputAdminUsername" class="form-control" style="border-left: none;" placeholder="Usuario administrativo" autocomplete="username" required autofocus>
                                 </div>
                             </div>
                             <div class="mb-3 text-start">
@@ -2130,101 +2131,131 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                     <span class="input-group-text bg-white" style="border-right: none; color: #682260;">
                                         <i class="fa-solid fa-key"></i>
                                     </span>
-                                    <input type="password" name="password" id="inputAdminPin" class="form-control" style="border-left: none; border-right: none;" placeholder="Ingresa contraseña" autocomplete="current-password" required>
+                                    <input type="password" name="password" id="inputAdminPin" class="form-control" style="border-left: none; border-right: none;" placeholder="Ingresa tu contraseña" autocomplete="current-password" required>
                                     <button type="button" class="btn input-group-text admin-password-toggle" onclick="AdminDatosUI.alternarVisibilidadPassword('inputAdminPin', 'togglePasswordIcon')" title="Mostrar u ocultar contraseña">
                                         <i class="fa-solid fa-eye" id="togglePasswordIcon"></i>
                                     </button>
                                 </div>
                                 <div id="adminPinError" class="text-danger small mt-2 d-none fw-semibold">
-                                    <i class="fa-solid fa-circle-exclamation me-1"></i> Contraseña incorrecta. Inténtalo nuevamente.
-                                </div>
-                            </div>
-                            <div class="mb-3 d-flex justify-content-between align-items-center">
-                                <div class="form-check form-switch mb-0">
-                                    <input class="form-check-input" type="checkbox" id="checkRecordarAdmin" checked style="cursor: pointer;">
-                                    <label class="form-check-label small text-muted" for="checkRecordarAdmin" style="cursor: pointer; font-size: 0.78rem;">Recordar en este ordenador</label>
+                                    <i class="fa-solid fa-circle-exclamation me-1"></i> Credenciales incorrectas. Inténtalo nuevamente.
                                 </div>
                             </div>
                             <div class="d-grid gap-2">
-                                <button type="submit" class="btn text-white fw-bold py-2 shadow-sm" style="background: linear-gradient(135deg, #4a154b, #c2185b); border-radius: 8px;">
+                                <button type="submit" id="btnAdminLoginSubmit" class="btn text-white fw-bold py-2 shadow-sm" style="background: linear-gradient(135deg, #4a154b, #c2185b); border-radius: 8px;">
                                     Ingresar al Panel <i class="fa-solid fa-arrow-right ms-1"></i>
                                 </button>
                             </div>
                         </form>
                         <div class="mt-3 text-center">
                             <a href="javascript:void(0)" onclick="AdminDatosUI.mostrarVistaRestablecer()" class="small text-decoration-none" style="color: #c2185b; font-weight: 600;">
-                                <i class="fa-solid fa-unlock-keyhole me-1"></i> ¿Olvidaste tu contraseña? 
+                                <i class="fa-solid fa-unlock-keyhole me-1"></i> ¿Olvidaste tu contraseña?
                             </a>
-                        </div>
-                        <div class="mt-3 pt-2 border-top">
-                            <small class="text-muted" style="font-size: 0.72rem;">
-                                <i class="fa-solid fa-circle-info me-1"></i> Atajo rápido desde teclado: <code>Ctrl + Z</code>
-                            </small>
                         </div>
                     </div>
 
-                    <!-- 2. VISTA DE RESTABLECIMIENTO DE CONTRASEÑA -->
+                    <!-- 2. VISTA DE VERIFICACIÓN EN DOS PASOS (2FA TOTP) -->
+                    <div id="adminPin2faView" class="d-none text-start">
+                        <div class="text-center mb-3">
+                            <div style="width: 58px; height: 58px; background: #e0f2f1; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #00897b; font-size: 1.5rem; box-shadow: 0 4px 12px rgba(0,137,123,0.15);">
+                                <i class="fa-solid fa-mobile-screen-button"></i>
+                            </div>
+                            <h6 class="fw-bold mb-1 mt-2" style="color: #4a154b;">Código de Autenticación (2FA)</h6>
+                            <p class="small text-muted mb-0" style="font-size: 0.8rem;">
+                                Ingresa el código de 6 dígitos de tu aplicación autenticadora (Google Authenticator, Authy o Microsoft Authenticator).
+                            </p>
+                        </div>
+
+                        <form id="formAdmin2fa" action="javascript:void(0)" autocomplete="off" onsubmit="return AdminDatosUI.verificarCodigo2fa(event);">
+                            <div class="mb-3">
+                                <label for="inputAdmin2faCode" class="form-label small fw-bold text-muted mb-1">Código de 6 dígitos:</label>
+                                <input type="text" id="inputAdmin2faCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" class="form-control form-control-lg text-center fw-bold" style="letter-spacing: 0.35em;" placeholder="000000" autocomplete="one-time-code" required>
+                                <div id="admin2faError" class="text-danger small mt-2 d-none fw-semibold"></div>
+                            </div>
+                            <div class="d-grid gap-2 mb-2">
+                                <button type="submit" id="btnAdmin2faSubmit" class="btn text-white fw-bold py-2 shadow-sm" style="background: linear-gradient(135deg, #00897b, #00695c); border-radius: 8px;">
+                                    <i class="fa-solid fa-circle-check me-1"></i> Verificar e Ingresar
+                                </button>
+                            </div>
+                            <div class="text-center pt-1">
+                                <a href="javascript:void(0)" onclick="AdminDatosUI.volverALoginDesde2fa()" class="small text-decoration-none text-muted" style="font-size: 0.78rem;">
+                                    <i class="fa-solid fa-arrow-left me-1"></i> Volver al inicio de sesión
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- 3. VISTA DE RESTABLECIMIENTO DE CONTRASEÑA (ESTÁNDAR GOOGLE) -->
                     <div id="adminPinResetView" class="d-none text-start">
                         <div class="text-center mb-3">
                             <div style="width: 54px; height: 54px; background: #e0f2f1; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #00897b; font-size: 1.4rem; box-shadow: 0 4px 12px rgba(0,137,123,0.15);">
                                 <i class="fa-solid fa-shield-halved"></i>
                             </div>
                             <h6 class="fw-bold mb-1 mt-2" style="color: #4a154b;">Restablecer Contraseña</h6>
-                            <p class="small text-muted mb-0" style="font-size: 0.8rem;">
-                                Verifica tu identidad institucional para definir tu nueva clave.
-                            </p>
                         </div>
 
-                        <div class="mb-2">
-                            <label class="form-label small fw-bold text-muted mb-1">
-                                <i class="fa-solid fa-lock me-1" style="color: #c2185b;"></i> Nueva contraseña:
-                            </label>
-                            <div class="input-group input-group-sm">
-                                <input type="password" id="inputResetNuevaPass" class="form-control" placeholder="Mínimo 8 caracteres" oninput="AdminDatosUI.validarRequisitosInput(this.value); AdminDatosUI.validarCoincidenciaPassword();">
-                                <button type="button" class="btn btn-outline-secondary" onclick="AdminDatosUI.alternarVisibilidadPassword('inputResetNuevaPass', 'toggleResetNewIcon')">
-                                    <i class="fa-solid fa-eye" id="toggleResetNewIcon"></i>
+                        <form id="formAdminReset" action="javascript:void(0)" autocomplete="off" onsubmit="return AdminDatosUI.procesarRestablecerModal(event);">
+                            <div style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;" aria-hidden="true">
+                                <input type="text" id="inputModalResetWebsite" name="website" tabindex="-1" autocomplete="off">
+                            </div>
+                            <div class="mb-2">
+                                <label for="inputModalResetUsuario" class="form-label small fw-bold text-muted mb-1">Usuario administrativo:</label>
+                                <input type="text" id="inputModalResetUsuario" class="form-control form-control-sm" placeholder="Usuario administrativo" autocomplete="username" required>
+                            </div>
+                            <div class="mb-2">
+                                <label for="inputModalResetCodigo" class="form-label small fw-bold text-muted mb-1">Código 2FA (6 dígitos) o Clave de recuperación:</label>
+                                <input type="text" id="inputModalResetCodigo" class="form-control form-control-sm" placeholder="Código de tu app o clave del servidor" autocomplete="one-time-code" required>
+                            </div>
+                            <div class="mb-2">
+                                <label for="inputModalResetNuevaPass" class="form-label small fw-bold text-muted mb-1">
+                                    <i class="fa-solid fa-lock me-1" style="color: #c2185b;"></i> Nueva contraseña:
+                                </label>
+                                <div class="input-group input-group-sm">
+                                    <input type="password" id="inputModalResetNuevaPass" class="form-control" placeholder="Mínimo 10 caracteres" oninput="AdminDatosUI.validarRequisitosModal(this.value); AdminDatosUI.validarCoincidenciaModal();" autocomplete="new-password" required>
+                                    <button type="button" class="btn btn-outline-secondary" onclick="AdminDatosUI.alternarVisibilidadPassword('inputModalResetNuevaPass', 'toggleModalResetNewIcon')">
+                                        <i class="fa-solid fa-eye" id="toggleModalResetNewIcon"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Indicadores de requisitos de contraseña (estándar Google) -->
+                            <div class="p-2 rounded-2 mb-2" style="background: #fdf8fb; border: 1px solid #f2e1ed; font-size: 0.72rem;">
+                                <div class="fw-bold text-muted mb-1">Requisitos de seguridad (estándar Google):</div>
+                                <div id="modalReqMin" class="text-muted mb-1"><i class="fa-solid fa-circle-xmark me-1 text-danger"></i> Mínimo 10 caracteres</div>
+                                <div id="modalReqMayus" class="text-muted mb-1"><i class="fa-solid fa-circle-xmark me-1 text-danger"></i> Al menos una letra mayúscula (A-Z)</div>
+                                <div id="modalReqMinus" class="text-muted mb-1"><i class="fa-solid fa-circle-xmark me-1 text-danger"></i> Al menos una letra minúscula (a-z)</div>
+                                <div id="modalReqNum" class="text-muted mb-1"><i class="fa-solid fa-circle-xmark me-1 text-danger"></i> Al menos un número (0-9)</div>
+                                <div id="modalReqSimbolo" class="text-muted"><i class="fa-solid fa-circle-xmark me-1 text-danger"></i> Al menos un símbolo o carácter especial (!@#$%...)</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="inputModalResetConfirmPass" class="form-label small fw-bold text-muted mb-1 d-flex justify-content-between align-items-center">
+                                    <span><i class="fa-solid fa-shield-halved me-1 text-secondary"></i> Confirmar nueva contraseña:</span>
+                                    <span id="modalBadgeCoincidencia" class="badge bg-light text-muted border d-none" style="font-size: 0.70rem;"></span>
+                                </label>
+                                <div class="input-group input-group-sm">
+                                    <input type="password" id="inputModalResetConfirmPass" class="form-control" placeholder="Repite tu nueva contraseña" oninput="AdminDatosUI.validarCoincidenciaModal()" autocomplete="new-password" required>
+                                    <button type="button" class="btn btn-outline-secondary" onclick="AdminDatosUI.alternarVisibilidadPassword('inputModalResetConfirmPass', 'toggleModalResetConfirmIcon')">
+                                        <i class="fa-solid fa-eye" id="toggleModalResetConfirmIcon"></i>
+                                    </button>
+                                </div>
+                                <div id="modalMsgCoincidencia" class="small mt-1 d-none" style="font-size: 0.74rem;"></div>
+                            </div>
+
+                            <div id="modalResetError" class="alert alert-danger py-1 px-2 small mb-2 d-none" style="font-size: 0.76rem;"></div>
+                            <div id="modalResetSuccess" class="alert alert-success py-1 px-2 small mb-2 d-none" style="font-size: 0.76rem;"></div>
+
+                            <div class="d-grid gap-2 mb-2">
+                                <button type="submit" id="btnModalResetSubmit" class="btn text-white fw-bold py-2 shadow-sm" style="background: linear-gradient(135deg, #00897b, #00695c); border-radius: 8px;">
+                                    <i class="fa-solid fa-floppy-disk me-1"></i> Guardar Nueva Contraseña
                                 </button>
                             </div>
-                        </div>
 
-                        <!-- Indicadores de requisitos de contraseña -->
-                        <div class="p-2 rounded-2 mb-2" style="background: #fdf8fb; border: 1px solid #f2e1ed; font-size: 0.72rem;">
-                            <div class="fw-bold text-muted mb-1">Requisitos de seguridad (estándar Google):</div>
-                            <div id="reqMin8" class="text-muted mb-1"><i class="fa-solid fa-circle-xmark me-1 text-danger"></i> Mínimo 8 caracteres</div>
-                            <div id="reqMayus" class="text-muted mb-1"><i class="fa-solid fa-circle-xmark me-1 text-danger"></i> Al menos una letra mayúscula (A-Z)</div>
-                            <div id="reqMinus" class="text-muted mb-1"><i class="fa-solid fa-circle-xmark me-1 text-danger"></i> Al menos una letra minúscula (a-z)</div>
-                            <div id="reqNum" class="text-muted mb-1"><i class="fa-solid fa-circle-xmark me-1 text-danger"></i> Al menos un número (0-9)</div>
-                            <div id="reqSimbolo" class="text-muted"><i class="fa-solid fa-circle-xmark me-1 text-danger"></i> Al menos un símbolo o carácter especial (!@#$%...)</div>
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label small fw-bold text-muted mb-1 d-flex justify-content-between align-items-center">
-                                <span><i class="fa-solid fa-shield-halved me-1 text-secondary" id="iconConfirmPass"></i> Confirmar nueva contraseña:</span>
-                                <span id="badgeCoincidenciaPass" class="badge bg-light text-muted border d-none" style="font-size: 0.70rem;"></span>
-                            </label>
-                            <div class="input-group input-group-sm">
-                                <input type="password" id="inputResetConfirmPass" class="form-control" placeholder="Repite tu nueva contraseña" oninput="AdminDatosUI.validarCoincidenciaPassword()">
-                                <button type="button" class="btn btn-outline-secondary" onclick="AdminDatosUI.alternarVisibilidadPassword('inputResetConfirmPass', 'toggleResetConfirmIcon')">
-                                    <i class="fa-solid fa-eye" id="toggleResetConfirmIcon"></i>
-                                </button>
+                            <div class="text-center pt-1">
+                                <a href="javascript:void(0)" onclick="AdminDatosUI.mostrarVistaLogin()" class="small text-decoration-none text-muted" style="font-size: 0.78rem;">
+                                    <i class="fa-solid fa-arrow-left me-1"></i> Volver al inicio de sesión
+                                </a>
                             </div>
-                            <div id="msgCoincidenciaPass" class="small mt-1 d-none" style="font-size: 0.74rem;"></div>
-                        </div>
-
-                        <div id="adminResetError" class="alert alert-danger py-1 px-2 small mb-2 d-none" style="font-size: 0.76rem;"></div>
-                        <div id="adminResetSuccess" class="alert alert-success py-1 px-2 small mb-2 d-none" style="font-size: 0.76rem;"></div>
-
-                        <div class="d-grid gap-2 mb-2">
-                            <button type="button" class="btn text-white fw-bold py-2 shadow-sm" style="background: linear-gradient(135deg, #00897b, #00695c); border-radius: 8px;" onclick="AdminDatosUI.procesarRestablecerPassword()">
-                                <i class="fa-solid fa-floppy-disk me-1"></i> Guardar Nueva Contraseña
-                            </button>
-                        </div>
-
-                        <div class="text-center pt-1">
-                            <a href="javascript:void(0)" onclick="AdminDatosUI.mostrarVistaLogin()" class="small text-decoration-none text-muted" style="font-size: 0.78rem;">
-                                <i class="fa-solid fa-arrow-left me-1"></i> Volver al inicio de sesión
-                            </a>
-                        </div>
+                        </form>
                     </div>
                 </div>
             </div>
@@ -2296,51 +2327,6 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                         <div class="admin-btn-left">
                                             <i class="fa-solid fa-location-dot menu-icon"></i>
                                             <span class="menu-label">Nivel Estatal (Oaxaca)</span>
-                                        </div>
-                                        <i class="fa-solid fa-chevron-right menu-chevron"></i>
-                                    </button>
-                                </li>
-                                <li class="admin-menu-item">
-                                    <button type="button" class="admin-menu-btn" data-cat="atendidas" onclick="AdminMenuDashboard.seleccionar('atendidas')">
-                                        <div class="admin-btn-left">
-                                            <i class="fa-solid fa-people-group menu-icon"></i>
-                                            <span class="menu-label">Usuarias Atendidas</span>
-                                        </div>
-                                        <i class="fa-solid fa-chevron-right menu-chevron"></i>
-                                    </button>
-                                </li>
-                                <li class="admin-menu-item">
-                                    <button type="button" class="admin-menu-btn" data-cat="psicologia" onclick="AdminMenuDashboard.seleccionar('psicologia')">
-                                        <div class="admin-btn-left">
-                                            <i class="fa-solid fa-hand-holding-heart menu-icon"></i>
-                                            <span class="menu-label">Psicología</span>
-                                        </div>
-                                        <i class="fa-solid fa-chevron-right menu-chevron"></i>
-                                    </button>
-                                </li>
-                                <li class="admin-menu-item">
-                                    <button type="button" class="admin-menu-btn" data-cat="juicios" onclick="AdminMenuDashboard.seleccionar('juicios')">
-                                        <div class="admin-btn-left">
-                                            <i class="fa-solid fa-scale-balanced menu-icon"></i>
-                                            <span class="menu-label">Juicios y asesoría legal</span>
-                                        </div>
-                                        <i class="fa-solid fa-chevron-right menu-chevron"></i>
-                                    </button>
-                                </li>
-                                <li class="admin-menu-item">
-                                    <button type="button" class="admin-menu-btn" data-cat="talleres" onclick="AdminMenuDashboard.seleccionar('talleres')">
-                                        <div class="admin-btn-left">
-                                            <i class="fa-solid fa-chalkboard-user menu-icon"></i>
-                                            <span class="menu-label">Talleres</span>
-                                        </div>
-                                        <i class="fa-solid fa-chevron-right menu-chevron"></i>
-                                    </button>
-                                </li>
-                                <li class="admin-menu-item">
-                                    <button type="button" class="admin-menu-btn" data-cat="proyectos" onclick="AdminMenuDashboard.seleccionar('proyectos')">
-                                        <div class="admin-btn-left">
-                                            <i class="fa-solid fa-diagram-project menu-icon"></i>
-                                            <span class="menu-label">Proyectos</span>
                                         </div>
                                         <i class="fa-solid fa-chevron-right menu-chevron"></i>
                                     </button>
@@ -2419,6 +2405,16 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                         <i class="fa-solid fa-chevron-right menu-chevron"></i>
                                     </button>
                                 </li>
+                                <!-- SEGURIDAD Y 2FA -->
+                                <li class="admin-menu-item">
+                                    <button type="button" class="admin-menu-btn" data-cat="seguridad" onclick="AdminMenuDashboard.seleccionar('seguridad')">
+                                        <div class="admin-btn-left">
+                                            <i class="fa-solid fa-shield-halved menu-icon"></i>
+                                            <span class="menu-label">Seguridad y 2FA</span>
+                                        </div>
+                                        <i class="fa-solid fa-chevron-right menu-chevron"></i>
+                                    </button>
+                                </li>
                             </ul>
                         </div>
 
@@ -2443,7 +2439,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                     <button type="button" class="btn-topbar-action" onclick="AdminDatosUI.deshacerCambioPrevio()" title="Deshacer último cambio">
                                         <i class="fa-solid fa-rotate-left"></i> Deshacer
                                     </button>
-                                    <button type="button" class="btn-topbar-action" onclick="AdminDatosUI.exportarCategoria()" title="Respaldar los datos de la categoría seleccionada">
+                                    <button type="button" class="btn-topbar-action" onclick="AdminDatosUI.exportarCategoria()" title="Respaldar todos los campos de la categoría seleccionada">
                                         <i class="fa-solid fa-download"></i> Respaldar categoría
                                     </button>
                                     <button type="button" class="btn-topbar-action btn-topbar-reset" onclick="AdminDatosUI.solicitarRestablecer()" title="Restablecer datos INEGI">
@@ -4494,6 +4490,136 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                             </div>
                                         </div>
                                 </div>
+
+                                <!-- VISTA: SEGURIDAD Y AUTENTICACIÓN EN DOS PASOS (2FA) -->
+                                <div id="adminView_seguridad" class="admin-form-box d-none">
+                                    <div class="row g-4">
+                                        <!-- Tarjeta 1: Código de Autenticación 2FA (TOTP) -->
+                                        <div class="col-12 col-lg-6">
+                                            <div class="p-4 bg-white rounded-3 shadow-sm border h-100">
+                                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                                    <h5 class="fw-bold mb-0" style="color: #4a154b;">
+                                                        <i class="fa-solid fa-mobile-screen-button me-2" style="color: #00897b;"></i> Autenticación 2FA
+                                                    </h5>
+                                                    <span id="badgeEstado2fa" class="badge bg-secondary-subtle text-secondary border px-3 py-1">Verificando...</span>
+                                                </div>
+                                                <p class="small text-muted mb-3">
+                                                    Protege tu cuenta con un código temporal de 6 dígitos (Google Authenticator, Microsoft Authenticator o Authy) además de tu contraseña.
+                                                </p>
+
+                                                <!-- Estado Desactivado: Botón iniciar configuración -->
+                                                <div id="panel2faInactivo" class="d-none">
+                                                    <button type="button" class="btn text-white fw-bold px-4 py-2 mb-3" style="background: linear-gradient(135deg, #00897b, #00695c); border-radius: 8px;" onclick="AdminDatosUI.iniciarConfiguracion2fa()">
+                                                        <i class="fa-solid fa-qrcode me-1"></i> Configurar Código de Autenticación (2FA)
+                                                    </button>
+
+                                                    <div id="bloqueSetup2fa" class="d-none p-3 rounded-3 bg-light border">
+                                                        <div class="text-center mb-3">
+                                                            <div id="qr2faContenedor" class="d-inline-block p-2 bg-white border rounded-3 shadow-sm"></div>
+                                                            <div class="small text-muted mt-2">Escanea este QR con tu app autenticadora o ingresa la clave manualmente:</div>
+                                                            <div class="d-flex align-items-center justify-content-center gap-2 mt-1">
+                                                                <code id="secreto2faManual" class="px-2 py-1 bg-white border rounded small fw-bold text-dark"></code>
+                                                            </div>
+                                                        </div>
+                                                        <div class="mb-2">
+                                                            <label class="form-label small fw-bold text-muted mb-1">Contraseña actual:</label>
+                                                            <input type="password" id="input2faEnablePass" class="form-control form-control-sm" placeholder="Confirma tu contraseña actual" autocomplete="current-password">
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="form-label small fw-bold text-muted mb-1">Código de 6 dígitos generado por la app:</label>
+                                                            <input type="text" id="input2faEnableCode" inputmode="numeric" maxlength="6" class="form-control form-control-sm text-center fw-bold" placeholder="000000" autocomplete="one-time-code">
+                                                        </div>
+                                                        <button type="button" class="btn btn-success btn-sm fw-bold w-100" onclick="AdminDatosUI.activar2fa()">
+                                                            <i class="fa-solid fa-check me-1"></i> Confirmar y Activar 2FA
+                                                        </button>
+                                                    </div>
+                                                </div>
+
+                                                <!-- Estado Activado: Opción de desactivar -->
+                                                <div id="panel2faActivo" class="d-none">
+                                                    <div class="alert alert-success py-2 px-3 small mb-3">
+                                                        <i class="fa-solid fa-shield-check me-1"></i> La verificación en dos pasos (2FA) está activa y protege tanto este panel como <code>/admin/login.php</code>.
+                                                    </div>
+                                                    <div class="p-3 rounded-3 bg-light border">
+                                                        <h6 class="fw-bold small text-dark mb-2">Desactivar 2FA</h6>
+                                                        <div class="mb-2">
+                                                            <input type="password" id="input2faDisablePass" class="form-control form-control-sm" placeholder="Contraseña actual" autocomplete="current-password">
+                                                        </div>
+                                                        <div class="mb-2">
+                                                            <input type="text" id="input2faDisableCode" inputmode="numeric" maxlength="6" class="form-control form-control-sm text-center fw-bold" placeholder="Código 2FA actual (6 dígitos)" autocomplete="one-time-code">
+                                                        </div>
+                                                        <button type="button" class="btn btn-outline-danger btn-sm fw-bold w-100" onclick="AdminDatosUI.desactivar2fa()">
+                                                            <i class="fa-solid fa-shield-xmark me-1"></i> Desactivar 2FA
+                                                        </button>
+                                                    </div>
+                                                </div>
+
+                                                <div id="msgSeguridad2fa" class="small mt-3 d-none"></div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Tarjeta 2: Cambiar Contraseña -->
+                                        <div class="col-12 col-lg-6">
+                                            <div class="p-4 bg-white rounded-3 shadow-sm border h-100">
+                                                <h5 class="fw-bold mb-2" style="color: #4a154b;">
+                                                    <i class="fa-solid fa-key me-2" style="color: #c2185b;"></i> Cambiar Contraseña
+                                                </h5>
+                                                <p class="small text-muted mb-3">
+                                                    La nueva contraseña se guarda cifrada (<code>bcrypt</code>) en la base de datos del servidor.
+                                                </p>
+
+                                                <div class="mb-2">
+                                                    <label class="form-label small fw-bold text-muted mb-1">Contraseña actual:</label>
+                                                    <input type="password" id="inputSecPassActual" class="form-control form-control-sm" placeholder="Contraseña actual" autocomplete="current-password">
+                                                </div>
+                                                <div class="mb-2">
+                                                    <label class="form-label small fw-bold text-muted mb-1">Nueva contraseña:</label>
+                                                    <div class="input-group input-group-sm">
+                                                        <input type="password" id="inputResetNuevaPass" class="form-control" placeholder="Mínimo 10 caracteres" oninput="AdminDatosUI.validarRequisitosInput(this.value); AdminDatosUI.validarCoincidenciaPassword();" autocomplete="new-password">
+                                                        <button type="button" class="btn btn-outline-secondary" onclick="AdminDatosUI.alternarVisibilidadPassword('inputResetNuevaPass', 'toggleResetNewIcon')">
+                                                            <i class="fa-solid fa-eye" id="toggleResetNewIcon"></i>
+                                                        </button>
+                                                    </div>
+                                                </div>
+
+                                                <div class="p-2 rounded-2 mb-2" style="background: #fdf8fb; border: 1px solid #f2e1ed; font-size: 0.72rem;">
+                                                    <div class="fw-bold text-muted mb-1">Requisitos mínimos:</div>
+                                                    <div id="reqMin8" class="text-muted mb-1"><i class="fa-solid fa-circle-xmark me-1 text-danger"></i> Mínimo 10 caracteres</div>
+                                                    <div id="reqMayus" class="text-muted mb-1"><i class="fa-solid fa-circle-xmark me-1 text-danger"></i> Al menos una letra mayúscula (A-Z)</div>
+                                                    <div id="reqMinus" class="text-muted mb-1"><i class="fa-solid fa-circle-xmark me-1 text-danger"></i> Al menos una letra minúscula (a-z)</div>
+                                                    <div id="reqNum" class="text-muted mb-1"><i class="fa-solid fa-circle-xmark me-1 text-danger"></i> Al menos un número (0-9)</div>
+                                                    <div id="reqSimbolo" class="text-muted"><i class="fa-solid fa-circle-xmark me-1 text-danger"></i> Al menos un símbolo (!@#$%...)</div>
+                                                </div>
+
+                                                <div class="mb-2">
+                                                    <label class="form-label small fw-bold text-muted mb-1 d-flex justify-content-between align-items-center">
+                                                        <span>Confirmar nueva contraseña:</span>
+                                                        <span id="badgeCoincidenciaPass" class="badge bg-light text-muted border d-none" style="font-size: 0.70rem;"></span>
+                                                    </label>
+                                                    <div class="input-group input-group-sm">
+                                                        <input type="password" id="inputResetConfirmPass" class="form-control" placeholder="Repite la nueva contraseña" oninput="AdminDatosUI.validarCoincidenciaPassword()" autocomplete="new-password">
+                                                        <button type="button" class="btn btn-outline-secondary" onclick="AdminDatosUI.alternarVisibilidadPassword('inputResetConfirmPass', 'toggleResetConfirmIcon')">
+                                                            <i class="fa-solid fa-eye" id="toggleResetConfirmIcon"></i>
+                                                        </button>
+                                                    </div>
+                                                    <div id="msgCoincidenciaPass" class="small mt-1 d-none" style="font-size: 0.74rem;"></div>
+                                                </div>
+
+                                                <div id="bloqueSecPass2fa" class="mb-3 d-none">
+                                                    <label class="form-label small fw-bold text-muted mb-1">Código 2FA vigente (6 dígitos):</label>
+                                                    <input type="text" id="inputSecPass2fa" inputmode="numeric" maxlength="6" class="form-control form-control-sm text-center fw-bold" placeholder="000000" autocomplete="one-time-code">
+                                                </div>
+
+                                                <div id="adminResetError" class="alert alert-danger py-1 px-2 small mb-2 d-none" style="font-size: 0.76rem;"></div>
+                                                <div id="adminResetSuccess" class="alert alert-success py-1 px-2 small mb-2 d-none" style="font-size: 0.76rem;"></div>
+
+                                                <button type="button" class="btn text-white fw-bold w-100 py-2" style="background: linear-gradient(135deg, #4a154b, #c2185b); border-radius: 8px;" onclick="AdminDatosUI.procesarRestablecerPassword()">
+                                                    <i class="fa-solid fa-floppy-disk me-1"></i> Actualizar Contraseña en Servidor
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
 </div>
 
                             </div>
@@ -4638,6 +4764,12 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                     clase: 'recuadro-fuentes',
                     titulo: 'Fuentes Oficiales y Metadatos',
                     sub: 'Gestión en tiempo real de badges, notas al pie y cuadros de fuentes de las 7 dimensiones'
+                },
+                seguridad: {
+                    label: '<i class="fa-solid fa-shield-halved me-2"></i>SEGURIDAD Y 2FA',
+                    clase: 'recuadro-nacional',
+                    titulo: 'Seguridad de la Cuenta y Verificación en Dos Pasos',
+                    sub: 'Configura tu código de autenticación (2FA) y administra tu contraseña en servidor'
                 }
             },
 
@@ -4648,6 +4780,10 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
 
             seleccionar(cat) {
                 if (!cat) cat = 'inicio';
+                const categoriaDisponible = Array.from(
+                    document.querySelectorAll('#adminSidebarMenu .admin-menu-btn')
+                ).some(btn => btn.dataset.cat === cat);
+                if (!categoriaDisponible) cat = 'inicio';
                 this.categoriaActiva = cat;
                 sessionStorage.setItem('plataforma_admin_categoria', cat);
 
@@ -4655,7 +4791,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                     btn.classList.toggle('active', btn.dataset.cat === cat);
                 });
 
-                const vistas = ['inicio', 'nacional', 'estatal', 'atendidas', 'psicologia', 'juicios', 'talleres', 'proyectos', 'salud', 'educacion', 'vivienda', 'ingreso', 'lenguas', 'violencia', 'ciberacoso', 'fuentes'];
+                const vistas = ['inicio', 'nacional', 'estatal', 'atendidas', 'psicologia', 'juicios', 'talleres', 'proyectos', 'salud', 'educacion', 'vivienda', 'ingreso', 'lenguas', 'violencia', 'ciberacoso', 'fuentes', 'seguridad'];
                 vistas.forEach(v => {
                     const el = document.getElementById('adminView_' + v);
                    if (el) el.classList.toggle('d-none', v !== cat);
@@ -4665,10 +4801,10 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                 const recuadroWrap = document.getElementById('adminDetalleRecuadro')?.parentElement;
                 const quickActions = document.getElementById('adminQuickActionsGroup');
                 
-                // En INICIO: ocultar KPIs, recuadro de categoría y los botones Deshacer, Respaldar, Restablecer
-                if (kpiRow) kpiRow.classList.toggle('d-none', cat === 'inicio');
+                // En INICIO y SEGURIDAD: ocultar KPIs y los botones Deshacer, Respaldar, Restablecer
+                if (kpiRow) kpiRow.classList.toggle('d-none', cat === 'inicio' || cat === 'seguridad');
                 if (recuadroWrap) recuadroWrap.classList.toggle('d-none', cat === 'inicio');
-                if (quickActions) quickActions.classList.toggle('d-none', cat === 'inicio');
+                if (quickActions) quickActions.classList.toggle('d-none', cat === 'inicio' || cat === 'seguridad');
 
                 const pantallaDetalle = document.getElementById('adminPantallaDetalle');
                 if (pantallaDetalle) {
@@ -4838,12 +4974,16 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
         document.addEventListener('DOMContentLoaded', () => {
             const modalAdminEl = document.getElementById('modalAdmin');
             if (modalAdminEl) {
-                modalAdminEl.addEventListener('show.bs.modal', () => {
+                modalAdminEl.addEventListener('show.bs.modal', (e) => {
+                    if (!window.AdminDatosUI || !window.AdminDatosUI._sesionServidorActiva) {
+                        if (e && e.preventDefault) e.preventDefault();
+                        if (window.AdminDatosUI) window.AdminDatosUI.solicitarAccesoAdmin(true);
+                        return;
+                    }
                     sessionStorage.setItem('plataforma_admin_modal_abierto', 'true');
-                    sessionStorage.setItem('plataforma_admin_sesion_activa', 'true');
                     try {
                         history.replaceState(null, document.title, '#admin');
-                    } catch(e) {}
+                    } catch(err) {}
                 });
                 modalAdminEl.addEventListener('shown.bs.modal', () => {
                     const catGuardada = sessionStorage.getItem('plataforma_admin_categoria');
@@ -5367,33 +5507,13 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
         });
 
         function restaurarVistaGuardada() {
-            const adminSesionActiva = sessionStorage.getItem('plataforma_admin_sesion_activa') === 'true' || 
-                                      sessionStorage.getItem('gesmujer_admin_autenticado') === 'true';
             const adminModalAbierto = sessionStorage.getItem('plataforma_admin_modal_abierto') === 'true';
-            const adminCat = sessionStorage.getItem('plataforma_admin_categoria') || 'inicio';
             const hash = window.location.hash;
 
-            // SOLO restaurar el panel de admin si estaba efectivamente abierto al momento de recargar
-            if (adminSesionActiva && (adminModalAbierto || hash === '#admin')) {
-                if (window.AdminDatosUI && typeof window.AdminDatosUI.abrirModalAdmin === 'function') {
-                    window.AdminDatosUI.abrirModalAdmin();
-                } else {
-                    const modalAdminEl = document.getElementById('modalAdmin');
-                    if (modalAdminEl) {
-                        modalAdminEl.classList.add('show');
-                        modalAdminEl.style.display = 'block';
-                        document.body.classList.add('modal-open');
-                    }
-                }
-                if (window.AdminMenuDashboard && typeof window.AdminMenuDashboard.seleccionar === 'function') {
-                    window.AdminMenuDashboard.seleccionar(adminCat);
-                }
-                return;
-            }
-
-            if (hash === '#admin') {
-                if (window.AdminDatosUI) {
-                    AdminDatosUI.solicitarAccesoAdmin(true);
+            // Validar siempre contra el servidor PHP antes de restaurar el panel administrativo
+            if (adminModalAbierto || hash === '#admin') {
+                if (window.AdminDatosUI && typeof window.AdminDatosUI.restaurarAdminDesdeServidor === 'function') {
+                    window.AdminDatosUI.restaurarAdminDesdeServidor(hash === '#admin');
                 }
                 return;
             }

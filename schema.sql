@@ -1,13 +1,13 @@
 -- ==============================================================
--- BASE DE DATOS: gesmujer_publica_db
+-- BASE DE DATOS: gesmujer_sigd2
 -- Sistema de Información Estadística - GESMujer / CISGES
 -- Generado a partir del modelo DBML de 7 dimensiones
 -- ==============================================================
 
-CREATE DATABASE IF NOT EXISTS `gesmujer_publica_db` 
+CREATE DATABASE IF NOT EXISTS `gesmujer_sigd2`
 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
-USE `gesmujer_publica_db`;
+USE `gesmujer_sigd2`;
 
 -- Desactivar temporalmente revisión de llaves foráneas para creación limpia
 SET FOREIGN_KEY_CHECKS = 0;
@@ -23,9 +23,28 @@ CREATE TABLE `administradores` (
   `password_hash` VARCHAR(255) NOT NULL,
   `nombre_completo` VARCHAR(100) NOT NULL,
   `activo` TINYINT(1) NOT NULL DEFAULT 1,
+  `totp_secret` VARCHAR(64) NULL,
+  `totp_activo` TINYINT(1) NOT NULL DEFAULT 0,
+  `totp_ultimo_step` BIGINT NULL,
+  `ultimo_login` DATETIME NULL,
   `fecha_creacion` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id_admin`),
   UNIQUE KEY `uk_admin_usuario` (`usuario`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------------
+-- 1b. TABLA: auth_intentos
+-- Control de intentos fallidos y bloqueo anti-fuerza bruta / bots
+-- --------------------------------------------------------------
+DROP TABLE IF EXISTS `auth_intentos`;
+CREATE TABLE `auth_intentos` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `clave_rate` VARCHAR(120) NOT NULL,
+  `intentos` INT NOT NULL DEFAULT 0,
+  `bloqueado_hasta` DATETIME NULL,
+  `actualizado_en` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_auth_clave_rate` (`clave_rate`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------------
@@ -264,10 +283,8 @@ SET FOREIGN_KEY_CHECKS = 1;
 -- INSERTS SEMILLA (DATOS INICIALES)
 -- ==============================================================
 
--- Usuario Administrador Inicial: admin / admin123
-INSERT INTO `administradores` (`usuario`, `password_hash`, `nombre_completo`, `activo`) 
-VALUES ('admin', '$2y$10$YisjR/oBN1FrssVzndSzl.YGEGUuYIKlCJUu7GdfHkWzyzjjZU1zu', 'Administradora General GESMujer', 1)
-ON DUPLICATE KEY UPDATE `activo`=1;
+-- No se crea una cuenta con credenciales predefinidas.
+-- Usa `php api\crear_admin.php admin` para crear o restablecer la cuenta de forma segura.
 
 -- Dimensiones del Sistema
 INSERT INTO `dimensiones` (`id`, `clave`, `nombre`, `icono`) VALUES
