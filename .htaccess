@@ -1,0 +1,30 @@
+# Seguridad y protección de rutas - Plataforma GESMujer
+Options -Indexes
+
+# Proteger archivos sensibles de configuración, esquema y control de versiones
+<FilesMatch "^(config\.php|conexion\.php|security\.php|crear_admin\.php|schema\.sql|\.gitignore)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Bloquear acceso a directorios ocultos (.git, etc.)
+    RewriteRule "(^|/)\." - [F,L]
+
+    # Bloquear bots de IA, chatbots y herramientas de scraping/escaneo
+    RewriteCond %{HTTP_USER_AGENT} (GPTBot|ChatGPT-User|OAI-SearchBot|ClaudeBot|Claude-Web|anthropic-ai|Google-Extended|CCBot|PerplexityBot|Bytespider|Meta-ExternalAgent|Applebot-Extended|cohere-ai|Scrapy|MJ12bot|AhrefsBot|SemrushBot|DotBot|sqlmap|nikto|nmap) [NC]
+    RewriteRule .* - [F,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>

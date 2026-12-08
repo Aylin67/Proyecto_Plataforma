@@ -1,0 +1,4 @@
+# Archivos locales con credenciales y secretos (no subir a Git)
+api/config.php
+.env
+.env.local

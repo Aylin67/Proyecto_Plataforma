@@ -1,31 +1,117 @@
 -- ==============================================================
--- BASE DE DATOS: gesmujer_publica_db
+-- BASE DE DATOS: gesmujer_sigd2
 -- Sistema de Información Estadística - GESMujer / CISGES
 -- Generado a partir del modelo DBML de 7 dimensiones
 -- ==============================================================
 
-CREATE DATABASE IF NOT EXISTS `gesmujer_publica_db` 
+CREATE DATABASE IF NOT EXISTS `gesmujer_sigd2`
 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
-USE `gesmujer_publica_db`;
+USE `gesmujer_sigd2`;
 
 -- Desactivar temporalmente revisión de llaves foráneas para creación limpia
 SET FOREIGN_KEY_CHECKS = 0;
 
 -- --------------------------------------------------------------
 -- 1. TABLA: administradores
--- Gestiona accesos al panel administrativo (admin/login.php)
+-- Gestiona acceso único al panel administrativo (api/admin_auth.php)
 -- --------------------------------------------------------------
 DROP TABLE IF EXISTS `administradores`;
 CREATE TABLE `administradores` (
   `id_admin` INT NOT NULL AUTO_INCREMENT,
   `usuario` VARCHAR(50) NOT NULL,
+  `correo` VARCHAR(150) NULL,
   `password_hash` VARCHAR(255) NOT NULL,
   `nombre_completo` VARCHAR(100) NOT NULL,
   `activo` TINYINT(1) NOT NULL DEFAULT 1,
+  `reset_token_hash` VARCHAR(64) NULL,
+  `reset_token_expira` DATETIME NULL,
+  `ultimo_login` DATETIME NULL,
   `fecha_creacion` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id_admin`),
-  UNIQUE KEY `uk_admin_usuario` (`usuario`)
+  UNIQUE KEY `uk_admin_usuario` (`usuario`),
+  UNIQUE KEY `uk_admin_correo` (`correo`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------------
+-- 1b. TABLA: auth_intentos
+-- Control de intentos fallidos y bloqueo anti-fuerza bruta / bots
+-- --------------------------------------------------------------
+DROP TABLE IF EXISTS `auth_intentos`;
+CREATE TABLE `auth_intentos` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `clave_rate` VARCHAR(120) NOT NULL,
+  `intentos` INT NOT NULL DEFAULT 0,
+  `bloqueado_hasta` DATETIME NULL,
+  `actualizado_en` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_auth_clave_rate` (`clave_rate`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------------
+-- 1c. TABLA: admin_dispositivos
+-- Dispositivos confiables autorizados por 30 días (token con hash SHA-256)
+-- --------------------------------------------------------------
+DROP TABLE IF EXISTS `admin_dispositivos`;
+CREATE TABLE `admin_dispositivos` (
+  `id_dispositivo` INT NOT NULL AUTO_INCREMENT,
+  `id_admin` INT NOT NULL,
+  `selector` VARCHAR(32) NOT NULL,
+  `token_hash` VARCHAR(64) NOT NULL,
+  `user_agent_hash` VARCHAR(64) NOT NULL,
+  `dispositivo_info` VARCHAR(180) NOT NULL,
+  `ip_ultimo` VARCHAR(45) NOT NULL,
+  `autorizado_en` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `expira_en` DATETIME NOT NULL,
+  `ultimo_uso` DATETIME NULL,
+  `revocado` TINYINT(1) NOT NULL DEFAULT 0,
+  `revocado_en` DATETIME NULL,
+  PRIMARY KEY (`id_dispositivo`),
+  UNIQUE KEY `uk_dispositivo_selector` (`selector`),
+  KEY `idx_dispositivo_admin` (`id_admin`),
+  CONSTRAINT `fk_dispositivos_admin`
+    FOREIGN KEY (`id_admin`) REFERENCES `administradores` (`id_admin`)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------------
+-- 1d. TABLA: admin_codigos_sms
+-- Códigos aleatorios de 6 dígitos por correo (hash con salt, 3 min, 3 intentos, 1 uso)
+-- --------------------------------------------------------------
+DROP TABLE IF EXISTS `admin_codigos_sms`;
+CREATE TABLE `admin_codigos_sms` (
+  `id_codigo` INT NOT NULL AUTO_INCREMENT,
+  `id_admin` INT NOT NULL,
+  `codigo_hash` VARCHAR(64) NOT NULL,
+  `codigo_salt` VARCHAR(32) NOT NULL,
+  `ip` VARCHAR(45) NOT NULL,
+  `intentos` INT NOT NULL DEFAULT 0,
+  `usado` TINYINT(1) NOT NULL DEFAULT 0,
+  `expira_en` DATETIME NOT NULL,
+  `creado_en` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_codigo`),
+  KEY `idx_sms_admin_uso` (`id_admin`, `usado`, `expira_en`),
+  CONSTRAINT `fk_sms_admin`
+    FOREIGN KEY (`id_admin`) REFERENCES `administradores` (`id_admin`)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------------
+-- 1e. TABLA: admin_logs_seguridad
+-- Registro de accesos, dispositivos, bloqueos y actividades sospechosas
+-- --------------------------------------------------------------
+DROP TABLE IF EXISTS `admin_logs_seguridad`;
+CREATE TABLE `admin_logs_seguridad` (
+  `id_log` INT NOT NULL AUTO_INCREMENT,
+  `id_admin` INT NULL,
+  `evento` VARCHAR(50) NOT NULL,
+  `ip` VARCHAR(45) NOT NULL,
+  `user_agent` VARCHAR(255) NOT NULL,
+  `detalles` VARCHAR(500) NOT NULL,
+  `fecha` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_log`),
+  KEY `idx_seg_fecha` (`fecha`),
+  KEY `idx_seg_evento` (`evento`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------------
@@ -264,10 +350,9 @@ SET FOREIGN_KEY_CHECKS = 1;
 -- INSERTS SEMILLA (DATOS INICIALES)
 -- ==============================================================
 
--- Usuario Administrador Inicial: admin / admin123
-INSERT INTO `administradores` (`usuario`, `password_hash`, `nombre_completo`, `activo`) 
-VALUES ('admin', '$2y$10$YisjR/oBN1FrssVzndSzl.YGEGUuYIKlCJUu7GdfHkWzyzjjZU1zu', 'Administradora General GESMujer', 1)
-ON DUPLICATE KEY UPDATE `activo`=1;
+-- No se guardan credenciales ni contraseñas en el código fuente.
+-- Crea o restablece la cuenta administrativa desde consola con:
+-- php api\crear_admin.php admin correo@ejemplo.com
 
 -- Dimensiones del Sistema
 INSERT INTO `dimensiones` (`id`, `clave`, `nombre`, `icono`) VALUES

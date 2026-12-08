@@ -1860,6 +1860,13 @@ function renderizarDesocupacionOaxaca() {
                     },
                     plugins: {
                         legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(c) {
+                                    return ' $' + Number(c.raw).toLocaleString('es-MX');
+                                }
+                            }
+                        },
                         datalabels: {
                             display: true,
                             anchor: 'end',
@@ -1980,7 +1987,7 @@ function renderizarDesocupacionOaxaca() {
                                     return Array.isArray(l) ? ('Año ' + l[0] + ' · Trimestre ' + l[1]) : l;
                                 },
                                 label: function(c) {
-                                    return ' Tasa de desocupación: ' + Number(c.raw).toFixed(2) + '% de la PEA';
+                                    return ' ' + Number(c.raw).toFixed(2) + '%';
                                 }
                             }
                         },
@@ -2434,7 +2441,7 @@ function renderizarDesocupacionOaxaca() {
                         tooltip: {
                             callbacks: {
                                 label: function(c) {
-                                    return ' ' + c.dataset.label + ': ' + Number(c.raw).toFixed(2);
+                                    return ' ' + Number(c.raw).toFixed(2) + '%';
                                 }
                             }
                         },
@@ -2447,7 +2454,7 @@ function renderizarDesocupacionOaxaca() {
                             color: '#263238',
                             font: { weight: 'bold', size: 10 },
                             formatter: function(v) {
-                                return v != null ? Number(v).toFixed(2) : '';
+                                return v != null ? Number(v).toFixed(2) + '%' : '';
                             }
                         }
                     },
@@ -2457,13 +2464,13 @@ function renderizarDesocupacionOaxaca() {
                             max: 112,
                             title: {
                                 display: true,
-                                text: 'Valor',
+                                text: 'Porcentaje (%)',
                                 color: '#666',
                                 font: { size: 10.5, weight: '500' }
                             },
                             ticks: {
                                 font: { size: 10 },
-                                callback: function(val) { return val; }
+                                callback: function(val) { return val <= 100 ? val + '%' : ''; }
                             },
                             grid: { color: 'rgba(0,0,0,0.05)' }
                         },
@@ -2519,7 +2526,7 @@ function renderizarDesocupacionOaxaca() {
                         tooltip: {
                             callbacks: {
                                 label: function(c) {
-                                    return ' ' + Number(c.raw).toFixed(2);
+                                    return ' ' + Number(c.raw).toFixed(2) + '%';
                                 }
                             }
                         },
@@ -2532,7 +2539,7 @@ function renderizarDesocupacionOaxaca() {
                             color: '#263238',
                             font: { weight: 'bold', size: 10 },
                             formatter: function(v) {
-                                return v != null ? Number(v).toFixed(2) : '';
+                                return v != null ? Number(v).toFixed(2) + '%' : '';
                             }
                         }
                     },
@@ -2542,13 +2549,13 @@ function renderizarDesocupacionOaxaca() {
                             max: 105,
                             title: {
                                 display: true,
-                                text: 'Valor',
+                                text: 'Porcentaje (%)',
                                 color: '#666',
                                 font: { size: 10.5, weight: '500' }
                             },
                             ticks: {
                                 font: { size: 10 },
-                                callback: function(val) { return val; }
+                                callback: function(val) { return val <= 100 ? val + '%' : ''; }
                             },
                             grid: { color: 'rgba(0,0,0,0.05)' }
                         },
@@ -2992,7 +2999,7 @@ function renderizarDesocupacionOaxaca() {
                             tooltip: {
                                 callbacks: {
                                     label: function(c) {
-                                        return ' Prevalencia total: ' + Number(c.raw).toFixed(1) + '% de las mujeres';
+                                        return ' ' + Number(c.raw).toFixed(1) + '%';
                                     }
                                 }
                             },
@@ -3254,10 +3261,7 @@ function renderizarDesocupacionOaxaca() {
                                         return Array.isArray(l) ? l.join(' ') : l;
                                     },
                                     label: function(c) {
-                                        const idx = c.dataIndex;
-                                        const pct = Number(c.raw).toFixed(1) + '%';
-                                        const abs = dataTipoAbs[idx] ? ' (' + Number(dataTipoAbs[idx]).toLocaleString('es-MX') + ' mujeres)' : '';
-                                        return ' ' + pct + abs;
+                                        return ' ' + Number(c.raw).toFixed(1) + '%';
                                     }
                                 }
                             },
@@ -3618,11 +3622,7 @@ function renderizarDesocupacionOaxaca() {
                                     label: function(c) {
                                         const dLabel = c.dataset.label;
                                         const pct = Number(c.raw).toFixed(1) + '%';
-                                        let abs = 0;
-                                        if (c.datasetIndex === 0) abs = absolutosBas[c.dataIndex];
-                                        else if (c.datasetIndex === 1) abs = absolutosMed[c.dataIndex];
-                                        else if (c.datasetIndex === 2) abs = absolutosSup[c.dataIndex];
-                                        return ' ' + dLabel + ': ' + pct + (abs ? ' (' + Number(abs).toLocaleString('es-MX') + ' personas)' : '');
+                                        return ' ' + dLabel + ': ' + pct;
                                     }
                                 }
                             },
@@ -3761,24 +3761,16 @@ function renderizarDesocupacionOaxaca() {
         } else if (esDimensionCISGES) {
             if (layoutStd) {
                 layoutStd.classList.remove("d-none");
-                fetch('api/datos_cisges.php')
-                    .then(r => r.json())
-                    .then(res => {
-                        if (res && res.status === 'success' && res.dimensiones && res.dimensiones[nombreTema]) {
-                            const info = res.dimensiones[nombreTema];
-                            if (data.kpiTotal && info.kpiTotal !== undefined) {
-                                data.kpiTotal.valor = String(info.kpiTotal);
-                            }
-                            if (data.graficaPrincipal && info.labels && info.data) {
-                                data.graficaPrincipal.labels = info.labels;
-                                data.graficaPrincipal.data   = info.data;
-                            }
+                aplicarDatosCisgesEnMemoria(nombreTema, data);
+                renderizarModalTematico(nombreTema, data);
+                obtenerDatosCisges(true).then(res => {
+                    if (res && res.status === 'success' && res.dimensiones && res.dimensiones[nombreTema]) {
+                        aplicarDimensionCisges(data, res.dimensiones[nombreTema]);
+                        if (window.temaActual === nombreTema) {
+                            renderizarModalTematico(nombreTema, data);
                         }
-                    })
-                    .catch(() => {})
-                    .finally(() => {
-                        renderizarModalTematico(nombreTema, data);
-                    });
+                    }
+                }).catch(() => {});
             }
         }
 
@@ -3797,7 +3789,8 @@ function renderizarDesocupacionOaxaca() {
         }
         if (modalTematicoBootstrap) {
             modalTematicoBootstrap.show();
-            setTimeout(function() {
+            const esRecargaRapida = document.documentElement.classList.contains('recarga-modal-activa');
+            const ejecutarRenderTema = function() {
                 if (nombreTema === 'sustentable' && typeof renderizarSustentableSIODS === 'function') {
                     renderizarSustentableSIODS();
                 } else if (nombreTema === 'ciberacoso' && typeof renderizarCiberacosoINEGI === 'function') {
@@ -3815,7 +3808,12 @@ function renderizarDesocupacionOaxaca() {
                 } else if (nombreTema === 'salud' && typeof renderizarSaludINEGI === 'function') {
                     renderizarSaludINEGI();
                 }
-            }, 120);
+            };
+            if (esRecargaRapida) {
+                requestAnimationFrame(ejecutarRenderTema);
+            } else {
+                setTimeout(ejecutarRenderTema, 60);
+            }
         }
     }
 
@@ -3853,27 +3851,72 @@ function renderizarDesocupacionOaxaca() {
         }
     }
 
-    // Precarga automática en vivo de las 6 dimensiones de CISGES
-    try {
-        fetch('api/datos_cisges.php')
+    const CISGES_CACHE_KEY = 'gesmujer_cisges_cache_v1';
+    let _cisgesPromise = null;
+    let _cisgesUltimoFetch = 0;
+
+    function aplicarDimensionCisges(data, info) {
+        if (!data || !info) return;
+        if (data.kpiTotal && info.kpiTotal !== undefined) {
+            data.kpiTotal.valor = String(info.kpiTotal);
+        }
+        if (data.graficaPrincipal && info.labels && info.data) {
+            data.graficaPrincipal.labels = info.labels;
+            data.graficaPrincipal.data   = info.data;
+        }
+    }
+
+    function aplicarDatosCisgesEnMemoria(nombreTema, data) {
+        try {
+            const raw = sessionStorage.getItem(CISGES_CACHE_KEY);
+            if (!raw) return;
+            const res = JSON.parse(raw);
+            if (res && res.dimensiones && res.dimensiones[nombreTema]) {
+                aplicarDimensionCisges(data, res.dimensiones[nombreTema]);
+            }
+        } catch(e) {}
+    }
+
+    function obtenerDatosCisges(forzar = false) {
+        const ahora = Date.now();
+        if (_cisgesPromise && (!forzar || (ahora - _cisgesUltimoFetch) < 2000)) {
+            return _cisgesPromise;
+        }
+        _cisgesUltimoFetch = ahora;
+        _cisgesPromise = fetch('api/datos_cisges.php', { cache: 'no-store' })
             .then(r => r.json())
             .then(res => {
                 if (res && res.status === 'success' && res.dimensiones) {
+                    try {
+                        sessionStorage.setItem(CISGES_CACHE_KEY, JSON.stringify(res));
+                    } catch(e) {}
                     for (const [tema, info] of Object.entries(res.dimensiones)) {
                         if (datosTematicos[tema]) {
-                            if (info.kpiTotal !== undefined) {
-                                datosTematicos[tema].kpiTotal.valor = String(info.kpiTotal);
-                            }
-                            if (info.labels && info.data) {
-                                datosTematicos[tema].graficaPrincipal.labels = info.labels;
-                                datosTematicos[tema].graficaPrincipal.data   = info.data;
-                            }
+                            aplicarDimensionCisges(datosTematicos[tema], info);
                         }
                     }
                 }
+                return res;
             })
-            .catch(() => {});
+            .catch(() => null);
+        return _cisgesPromise;
+    }
+
+    // Precarga automática en vivo de las 6 dimensiones de CISGES (aplicando caché al instante si existe)
+    try {
+        const rawCache = sessionStorage.getItem(CISGES_CACHE_KEY);
+        if (rawCache) {
+            const cached = JSON.parse(rawCache);
+            if (cached && cached.dimensiones) {
+                for (const [tema, info] of Object.entries(cached.dimensiones)) {
+                    if (datosTematicos[tema]) {
+                        aplicarDimensionCisges(datosTematicos[tema], info);
+                    }
+                }
+            }
+        }
     } catch(e) {}
+    obtenerDatosCisges();
 
     window.datosTematicos = datosTematicos;
     window.abrirModalTematico = abrirModalTematico;

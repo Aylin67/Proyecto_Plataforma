@@ -2,16 +2,8 @@
     'use strict';
 
     const STORAGE_KEY = 'gesmujer_plataforma_admin_datos_v2';
-    const SESSION_AUTH_KEY = 'gesmujer_admin_autenticado';
     const STORAGE_SNAPSHOT_KEY = 'gesmujer_admin_version_anterior';
     const STORAGE_FOTO_KEY = 'gesmujer_admin_foto';
-    const STORAGE_PASSWORD_KEY = 'gesmujer_admin_password';
-    const STORAGE_REMEMBER_PIN_KEY = 'gesmujer_admin_pin_recordado';
-    const STORAGE_REMEMBER_USER_KEY = 'gesmujer_admin_user_recordado';
-    const DEFAULT_ADMIN_USER = 'admin@gesmujer.org';
-    const DEFAULT_ADMIN_PASSWORD = 'Gesmujer2026!';
-    const ADMIN_PASSWORD = DEFAULT_ADMIN_PASSWORD;
-    const DEFAULT_PIN = ADMIN_PASSWORD;
 
     // DATOS DE FÁBRICA / BASELINE OFICIAL (INEGI Censo de Población y Vivienda 2020)
     const DATOS_DEFAULT = {
@@ -641,6 +633,12 @@
         categoriaActiva: null,
         _toastTimer: null,
         _baselinePorCategoria: {},
+        _sesionServidorActiva: false,
+        _csrfToken: '',
+        _usuarioServidor: '',
+        _correoServidor: '',
+        _nombreServidor: '',
+        _statusPromise: null,
         _camposCisges: {
             psicologia: ['psicologia_asesoria_inicial', 'psicologia_terapia_continua', 'psicologia_contencion_crisis', 'psicologia_canalizacion_clinica'],
             juicios: ['juicios_asesoria_legal', 'juicios_pension_alimenticia', 'juicios_guarda_custodia', 'juicios_divorcio_incausado', 'juicios_ordenes_proteccion'],
@@ -702,6 +700,32 @@
             localStorage.setItem(key, newJson);
         },
 
+        _agruparGraficasCategoria: function(cat, datos) {
+            const vista = document.getElementById('adminView_' + cat);
+            if (!vista) throw new Error('No se encontró el formulario de la categoría ' + cat + '.');
+
+            const bloques = Array.from(vista.querySelectorAll('div.p-3.rounded-3.bg-light.border'));
+            if (bloques.length === 0) {
+                throw new Error('No se encontraron gráficas para la categoría ' + cat + '.');
+            }
+
+            return bloques.map((bloque, indice) => {
+                const titulo = bloque.querySelector('h6');
+                const campos = new Set(
+                    Array.from(bloque.querySelectorAll('[id]')).map(elemento => elemento.id)
+                );
+                const valores = Object.keys(datos).reduce((resultado, campo) => {
+                    if (campos.has(campo)) resultado[campo] = datos[campo];
+                    return resultado;
+                }, {});
+                return {
+                    id: cat + '_' + (indice + 1),
+                    titulo: titulo ? titulo.textContent.replace(/\s+/g, ' ').trim() : 'Gráfica ' + (indice + 1),
+                    datos: valores
+                };
+            });
+        },
+
         exportarCategoria: function() {
             const cat = this.categoriaActiva;
             if (!cat || cat === 'inicio') {
@@ -710,16 +734,35 @@
             }
 
             let datos;
+            let graficas;
+            let secciones;
             if (cat === 'nacional') {
                 datos = {
                     nacionalTotal: AdminDatos._datos.nacionalTotal,
                     estados: AdminDatos._datos.estados
                 };
+                secciones = [
+                    {
+                        id: 'nacional',
+                        titulo: datos.nacionalTotal.nombre,
+                        datos: datos.nacionalTotal
+                    },
+                    ...datos.estados.map(estado => ({
+                        id: estado.id,
+                        titulo: estado.nombre,
+                        datos: estado
+                    }))
+                ];
             } else if (cat === 'estatal') {
                 datos = {
                     estatal: AdminDatos._datos.estatal,
                     oaxaca: AdminDatos._datos.estados.find(e => e.id === 'oaxaca')
                 };
+                secciones = [{
+                    id: 'oaxaca',
+                    titulo: 'Nivel Estatal (Oaxaca)',
+                    datos: datos
+                }];
             } else {
                 const key = this._storageKeyPorCategoria(cat);
                 if (!key) {
@@ -735,6 +778,45 @@
                         return;
                     }
                     datos = JSON.parse(raw);
+                    if (cat === 'fuentes') {
+                        if (!datos || typeof datos !== 'object' || Array.isArray(datos)) {
+                            throw new Error('Los datos de Fuentes no tienen un formato válido.');
+                        }
+                        const defaults = this.obtenerFuentesDefault();
+                        datos = Object.keys(defaults).reduce((resultado, dimension) => {
+                            resultado[dimension] = Object.assign({}, defaults[dimension], datos[dimension] || {});
+                            return resultado;
+                        }, Object.assign({}, datos));
+                        const nombres = {
+                            salud: 'Salud',
+                            educacion: 'Educación',
+                            vivienda: 'Vivienda',
+                            ingreso: 'Ingreso',
+                            lenguas: 'Lenguas Indígenas',
+                            violencia: 'Violencia',
+                            ciberacoso: 'Ciberacoso'
+                        };
+                        secciones = Object.keys(nombres).map(dimension => ({
+                            id: dimension,
+                            titulo: nombres[dimension],
+                            datos: datos[dimension]
+                        }));
+                    }
+                    const categoriasConGraficas = ['salud', 'educacion', 'vivienda', 'ingreso', 'lenguas', 'violencia', 'ciberacoso'];
+                    if (categoriasConGraficas.includes(cat)) {
+                        if (!datos || typeof datos !== 'object' || Array.isArray(datos)) {
+                            throw new Error('Los datos de ' + cat + ' no tienen un formato válido.');
+                        }
+                        const vista = document.getElementById('adminView_' + cat);
+                        if (vista) {
+                            vista.querySelectorAll('input[type="number"][id]').forEach(elemento => {
+                                if (elemento.id.indexOf('_nuevo_') === -1) {
+                                    datos[elemento.id] = parseFloat(elemento.value) || 0;
+                                }
+                            });
+                        }
+                        graficas = this._agruparGraficasCategoria(cat, datos);
+                    }
                 } catch (error) {
                     console.error('Error al preparar el respaldo de la categoría:', error);
                     this.mostrarToast('No se pudo preparar el respaldo de esta categoría.');
@@ -744,9 +826,17 @@
 
             const respaldo = {
                 categoria: cat,
-                fechaRespaldo: new Date().toISOString(),
-                datos: datos
+                fechaRespaldo: new Date().toISOString()
             };
+            if (graficas) {
+                respaldo.totalGraficas = graficas.length;
+                respaldo.graficas = graficas;
+            }
+            if (secciones) {
+                respaldo.totalSecciones = secciones.length;
+                respaldo.secciones = secciones;
+            }
+            respaldo.datos = datos;
             const blob = new Blob([JSON.stringify(respaldo, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const enlace = document.createElement('a');
@@ -781,8 +871,13 @@
         },
 
         init: function() {
+            this._limpiarClavesInsegurasLegacy();
+            this._cargarEstadoInicialServidor();
             this.configurarAtajosTeclado();
             this.configurarRutaHash();
+            if (!window.__ADMIN_SESION_INICIAL) {
+                this.verificarSesionServidor();
+            }
 
             // Auto-pérdida de selección en el buscador tras segundos de inactividad
             setTimeout(() => {
@@ -805,14 +900,108 @@
             this.aplicarFuentesEnPlataforma();
         },
 
+        _cargarEstadoInicialServidor: function() {
+            const init = window.__ADMIN_SESION_INICIAL;
+            if (!init || typeof init !== 'object') return;
+            if (init.csrf_token) this._csrfToken = init.csrf_token;
+            this._sesionServidorActiva = Boolean(init.autenticado === true);
+            this._usuarioServidor = init.usuario || '';
+            this._correoServidor = init.correo || '';
+            this._nombreServidor = init.nombre || '';
+        },
+
+        _limpiarClavesInsegurasLegacy: function() {
+            const clavesLegacy = [
+                'gesmujer_admin_password',
+                'gesmujer_admin_pin_recordado',
+                'gesmujer_admin_user_recordado',
+                'gesmujer_admin_autenticado',
+                'plataforma_admin_sesion_activa'
+            ];
+            clavesLegacy.forEach(k => {
+                try { localStorage.removeItem(k); } catch(e) {}
+                try { sessionStorage.removeItem(k); } catch(e) {}
+            });
+        },
+
+        _postAuth: async function(action, payload = {}) {
+            if (!this._csrfToken) {
+                await this.verificarSesionServidor();
+            }
+            const body = Object.assign({ action, csrf_token: this._csrfToken }, payload);
+            const res = await fetch('api/admin_auth.php', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-Token': this._csrfToken || ''
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify(body)
+            });
+            const data = await res.json().catch(() => ({
+                status: 'error',
+                mensaje: 'Respuesta inválida del servidor.'
+            }));
+            if (data && data.csrf_token) {
+                this._csrfToken = data.csrf_token;
+            }
+            return { ok: res.ok, statusCode: res.status, data };
+        },
+
+        verificarSesionServidor: function() {
+            if (this._statusPromise) {
+                return this._statusPromise;
+            }
+            this._statusPromise = (async () => {
+                try {
+                    const res = await fetch('api/admin_auth.php?action=status', {
+                        method: 'GET',
+                        credentials: 'same-origin',
+                        cache: 'no-store'
+                    });
+                    const data = await res.json();
+                    if (data && data.csrf_token) {
+                        this._csrfToken = data.csrf_token;
+                    }
+                    this._sesionServidorActiva = Boolean(data && data.autenticado === true);
+                    this._usuarioServidor = (data && data.usuario) ? data.usuario : '';
+                    this._correoServidor = (data && data.correo) ? data.correo : '';
+                    this._nombreServidor = (data && data.nombre) ? data.nombre : '';
+                    return this._sesionServidorActiva;
+                } catch(e) {
+                    this._sesionServidorActiva = false;
+                    return false;
+                } finally {
+                    this._statusPromise = null;
+                }
+            })();
+            return this._statusPromise;
+        },
+
+        restaurarAdminDesdeServidor: async function(forzarLogin = false) {
+            if (this._sesionServidorActiva) {
+                this.abrirModalAdmin();
+                return;
+            }
+            const autenticado = await this.verificarSesionServidor();
+            if (autenticado) {
+                this.abrirModalAdmin();
+            } else {
+                sessionStorage.removeItem('plataforma_admin_modal_abierto');
+                document.documentElement.classList.remove('recarga-modal-activa');
+                if (forzarLogin) {
+                    this.solicitarAccesoAdmin(true);
+                }
+            }
+        },
+
         configurarAtajosTeclado: function() {
             let ultimoAtajo = 0;
             const ejecutarAcceso = (e) => {
                 const key = (e.key || '').toLowerCase();
                 const code = e.code || '';
-                const esA = (key === 'a' || code === 'KeyA');
-                const esZ = (key === 'z' || code === 'KeyZ');
-                const esF2 = (key === 'f2' || code === 'F2');
+                const esG = (key === 'g' || code === 'KeyG');
+                const esF12 = (key === 'f12' || code === 'F12');
 
                 // Si ya está abierto el panel de admin o el login, permitir el comportamiento normal
                 const adminModalEl = document.getElementById('modalAdmin');
@@ -823,13 +1012,9 @@
                     return;
                 }
 
-                // Atajo principal solicitado por la usuaria: Ctrl + Z (o Cmd + Z en Mac)
-                const comboZ = (e.ctrlKey || e.metaKey) && esZ;
-
-                // Atajos de respaldo: Ctrl + Shift + A, F2
-                const comboA = (e.ctrlKey || e.metaKey) && e.shiftKey && esA;
-
-                if (comboZ || comboA || esF2) {
+                // Atajo complejo recomendado: Ctrl + Alt + Shift + G (principal) o Ctrl + Alt + Shift + F12
+                const modificador = (e.ctrlKey || e.metaKey) && e.altKey && e.shiftKey;
+                if (modificador && (esG || esF12)) {
                     const ahora = Date.now();
                     if (ahora - ultimoAtajo < 300) return;
                     ultimoAtajo = ahora;
@@ -844,36 +1029,23 @@
         },
 
         configurarRutaHash: function() {
-            const verificarHash = () => {
+            const verificarHash = async () => {
                 if (window.location.hash === '#admin') {
-                    const sesionActiva = sessionStorage.getItem(SESSION_AUTH_KEY) === 'true' || 
-                                         sessionStorage.getItem('plataforma_admin_sesion_activa') === 'true';
-                    if (sesionActiva) {
+                    const autenticado = this._sesionServidorActiva || await this.verificarSesionServidor();
+                    if (autenticado) {
                         this.abrirModalAdmin();
                     } else {
-                        this.solicitarAccesoAdmin(true);
+                        try { history.replaceState(null, document.title, window.location.pathname + window.location.search); } catch(e) {}
                     }
                 }
             };
             window.addEventListener('hashchange', verificarHash);
-            if (window.location.hash === '#admin') {
-                setTimeout(verificarHash, 200);
-            }
         },
 
-        obtenerPasswordActiva: function() {
-            try {
-                return localStorage.getItem(STORAGE_PASSWORD_KEY) || DEFAULT_ADMIN_PASSWORD;
-            } catch(e) {
-                return DEFAULT_ADMIN_PASSWORD;
-            }
-        },
-
-        solicitarAccesoAdmin: function(forzarLogin = false) {
-            const sesionActiva = localStorage.getItem(SESSION_AUTH_KEY) === 'true' ||
-                                 localStorage.getItem('plataforma_admin_sesion_activa') === 'true' ||
-                                 sessionStorage.getItem(SESSION_AUTH_KEY) === 'true' || 
-                                 sessionStorage.getItem('plataforma_admin_sesion_activa') === 'true';
+        solicitarAccesoAdmin: async function(forzarLogin = false) {
+            const sesionActiva = (this._sesionServidorActiva && !forzarLogin)
+                ? true
+                : (window.__ADMIN_SESION_INICIAL && !forzarLogin ? this._sesionServidorActiva : await this.verificarSesionServidor());
 
             // Cerrar cualquier modal público abierto para evitar superposiciones o pantallas oscuras
             ['modalNacional', 'modalEstatal', 'modalTematico'].forEach(id => {
@@ -896,7 +1068,6 @@
             document.body.style.removeProperty('overflow');
             document.body.style.removeProperty('padding-right');
 
-            // Si ya tiene sesión activa y no se fuerza el login, abrir el panel directamente sin pedir contraseña
             if (sesionActiva && !forzarLogin) {
                 this.abrirModalAdmin();
             } else {
@@ -908,7 +1079,6 @@
             const pinModalEl = document.getElementById('modalAdminPin');
             if (!pinModalEl) return;
 
-            // Limpiar cualquier otro modal activo
             ['modalNacional', 'modalEstatal', 'modalTematico', 'modalAdmin'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) {
@@ -930,16 +1100,16 @@
             this.mostrarVistaLogin();
             const pinInput = document.getElementById('inputAdminPin');
             const userInput = document.getElementById('inputAdminUsername');
-            const userRecordado = localStorage.getItem(STORAGE_REMEMBER_USER_KEY) || DEFAULT_ADMIN_USER;
-            const pinRecordado = localStorage.getItem(STORAGE_REMEMBER_PIN_KEY) || this.obtenerPasswordActiva();
+            const hpInput = document.getElementById('inputAdminWebsite');
+            const pinError = document.getElementById('adminPinError');
 
-            if (userInput) {
-                userInput.value = userRecordado;
-            }
-            if (pinInput) {
-                pinInput.value = pinRecordado;
-                const pinError = document.getElementById('adminPinError');
-                if (pinError) pinError.classList.add('d-none');
+            if (userInput) userInput.value = '';
+            if (pinInput) pinInput.value = '';
+            if (hpInput) hpInput.value = '';
+            if (pinError) pinError.classList.add('d-none');
+
+            if (!this._csrfToken) {
+                this.verificarSesionServidor();
             }
 
             if (window.bootstrap && bootstrap.Modal) {
@@ -950,17 +1120,13 @@
                 this.modalPinBootstrap.show();
             }
 
-            // Visualización directa inmediata garantizada
             pinModalEl.classList.add('show');
             pinModalEl.style.display = 'block';
             pinModalEl.removeAttribute('aria-hidden');
             document.body.classList.add('modal-open');
 
             setTimeout(() => {
-                if (pinInput) {
-                    pinInput.focus();
-                    pinInput.select();
-                }
+                if (userInput) userInput.focus();
             }, 100);
         },
 
@@ -999,115 +1165,106 @@
         },
 
         verificarPin: function(event) {
+            if (event && event.preventDefault) event.preventDefault();
             const pinInput = document.getElementById('inputAdminPin');
             const userInput = document.getElementById('inputAdminUsername');
+            const hpInput = document.getElementById('inputAdminWebsite');
             const pinError = document.getElementById('adminPinError');
+            const submitBtn = document.getElementById('btnAdminLoginSubmit');
             if (!pinInput) return false;
 
-            const pinIngresado = pinInput.value.trim();
-            const userIngresado = userInput ? userInput.value.trim() : '';
-            const passActiva = this.obtenerPasswordActiva();
+            const password = pinInput.value;
+            const usuario = userInput ? userInput.value.trim() : '';
+            const website = hpInput ? hpInput.value : '';
 
-            if (!userIngresado) {
-                if (event && event.preventDefault) event.preventDefault();
+            if (!usuario) {
                 if (pinError) {
                     pinError.className = 'text-danger small mt-2 fw-semibold';
-                    pinError.innerHTML = '<i class="fa-solid fa-circle-exclamation me-1"></i> Por favor ingresa tu correo electrónico.';
+                    pinError.innerHTML = '<i class="fa-solid fa-circle-exclamation me-1"></i> Por favor ingresa tu correo o usuario.';
                     pinError.classList.remove('d-none');
                 }
                 if (userInput) userInput.focus();
                 return false;
             }
-
-            if (pinIngresado === passActiva || pinIngresado === '@dminGeSol.' || pinIngresado === '@dminGeSol' || pinIngresado === 'gesmujer' || pinIngresado === 'Gesmujer2026!') {
-                // 1. Guardar de forma permanente en el ordenador (localStorage)
-                localStorage.setItem(STORAGE_REMEMBER_USER_KEY, userIngresado);
-                localStorage.setItem(STORAGE_REMEMBER_PIN_KEY, pinIngresado);
-                localStorage.setItem(SESSION_AUTH_KEY, 'true');
-                localStorage.setItem('plataforma_admin_sesion_activa', 'true');
-
-                sessionStorage.setItem(SESSION_AUTH_KEY, 'true');
-                sessionStorage.setItem('plataforma_admin_sesion_activa', 'true');
-
-                // 2. Intentar API de credenciales nativas si está disponible
-                if (window.PasswordCredential && navigator.credentials && navigator.credentials.store) {
-                    try {
-                        const credManual = new window.PasswordCredential({
-                            id: userIngresado,
-                            password: pinIngresado
-                        });
-                        navigator.credentials.store(credManual).catch(() => {});
-                    } catch(e) {}
-                }
-
-                // 3. Abrir directamente el panel de administracion
-                setTimeout(() => {
-                    this.cerrarModalPin();
-                    this.abrirModalAdmin();
-                }, 100);
-
-                return true;
-            } else {
-                if (event && event.preventDefault) event.preventDefault();
+            if (!password) {
                 if (pinError) {
                     pinError.className = 'text-danger small mt-2 fw-semibold';
-                    pinError.innerHTML = '<i class="fa-solid fa-circle-exclamation me-1"></i> Contraseña incorrecta. Inténtalo nuevamente o restablécela con el enlace de abajo.';
+                    pinError.innerHTML = '<i class="fa-solid fa-circle-exclamation me-1"></i> Por favor ingresa tu contraseña.';
                     pinError.classList.remove('d-none');
                 }
-                pinInput.select();
                 pinInput.focus();
                 return false;
             }
+
+            if (pinError) pinError.classList.add('d-none');
+            if (submitBtn) submitBtn.disabled = true;
+
+            this._postAuth('login', { usuario, password, website })
+                .then(({ ok, data }) => {
+                    if (ok && data && data.status === 'success') {
+                        pinInput.value = '';
+                        this._sesionServidorActiva = true;
+                        this._usuarioServidor = data.usuario || usuario;
+                        this._correoServidor = data.correo || '';
+                        this._nombreServidor = data.nombre || '';
+                        this.cerrarModalPin();
+                        this.abrirModalAdmin();
+                        return;
+                    }
+                    if (ok && data && data.status === 'requires_2fa') {
+                        pinInput.value = '';
+                        this.mostrarVista2fa(data.correo_enmascarado || '', data.mensaje || '');
+                        return;
+                    }
+                    if (pinError) {
+                        pinError.className = 'text-danger small mt-2 fw-semibold';
+                        pinError.innerHTML = '<i class="fa-solid fa-circle-exclamation me-1"></i> ' +
+                            this.escapeHtml((data && data.mensaje) || 'Credenciales incorrectas.');
+                        pinError.classList.remove('d-none');
+                    }
+                    pinInput.value = '';
+                    pinInput.focus();
+                })
+                .catch(() => {
+                    if (pinError) {
+                        pinError.className = 'text-danger small mt-2 fw-semibold';
+                        pinError.innerHTML = '<i class="fa-solid fa-circle-exclamation me-1"></i> No se pudo contactar al servidor de autenticación.';
+                        pinError.classList.remove('d-none');
+                    }
+                })
+                .finally(() => {
+                    if (submitBtn) submitBtn.disabled = false;
+                });
+
+            return false;
         },
 
-        mostrarVistaRestablecer: function() {
-            const loginV = document.getElementById('adminPinLoginView');
-            const resetV = document.getElementById('adminPinResetView');
-            if (loginV) loginV.classList.add('d-none');
-            if (resetV) resetV.classList.remove('d-none');
-
-            // Limpiar campos y alertas
-            const inPass = document.getElementById('inputResetNuevaPass');
-            const inConf = document.getElementById('inputResetConfirmPass');
-            const err = document.getElementById('adminResetError');
-            const succ = document.getElementById('adminResetSuccess');
-
-            if (inPass) inPass.value = '';
-            if (inConf) inConf.value = '';
-            if (err) err.classList.add('d-none');
-            if (succ) succ.classList.add('d-none');
-
-            this.validarRequisitosInput('');
-            this.validarCoincidenciaPassword();
-
-            setTimeout(() => {
-                if (inPass) inPass.focus();
-            }, 100);
+        escapeHtml: function(str) {
+            return String(str || '').replace(/[&<>"']/g, c => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            })[c]);
         },
 
-        validarCoincidenciaPassword: function() {
-            const inPass = document.getElementById('inputResetNuevaPass');
-            const inConf = document.getElementById('inputResetConfirmPass');
-            const icon = document.getElementById('iconConfirmPass');
-            const badge = document.getElementById('badgeCoincidenciaPass');
-            const msg = document.getElementById('msgCoincidenciaPass');
+        _validarCoincidenciaConIds: function(passId, confId, badgeId, msgId) {
+            const inPass = document.getElementById(passId);
+            const inConf = document.getElementById(confId);
+            const badge = document.getElementById(badgeId);
+            const msg = document.getElementById(msgId);
 
             const pass = inPass ? inPass.value : '';
             const conf = inConf ? inConf.value : '';
 
             if (!inConf || conf.length === 0) {
-                if (icon) {
-                    icon.className = 'fa-solid fa-shield-halved me-1 text-secondary';
-                }
                 if (badge) badge.classList.add('d-none');
                 if (msg) msg.classList.add('d-none');
                 return false;
             }
 
             if (pass === conf) {
-                if (icon) {
-                    icon.className = 'fa-solid fa-circle-check me-1 text-success';
-                }
                 if (badge) {
                     badge.className = 'badge bg-success-subtle text-success border border-success-subtle fw-semibold';
                     badge.innerHTML = '<i class="fa-solid fa-check me-1"></i> Coinciden';
@@ -1120,9 +1277,6 @@
                 }
                 return true;
             } else {
-                if (icon) {
-                    icon.className = 'fa-solid fa-circle-xmark me-1 text-danger';
-                }
                 if (badge) {
                     badge.className = 'badge bg-danger-subtle text-danger border border-danger-subtle fw-semibold';
                     badge.innerHTML = '<i class="fa-solid fa-xmark me-1"></i> No coinciden';
@@ -1137,31 +1291,241 @@
             }
         },
 
+        validarCoincidenciaPassword: function() {
+            return this._validarCoincidenciaConIds('inputResetNuevaPass', 'inputResetConfirmPass', 'badgeCoincidenciaPass', 'msgCoincidenciaPass');
+        },
+
+        validarCoincidenciaModal: function() {
+            return this._validarCoincidenciaConIds('inputModalResetNuevaPass', 'inputModalResetConfirmPass', 'modalBadgeCoincidencia', 'modalMsgCoincidencia');
+        },
+
         mostrarVistaLogin: function() {
             const loginV = document.getElementById('adminPinLoginView');
             const resetV = document.getElementById('adminPinResetView');
+            const v2fa = document.getElementById('adminPin2faView');
             if (resetV) resetV.classList.add('d-none');
+            if (v2fa) v2fa.classList.add('d-none');
             if (loginV) loginV.classList.remove('d-none');
 
             const userInput = document.getElementById('inputAdminUsername');
             const pinInput = document.getElementById('inputAdminPin');
-            const userRecordado = localStorage.getItem(STORAGE_REMEMBER_USER_KEY) || DEFAULT_ADMIN_USER;
-            const pinRecordado = localStorage.getItem(STORAGE_REMEMBER_PIN_KEY) || this.obtenerPasswordActiva();
-
-            if (userInput) userInput.value = userRecordado;
-            if (pinInput) {
-                pinInput.value = pinRecordado;
-                if (!userRecordado && userInput) {
-                    userInput.focus();
-                } else {
-                    pinInput.focus();
-                }
+            const pinError = document.getElementById('adminPinError');
+            if (pinInput) pinInput.value = '';
+            if (pinError) pinError.classList.add('d-none');
+            if (userInput) {
+                setTimeout(() => userInput.focus(), 80);
             }
         },
 
-                validarRequisitosInput: function(pass) {
+        mostrarVista2fa: function(correoMask = '', mensaje = '') {
+            const loginV = document.getElementById('adminPinLoginView');
+            const resetV = document.getElementById('adminPinResetView');
+            const v2fa = document.getElementById('adminPin2faView');
+            if (loginV) loginV.classList.add('d-none');
+            if (resetV) resetV.classList.add('d-none');
+            if (v2fa) v2fa.classList.remove('d-none');
+
+            const maskEl = document.getElementById('admin2faCorreoMask');
+            const codEl = document.getElementById('inputAdmin2faCodigo');
+            const hpEl = document.getElementById('inputAdmin2faWebsite');
+            const errEl = document.getElementById('admin2faError');
+            const infoEl = document.getElementById('admin2faInfo');
+
+            if (maskEl) maskEl.textContent = correoMask || 'tu correo registrado';
+            if (codEl) codEl.value = '';
+            if (hpEl) hpEl.value = '';
+            if (errEl) errEl.classList.add('d-none');
+            if (infoEl) {
+                if (mensaje) {
+                    infoEl.textContent = mensaje;
+                    infoEl.classList.remove('d-none');
+                } else {
+                    infoEl.classList.add('d-none');
+                }
+            }
+            if (codEl) setTimeout(() => codEl.focus(), 100);
+        },
+
+        verificarCodigo2faModal: async function(event) {
+            if (event && event.preventDefault) event.preventDefault();
+            const codEl = document.getElementById('inputAdmin2faCodigo');
+            const hpEl = document.getElementById('inputAdmin2faWebsite');
+            const errEl = document.getElementById('admin2faError');
+            const infoEl = document.getElementById('admin2faInfo');
+            const btn = document.getElementById('btnAdmin2faSubmit');
+
+            const codigo_2fa = (codEl?.value || '').trim();
+            const website = hpEl?.value || '';
+
+            if (errEl) errEl.classList.add('d-none');
+            if (infoEl) infoEl.classList.add('d-none');
+
+            if (!/^[0-9]{6}$/.test(codigo_2fa)) {
+                if (errEl) {
+                    errEl.textContent = 'Ingresa un código numérico de 6 dígitos.';
+                    errEl.classList.remove('d-none');
+                }
+                if (codEl) codEl.focus();
+                return false;
+            }
+
+            if (btn) btn.disabled = true;
+            try {
+                const { ok, data } = await this._postAuth('verify_2fa', { codigo_2fa, website });
+                if (ok && data && data.status === 'success') {
+                    if (codEl) codEl.value = '';
+                    this._sesionServidorActiva = true;
+                    this._usuarioServidor = data.usuario || this._usuarioServidor;
+                    this._correoServidor = data.correo || this._correoServidor;
+                    this._nombreServidor = data.nombre || this._nombreServidor;
+                    this.cerrarModalPin();
+                    this.abrirModalAdmin();
+                    return false;
+                }
+                if (errEl) {
+                    errEl.textContent = (data && data.mensaje) || 'Código incorrecto o expirado.';
+                    errEl.classList.remove('d-none');
+                }
+                if (codEl) {
+                    codEl.value = '';
+                    codEl.focus();
+                }
+            } catch(e) {
+                if (errEl) {
+                    errEl.textContent = 'Error de conexión al validar el código.';
+                    errEl.classList.remove('d-none');
+                }
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+            return false;
+        },
+
+        reenviarCodigo2faModal: async function() {
+            const link = document.getElementById('linkReenviar2faModal');
+            const errEl = document.getElementById('admin2faError');
+            const infoEl = document.getElementById('admin2faInfo');
+            const hpEl = document.getElementById('inputAdmin2faWebsite');
+
+            if (errEl) errEl.classList.add('d-none');
+            if (infoEl) infoEl.classList.add('d-none');
+            if (link) link.style.pointerEvents = 'none';
+
+            try {
+                const { ok, data } = await this._postAuth('resend_2fa', { website: hpEl?.value || '' });
+                if (ok && data && data.status === 'requires_2fa') {
+                    if (infoEl) {
+                        infoEl.textContent = data.mensaje || 'Nuevo código enviado a tu correo.';
+                        infoEl.classList.remove('d-none');
+                    }
+                } else if (errEl) {
+                    errEl.textContent = (data && data.mensaje) || 'No se pudo reenviar el código.';
+                    errEl.classList.remove('d-none');
+                }
+            } catch(e) {
+                if (errEl) {
+                    errEl.textContent = 'Error de conexión al reenviar el código.';
+                    errEl.classList.remove('d-none');
+                }
+            } finally {
+                if (link) link.style.pointerEvents = '';
+            }
+        },
+
+        mostrarVistaRestablecer: function() {
+            const loginV = document.getElementById('adminPinLoginView');
+            const resetV = document.getElementById('adminPinResetView');
+            const v2fa = document.getElementById('adminPin2faView');
+            if (loginV) loginV.classList.add('d-none');
+            if (v2fa) v2fa.classList.add('d-none');
+            if (resetV) resetV.classList.remove('d-none');
+
+            const inUser = document.getElementById('inputModalResetUsuario');
+            const inCod = document.getElementById('inputModalResetCodigo');
+            const inPass = document.getElementById('inputModalResetNuevaPass');
+            const inConf = document.getElementById('inputModalResetConfirmPass');
+            const inHp = document.getElementById('inputModalResetWebsite');
+            const err = document.getElementById('modalResetError');
+            const succ = document.getElementById('modalResetSuccess');
+            const infoCorreo = document.getElementById('modalResetInfoCorreo');
+            const bloqueCodigo = document.getElementById('bloqueResetCodigoYPass');
+            const bloqueBtn = document.getElementById('bloqueBtnModalReset');
+
+            const loginVal = document.getElementById('inputAdminUsername')?.value.trim() || '';
+            if (inUser) inUser.value = loginVal.includes('@') ? loginVal : '';
+            if (inCod) inCod.value = '';
+            if (inPass) inPass.value = '';
+            if (inConf) inConf.value = '';
+            if (inHp) inHp.value = '';
+            if (err) err.classList.add('d-none');
+            if (succ) succ.classList.add('d-none');
+            if (infoCorreo) infoCorreo.classList.add('d-none');
+            if (bloqueCodigo) bloqueCodigo.classList.add('d-none');
+            if (bloqueBtn) bloqueBtn.classList.add('d-none');
+
+            this.validarRequisitosModal('');
+            this.validarCoincidenciaModal();
+
+            setTimeout(() => {
+                if (inUser) inUser.focus();
+            }, 100);
+        },
+
+        solicitarCodigoResetCorreo: async function() {
+            const inUser = document.getElementById('inputModalResetUsuario');
+            const inHp = document.getElementById('inputModalResetWebsite');
+            const btn = document.getElementById('btnEnviarCodigoCorreo');
+            const err = document.getElementById('modalResetError');
+            const infoCorreo = document.getElementById('modalResetInfoCorreo');
+            const bloqueCodigo = document.getElementById('bloqueResetCodigoYPass');
+            const bloqueBtn = document.getElementById('bloqueBtnModalReset');
+            const inCod = document.getElementById('inputModalResetCodigo');
+
+            const correo = inUser?.value.trim() || '';
+            const website = inHp?.value || '';
+
+            if (err) err.classList.add('d-none');
+            if (infoCorreo) infoCorreo.classList.add('d-none');
+
+            if (!correo) {
+                if (err) {
+                    err.textContent = 'Ingresa tu correo electrónico administrativo.';
+                    err.classList.remove('d-none');
+                }
+                if (inUser) inUser.focus();
+                return;
+            }
+
+            if (btn) btn.disabled = true;
+            try {
+                const { ok, data } = await this._postAuth('request_password_reset', { correo, website });
+                if (!ok || !data || data.status !== 'success') {
+                    if (err) {
+                        err.textContent = (data && data.mensaje) || 'No se pudo enviar el código de verificación.';
+                        err.classList.remove('d-none');
+                    }
+                    return;
+                }
+                if (infoCorreo) {
+                    infoCorreo.textContent = data.mensaje || 'Código enviado. Revisa tu bandeja de entrada o spam.';
+                    infoCorreo.classList.remove('d-none');
+                }
+                if (bloqueCodigo) bloqueCodigo.classList.remove('d-none');
+                if (bloqueBtn) bloqueBtn.classList.remove('d-none');
+                if (inCod) setTimeout(() => inCod.focus(), 80);
+            } catch(e) {
+                if (err) {
+                    err.textContent = 'Error de conexión con el servidor.';
+                    err.classList.remove('d-none');
+                }
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        },
+
+        _validarRequisitosConIds: function(pass, ids) {
             pass = pass || '';
-            const tieneMin8 = pass.length >= 8;
+            const tieneMin10 = pass.length >= 10;
             const tieneMayus = /[A-Z]/.test(pass);
             const tieneMinus = /[a-z]/.test(pass);
             const tieneNum = /[0-9]/.test(pass);
@@ -1179,49 +1543,309 @@
                 }
             };
 
-            actualizarItem('reqMin8', tieneMin8, 'Mínimo 8 caracteres');
-            actualizarItem('reqMayus', tieneMayus, 'Al menos una letra mayúscula (A-Z)');
-            actualizarItem('reqMinus', tieneMinus, 'Al menos una letra minúscula (a-z)');
-            actualizarItem('reqNum', tieneNum, 'Al menos un número (0-9)');
-            actualizarItem('reqSimbolo', tieneSimbolo, 'Al menos un símbolo o carácter especial (!@#$%...)');
+            actualizarItem(ids.min, tieneMin10, 'Mínimo 10 caracteres');
+            actualizarItem(ids.mayus, tieneMayus, 'Al menos una letra mayúscula (A-Z)');
+            actualizarItem(ids.minus, tieneMinus, 'Al menos una letra minúscula (a-z)');
+            actualizarItem(ids.num, tieneNum, 'Al menos un número (0-9)');
+            actualizarItem(ids.simbolo, tieneSimbolo, 'Al menos un símbolo o carácter especial (!@#$%...)');
 
-            return tieneMin8 && tieneMayus && tieneMinus && tieneNum && tieneSimbolo;
+            return tieneMin10 && tieneMayus && tieneMinus && tieneNum && tieneSimbolo;
         },
 
-        procesarRestablecerPassword: function() {
+        validarRequisitosInput: function(pass) {
+            return this._validarRequisitosConIds(pass, {
+                min: 'reqMin8',
+                mayus: 'reqMayus',
+                minus: 'reqMinus',
+                num: 'reqNum',
+                simbolo: 'reqSimbolo'
+            });
+        },
+
+        validarRequisitosModal: function(pass) {
+            return this._validarRequisitosConIds(pass, {
+                min: 'modalReqMin',
+                mayus: 'modalReqMayus',
+                minus: 'modalReqMinus',
+                num: 'modalReqNum',
+                simbolo: 'modalReqSimbolo'
+            });
+        },
+
+        procesarRestablecerModal: async function(event) {
+            if (event && event.preventDefault) event.preventDefault();
+            const inUser = document.getElementById('inputModalResetUsuario');
+            const inCod = document.getElementById('inputModalResetCodigo');
+            const inPass = document.getElementById('inputModalResetNuevaPass');
+            const inConf = document.getElementById('inputModalResetConfirmPass');
+            const inHp = document.getElementById('inputModalResetWebsite');
+            const err = document.getElementById('modalResetError');
+            const succ = document.getElementById('modalResetSuccess');
+            const btn = document.getElementById('btnModalResetSubmit');
+
+            const usuario = inUser?.value.trim() || '';
+            const codigoVerif = inCod?.value.trim() || '';
+            const nuevaPass = inPass?.value || '';
+            const confPass = inConf?.value || '';
+            const website = inHp?.value || '';
+
+            if (err) err.classList.add('d-none');
+            if (succ) succ.classList.add('d-none');
+
+            if (!usuario || !codigoVerif) {
+                if (err) {
+                    err.textContent = 'Ingresa tu correo electrónico y el código de verificación enviado.';
+                    err.classList.remove('d-none');
+                }
+                return false;
+            }
+            if (!this.validarRequisitosModal(nuevaPass)) {
+                if (err) {
+                    err.textContent = 'La nueva contraseña debe cumplir todos los requisitos de seguridad.';
+                    err.classList.remove('d-none');
+                }
+                if (inPass) inPass.focus();
+                return false;
+            }
+            if (nuevaPass !== confPass) {
+                if (err) {
+                    err.textContent = 'Las contraseñas ingresadas no coinciden.';
+                    err.classList.remove('d-none');
+                }
+                if (inConf) inConf.focus();
+                return false;
+            }
+
+            if (btn) btn.disabled = true;
+            try {
+                const { ok, data } = await this._postAuth('reset_password', {
+                    correo: usuario,
+                    codigo_correo: codigoVerif,
+                    nueva_password: nuevaPass,
+                    confirmar_password: confPass,
+                    website
+                });
+                if (!ok || !data || data.status !== 'success') {
+                    if (err) {
+                        err.textContent = (data && data.mensaje) || 'No se pudo restablecer la contraseña.';
+                        err.classList.remove('d-none');
+                    }
+                    return false;
+                }
+                if (inCod) inCod.value = '';
+                if (inPass) inPass.value = '';
+                if (inConf) inConf.value = '';
+                if (succ) {
+                    succ.textContent = data.mensaje || 'Contraseña actualizada. Redirigiendo al inicio de sesión...';
+                    succ.classList.remove('d-none');
+                }
+                setTimeout(() => {
+                    this.mostrarVistaLogin();
+                    const userInput = document.getElementById('inputAdminUsername');
+                    if (userInput) userInput.value = usuario;
+                }, 1300);
+            } catch(e) {
+                if (err) {
+                    err.textContent = 'Error de conexión con el servidor.';
+                    err.classList.remove('d-none');
+                }
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+            return false;
+        },
+
+        cargarVistaSeguridad: async function() {
+            await this.verificarSesionServidor();
+            const inCorreoActual = document.getElementById('inputSecCorreoActual');
+            const msgCorreo = document.getElementById('msgSeguridadCorreo');
+            const msgDev = document.getElementById('msgSeguridadDispositivos');
+            if (inCorreoActual) {
+                inCorreoActual.value = this._correoServidor || this._usuarioServidor || '';
+            }
+            if (msgCorreo) msgCorreo.classList.add('d-none');
+            if (msgDev) msgDev.classList.add('d-none');
+
+            this.cargarDispositivosAdmin();
+            this.cargarLogsSeguridad();
+        },
+
+        cargarDispositivosAdmin: async function() {
+            const cont = document.getElementById('listaDispositivosAdmin');
+            if (!cont) return;
+            try {
+                const { ok, data } = await this._postAuth('list_devices', {});
+                if (!ok || !data || data.status !== 'success') {
+                    cont.innerHTML = '<div class="text-danger small py-2">No se pudieron cargar los dispositivos.</div>';
+                    return;
+                }
+                const lista = Array.isArray(data.dispositivos) ? data.dispositivos : [];
+                if (lista.length === 0) {
+                    cont.innerHTML = '<div class="text-muted small py-2">No hay dispositivos registrados.</div>';
+                    return;
+                }
+                let html = '<table class="table table-sm table-hover align-middle mb-0"><thead class="table-light small"><tr><th>Dispositivo</th><th>IP / Expira</th><th class="text-end">Acción</th></tr></thead><tbody>';
+                lista.forEach(d => {
+                    const rev = Number(d.revocado) === 1;
+                    const badge = d.es_actual
+                        ? '<span class="badge bg-success-subtle text-success border border-success-subtle">Este dispositivo</span>'
+                        : (rev ? '<span class="badge bg-secondary-subtle text-secondary">Revocado</span>' : '<span class="badge bg-info-subtle text-info-emphasis">Activo</span>');
+                    const btn = !rev
+                        ? `<button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" onclick="AdminDatosUI.revocarDispositivo(${Number(d.id_dispositivo)})">Revocar</button>`
+                        : '<span class="text-muted small">—</span>';
+                    html += `<tr><td><div class="fw-semibold small">${this.escapeHtml(d.dispositivo_info)}</div>${badge}</td><td class="small text-muted"><div>${this.escapeHtml(d.ip_ultimo)}</div><div>Exp: ${this.escapeHtml(d.expira_en)}</div></td><td class="text-end">${btn}</td></tr>`;
+                });
+                html += '</tbody></table>';
+                cont.innerHTML = html;
+            } catch(e) {
+                cont.innerHTML = '<div class="text-danger small py-2">Error al consultar dispositivos.</div>';
+            }
+        },
+
+        revocarDispositivo: async function(idDispositivo) {
+            const msg = document.getElementById('msgSeguridadDispositivos');
+            try {
+                const { ok, data } = await this._postAuth('revoke_device', { id_dispositivo: idDispositivo });
+                if (ok && data && data.revoked_current) {
+                    this.cerrarSesion();
+                    return;
+                }
+                if (msg) {
+                    msg.className = (ok && data && data.status === 'success') ? 'alert alert-success py-1 px-2 small mb-2' : 'alert alert-danger py-1 px-2 small mb-2';
+                    msg.textContent = (data && data.mensaje) || 'Operación completada.';
+                    msg.classList.remove('d-none');
+                }
+                this.cargarDispositivosAdmin();
+                this.cargarLogsSeguridad();
+            } catch(e) {}
+        },
+
+        revocarOtrosDispositivos: async function() {
+            const msg = document.getElementById('msgSeguridadDispositivos');
+            try {
+                const { ok, data } = await this._postAuth('revoke_other_devices', {});
+                if (msg) {
+                    msg.className = (ok && data && data.status === 'success') ? 'alert alert-success py-1 px-2 small mb-2' : 'alert alert-danger py-1 px-2 small mb-2';
+                    msg.textContent = (data && data.mensaje) || 'Operación completada.';
+                    msg.classList.remove('d-none');
+                }
+                this.cargarDispositivosAdmin();
+                this.cargarLogsSeguridad();
+            } catch(e) {}
+        },
+
+        cargarLogsSeguridad: async function() {
+            const cont = document.getElementById('listaLogsSeguridadAdmin');
+            if (!cont) return;
+            try {
+                const { ok, data } = await this._postAuth('security_logs', {});
+                if (!ok || !data || data.status !== 'success') {
+                    cont.innerHTML = '<div class="text-danger small py-2">No se pudo cargar la bitácora de seguridad.</div>';
+                    return;
+                }
+                const logs = Array.isArray(data.logs) ? data.logs : [];
+                if (logs.length === 0) {
+                    cont.innerHTML = '<div class="text-muted small py-2">No hay eventos de seguridad registrados aún.</div>';
+                    return;
+                }
+                let html = '<table class="table table-sm table-hover align-middle mb-0"><thead class="table-light small"><tr><th>Fecha</th><th>Evento</th><th>IP</th><th>Detalle</th></tr></thead><tbody>';
+                logs.forEach(l => {
+                    const ev = String(l.evento || '');
+                    const alerta = /FAIL|BOT|BLOQUEO|DENEGADO|REVOCAD/.test(ev);
+                    const cls = alerta ? 'bg-danger-subtle text-danger border border-danger-subtle' : 'bg-success-subtle text-success border border-success-subtle';
+                    html += `<tr><td class="small text-muted text-nowrap">${this.escapeHtml(l.fecha)}</td><td><span class="badge ${cls}">${this.escapeHtml(ev)}</span></td><td class="small text-nowrap">${this.escapeHtml(l.ip)}</td><td class="small text-muted">${this.escapeHtml(l.detalles)}</td></tr>`;
+                });
+                html += '</tbody></table>';
+                cont.innerHTML = html;
+            } catch(e) {
+                cont.innerHTML = '<div class="text-danger small py-2">Error al cargar la bitácora de seguridad.</div>';
+            }
+        },
+
+        actualizarCorreoAdmin: async function() {
+            const inNuevo = document.getElementById('inputSecNuevoCorreo');
+            const inPass = document.getElementById('inputSecCorreoPass');
+            const msg = document.getElementById('msgSeguridadCorreo');
+            const inActual = document.getElementById('inputSecCorreoActual');
+
+            const nuevoCorreo = inNuevo?.value.trim() || '';
+            const passwordActual = inPass?.value || '';
+
+            const mostrarMsg = (texto, esError) => {
+                if (!msg) return;
+                msg.className = esError
+                    ? 'alert alert-danger py-2 px-3 small mb-3'
+                    : 'alert alert-success py-2 px-3 small mb-3';
+                msg.textContent = texto;
+                msg.classList.remove('d-none');
+            };
+
+            if (!nuevoCorreo || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nuevoCorreo)) {
+                mostrarMsg('Ingresa un correo electrónico válido.', true);
+                if (inNuevo) inNuevo.focus();
+                return;
+            }
+            if (!passwordActual) {
+                mostrarMsg('Ingresa tu contraseña actual para confirmar.', true);
+                if (inPass) inPass.focus();
+                return;
+            }
+
+            try {
+                const { ok, data } = await this._postAuth('update_email', {
+                    nuevo_correo: nuevoCorreo,
+                    password_actual: passwordActual
+                });
+                if (!ok || !data || data.status !== 'success') {
+                    mostrarMsg((data && data.mensaje) || 'No se pudo actualizar el correo.', true);
+                    return;
+                }
+                this._correoServidor = data.correo || nuevoCorreo;
+                if (inActual) inActual.value = this._correoServidor;
+                if (inNuevo) inNuevo.value = '';
+                if (inPass) inPass.value = '';
+                mostrarMsg(data.mensaje || 'Correo actualizado correctamente.', false);
+            } catch(e) {
+                mostrarMsg('Error de conexión al actualizar el correo.', true);
+            }
+        },
+
+        procesarRestablecerPassword: async function() {
+            const inActual = document.getElementById('inputSecPassActual');
             const inPass = document.getElementById('inputResetNuevaPass');
             const inConf = document.getElementById('inputResetConfirmPass');
             const err = document.getElementById('adminResetError');
             const succ = document.getElementById('adminResetSuccess');
 
+            const passActual = inActual?.value || '';
             const nuevaPass = inPass?.value || '';
             const confPass = inConf?.value || '';
 
             if (err) err.classList.add('d-none');
             if (succ) succ.classList.add('d-none');
 
+            if (!passActual) {
+                if (err) {
+                    err.textContent = 'Ingresa tu contraseña actual.';
+                    err.classList.remove('d-none');
+                }
+                if (inActual) inActual.focus();
+                return;
+            }
+
             const cumpleReq = this.validarRequisitosInput(nuevaPass);
             if (!cumpleReq) {
                 if (err) {
-                    err.innerHTML = '<i class="fa-solid fa-circle-exclamation me-1"></i> La nueva contraseña debe cumplir con todos los requisitos de seguridad de Google.';
+                    err.textContent = 'La nueva contraseña debe cumplir todos los requisitos de seguridad.';
                     err.classList.remove('d-none');
                 }
                 if (inPass) inPass.focus();
                 return;
             }
 
-            if (!confPass) {
-                if (err) {
-                    err.innerHTML = '<i class="fa-solid fa-circle-exclamation me-1"></i> Por favor repite la nueva contraseña en el campo de confirmación.';
-                    err.classList.remove('d-none');
-                }
-                if (inConf) inConf.focus();
-                return;
-            }
-
             if (nuevaPass !== confPass) {
                 if (err) {
-                    err.innerHTML = '<i class="fa-solid fa-circle-exclamation me-1"></i> Las contraseñas ingresadas no coinciden.';
+                    err.textContent = 'Las contraseñas ingresadas no coinciden.';
                     err.classList.remove('d-none');
                 }
                 if (inConf) inConf.focus();
@@ -1229,29 +1853,43 @@
             }
 
             try {
-                localStorage.setItem(STORAGE_PASSWORD_KEY, nuevaPass);
-                localStorage.setItem(STORAGE_REMEMBER_PIN_KEY, nuevaPass);
-            } catch(e) {}
+                const { ok, data } = await this._postAuth('change_password', {
+                    password_actual: passActual,
+                    nueva_password: nuevaPass,
+                    confirmar_password: confPass
+                });
 
-            if (succ) {
-                succ.innerHTML = '<i class="fa-solid fa-circle-check me-1"></i> ¡Contraseña actualizada con éxito! Redirigiendo al inicio de sesión...';
-                succ.classList.remove('d-none');
-            }
-
-            setTimeout(() => {
-                this.mostrarVistaLogin();
-                const pinInput = document.getElementById('inputAdminPin');
-                if (pinInput) pinInput.value = nuevaPass;
-                const pinError = document.getElementById('adminPinError');
-                if (pinError) {
-                    pinError.className = 'text-success small mt-2 fw-semibold';
-                    pinError.innerHTML = '<i class="fa-solid fa-circle-check me-1"></i> Contraseña actualizada. Haz clic en "Ingresar al Panel".';
-                    pinError.classList.remove('d-none');
+                if (!ok || !data || data.status !== 'success') {
+                    if (err) {
+                        err.textContent = (data && data.mensaje) || 'No se pudo actualizar la contraseña.';
+                        err.classList.remove('d-none');
+                    }
+                    return;
                 }
-            }, 1200);
+
+                if (inActual) inActual.value = '';
+                if (inPass) inPass.value = '';
+                if (inConf) inConf.value = '';
+                this.validarRequisitosInput('');
+                this.validarCoincidenciaPassword();
+
+                if (succ) {
+                    succ.textContent = data.mensaje || 'Contraseña actualizada correctamente.';
+                    succ.classList.remove('d-none');
+                }
+            } catch(e) {
+                if (err) {
+                    err.textContent = 'Error de conexión con el servidor.';
+                    err.classList.remove('d-none');
+                }
+            }
         },
 
         abrirModalAdmin: function() {
+            if (!this._sesionServidorActiva) {
+                this.solicitarAccesoAdmin(true);
+                return;
+            }
             sessionStorage.setItem('plataforma_admin_modal_abierto', 'true');
             try { history.replaceState(null, document.title, '#admin'); } catch(e) {}
             this.cerrarModalPin();
@@ -1330,15 +1968,19 @@
             }
         },
 
-        cerrarSesion: function() {
-            localStorage.removeItem(SESSION_AUTH_KEY);
-            localStorage.removeItem('plataforma_admin_sesion_activa');
-            sessionStorage.removeItem(SESSION_AUTH_KEY);
-            sessionStorage.removeItem('plataforma_admin_sesion_activa');
+        cerrarSesion: async function() {
+            try {
+                await this._postAuth('logout', {});
+            } catch(e) {}
+            this._sesionServidorActiva = false;
+            this._usuarioServidor = '';
+            this._correoServidor = '';
+            this._nombreServidor = '';
+            this._limpiarClavesInsegurasLegacy();
             sessionStorage.removeItem('plataforma_admin_categoria');
             sessionStorage.removeItem('plataforma_admin_modal_abierto');
             this.cerrarModalAdmin();
-            this.mostrarToast('Sesión cerrada. Tus credenciales siguen recordadas en este equipo.');
+            this.mostrarToast('Sesión cerrada de forma segura.');
         },
 
         
@@ -2817,8 +3459,10 @@
                 this.cargarCiberacosoEnFormulario();
             } else if (cat === 'fuentes') {
                 this.cargarFuentesEnFormulario();
+            } else if (cat === 'seguridad') {
+                this.cargarVistaSeguridad();
             }
-            if (cat && cat !== 'inicio' && cat !== 'nacional' && cat !== 'estatal') {
+            if (cat && cat !== 'inicio' && cat !== 'nacional' && cat !== 'estatal' && cat !== 'seguridad') {
                 this._capturarBaselineSiFalta(cat);
             }
         },
