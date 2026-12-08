@@ -980,7 +980,7 @@ function enviarCorreoCodigoRecuperacion(string $destinatario, string $nombre, st
         </div>
         <div style='padding: 24px; color: #2b2b2b; background: #ffffff;'>
             <p style='margin-top: 0;'>Hola, <strong>{$nombreSeguro}</strong>:</p>
-            <p>Recibimos una solicitud para restablecer tu contraseña de acceso administrativo. Usa el siguiente código de verificación (válido por 15 minutos):</p>
+            <p>Recibimos una solicitud para restablecer tu contraseña de acceso administrativo. Usa el siguiente código de verificación (válido por <strong>5 minutos</strong>):</p>
             <div style='text-align: center; margin: 22px 0;'>
                 <span style='display: inline-block; font-size: 28px; font-weight: 800; letter-spacing: 6px; color: #4a154b; background: #fdf2f7; border: 1px dashed #c2185b; border-radius: 10px; padding: 12px 24px;'>{$codigoSeguro}</span>
             </div>

@@ -327,7 +327,7 @@ if ($action === 'request_password_reset') {
 
             $upd = $pdo->prepare("
                 UPDATE administradores
-                SET reset_token_hash = :hash, reset_token_expira = DATE_ADD(NOW(), INTERVAL 15 MINUTE)
+                SET reset_token_hash = :hash, reset_token_expira = DATE_ADD(NOW(), INTERVAL 5 MINUTE)
                 WHERE id_admin = :id
             ");
             $upd->execute([':hash' => $hashCodigo, ':id' => (int)$admin['id_admin']]);
@@ -355,7 +355,7 @@ if ($action === 'request_password_reset') {
 
         responderJson(200, [
             'status'     => 'success',
-            'mensaje'    => 'Si el correo está registrado, enviamos un código de verificación. Revisa tu bandeja de entrada o spam.',
+            'mensaje'    => 'Si el correo está registrado, enviamos un código de verificación válido por 5 minutos. Revisa tu bandeja de entrada o spam.',
             'csrf_token' => obtenerCsrfToken(),
         ]);
     } catch (Exception $e) {
@@ -405,13 +405,22 @@ if ($action === 'reset_password') {
             responderJson(401, ['status' => 'error', 'mensaje' => 'Código inválido o expirado.']);
         }
 
-        $tokenHash = (string)($admin['reset_token_hash'] ?? '');
-        $tokenExpira = (string)($admin['reset_token_expira'] ?? '');
-        $expiraTs = $tokenExpira !== '' ? strtotime($tokenExpira) : false;
+        $stmtV = $pdo->prepare("
+            SELECT reset_token_hash,
+                   (reset_token_expira IS NOT NULL AND reset_token_expira >= NOW()) AS token_vigente
+            FROM administradores
+            WHERE id_admin = :id AND activo = 1
+            LIMIT 1
+        ");
+        $stmtV->execute([':id' => (int)$admin['id_admin']]);
+        $estadoToken = $stmtV->fetch(PDO::FETCH_ASSOC);
 
-        if ($tokenHash === '' || $expiraTs === false || $expiraTs < time()) {
+        $tokenHash = (string)($estadoToken['reset_token_hash'] ?? '');
+        $tokenVigente = !empty($estadoToken['token_vigente']);
+
+        if ($tokenHash === '' || !$tokenVigente) {
             registrarIntentoFallido($pdo, $clavesRate, 5, 900);
-            responderJson(401, ['status' => 'error', 'mensaje' => 'El código de verificación expiró. Solicita uno nuevo a tu correo.']);
+            responderJson(401, ['status' => 'error', 'mensaje' => 'El código de verificación expiró (5 minutos). Solicita uno nuevo a tu correo.']);
         }
 
         $hashRecibido = hash('sha256', $codigoCorreo);
