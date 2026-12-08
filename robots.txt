@@ -1,9 +1,11 @@
 User-agent: *
 Disallow: /admin/
 Disallow: /api/
+
 # Bloqueo explícito de bots y rastreadores de chatbots / IA
 User-agent: GPTBot
 Disallow: /
+
 User-agent: ChatGPT-User
 Disallow: /
 

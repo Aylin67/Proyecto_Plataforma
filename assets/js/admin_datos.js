@@ -635,16 +635,10 @@
         _baselinePorCategoria: {},
         _sesionServidorActiva: false,
         _csrfToken: '',
-<<<<<<< HEAD
         _usuarioServidor: '',
         _correoServidor: '',
         _nombreServidor: '',
         _statusPromise: null,
-=======
-        _totpActivo: false,
-        _usuarioServidor: '',
-        _nombreServidor: '',
->>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
         _camposCisges: {
             psicologia: ['psicologia_asesoria_inicial', 'psicologia_terapia_continua', 'psicologia_contencion_crisis', 'psicologia_canalizacion_clinica'],
             juicios: ['juicios_asesoria_legal', 'juicios_pension_alimenticia', 'juicios_guarda_custodia', 'juicios_divorcio_incausado', 'juicios_ordenes_proteccion'],
@@ -878,18 +872,12 @@
 
         init: function() {
             this._limpiarClavesInsegurasLegacy();
-<<<<<<< HEAD
             this._cargarEstadoInicialServidor();
             this.configurarAtajosTeclado();
             this.configurarRutaHash();
             if (!window.__ADMIN_SESION_INICIAL) {
                 this.verificarSesionServidor();
             }
-=======
-            this.configurarAtajosTeclado();
-            this.configurarRutaHash();
-            this.verificarSesionServidor();
->>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
 
             // Auto-pérdida de selección en el buscador tras segundos de inactividad
             setTimeout(() => {
@@ -912,7 +900,6 @@
             this.aplicarFuentesEnPlataforma();
         },
 
-<<<<<<< HEAD
         _cargarEstadoInicialServidor: function() {
             const init = window.__ADMIN_SESION_INICIAL;
             if (!init || typeof init !== 'object') return;
@@ -923,8 +910,6 @@
             this._nombreServidor = init.nombre || '';
         },
 
-=======
->>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
         _limpiarClavesInsegurasLegacy: function() {
             const clavesLegacy = [
                 'gesmujer_admin_password',
@@ -963,7 +948,6 @@
             return { ok: res.ok, statusCode: res.status, data };
         },
 
-<<<<<<< HEAD
         verificarSesionServidor: function() {
             if (this._statusPromise) {
                 return this._statusPromise;
@@ -999,31 +983,6 @@
                 this.abrirModalAdmin();
                 return;
             }
-=======
-        verificarSesionServidor: async function() {
-            try {
-                const res = await fetch('api/admin_auth.php?action=status', {
-                    method: 'GET',
-                    credentials: 'same-origin',
-                    cache: 'no-store'
-                });
-                const data = await res.json();
-                if (data && data.csrf_token) {
-                    this._csrfToken = data.csrf_token;
-                }
-                this._sesionServidorActiva = Boolean(data && data.autenticado === true);
-                this._totpActivo = Boolean(data && data.totp_activo === true);
-                this._usuarioServidor = (data && data.usuario) ? data.usuario : '';
-                this._nombreServidor = (data && data.nombre) ? data.nombre : '';
-                return this._sesionServidorActiva;
-            } catch(e) {
-                this._sesionServidorActiva = false;
-                return false;
-            }
-        },
-
-        restaurarAdminDesdeServidor: async function(forzarLogin = false) {
->>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
             const autenticado = await this.verificarSesionServidor();
             if (autenticado) {
                 this.abrirModalAdmin();
@@ -1072,11 +1031,7 @@
         configurarRutaHash: function() {
             const verificarHash = async () => {
                 if (window.location.hash === '#admin') {
-<<<<<<< HEAD
                     const autenticado = this._sesionServidorActiva || await this.verificarSesionServidor();
-=======
-                    const autenticado = await this.verificarSesionServidor();
->>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
                     if (autenticado) {
                         this.abrirModalAdmin();
                     } else {
@@ -1088,13 +1043,9 @@
         },
 
         solicitarAccesoAdmin: async function(forzarLogin = false) {
-<<<<<<< HEAD
             const sesionActiva = (this._sesionServidorActiva && !forzarLogin)
                 ? true
                 : (window.__ADMIN_SESION_INICIAL && !forzarLogin ? this._sesionServidorActiva : await this.verificarSesionServidor());
-=======
-            const sesionActiva = await this.verificarSesionServidor();
->>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
 
             // Cerrar cualquier modal público abierto para evitar superposiciones o pantallas oscuras
             ['modalNacional', 'modalEstatal', 'modalTematico'].forEach(id => {
@@ -1151,19 +1102,11 @@
             const userInput = document.getElementById('inputAdminUsername');
             const hpInput = document.getElementById('inputAdminWebsite');
             const pinError = document.getElementById('adminPinError');
-<<<<<<< HEAD
-=======
-            const err2fa = document.getElementById('admin2faError');
->>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
 
             if (userInput) userInput.value = '';
             if (pinInput) pinInput.value = '';
             if (hpInput) hpInput.value = '';
             if (pinError) pinError.classList.add('d-none');
-<<<<<<< HEAD
-=======
-            if (err2fa) err2fa.classList.add('d-none');
->>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
 
             if (!this._csrfToken) {
                 this.verificarSesionServidor();
@@ -1237,11 +1180,7 @@
             if (!usuario) {
                 if (pinError) {
                     pinError.className = 'text-danger small mt-2 fw-semibold';
-<<<<<<< HEAD
                     pinError.innerHTML = '<i class="fa-solid fa-circle-exclamation me-1"></i> Por favor ingresa tu correo o usuario.';
-=======
-                    pinError.innerHTML = '<i class="fa-solid fa-circle-exclamation me-1"></i> Por favor ingresa tu usuario.';
->>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
                     pinError.classList.remove('d-none');
                 }
                 if (userInput) userInput.focus();
@@ -1262,37 +1201,21 @@
 
             this._postAuth('login', { usuario, password, website })
                 .then(({ ok, data }) => {
-<<<<<<< HEAD
                     if (ok && data && data.status === 'success') {
                         pinInput.value = '';
                         this._sesionServidorActiva = true;
                         this._usuarioServidor = data.usuario || usuario;
                         this._correoServidor = data.correo || '';
-=======
-                    if (ok && data && data.status === '2fa_required') {
-                        pinInput.value = '';
-                        this.mostrarVista2fa();
-                        return;
-                    }
-                    if (ok && data && data.status === 'success') {
-                        pinInput.value = '';
-                        this._sesionServidorActiva = true;
-                        this._totpActivo = Boolean(data.totp_activo);
-                        this._usuarioServidor = data.usuario || usuario;
->>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
                         this._nombreServidor = data.nombre || '';
                         this.cerrarModalPin();
                         this.abrirModalAdmin();
                         return;
                     }
-<<<<<<< HEAD
                     if (ok && data && data.status === 'requires_2fa') {
                         pinInput.value = '';
                         this.mostrarVista2fa(data.correo_enmascarado || '', data.mensaje || '');
                         return;
                     }
-=======
->>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
                     if (pinError) {
                         pinError.className = 'text-danger small mt-2 fw-semibold';
                         pinError.innerHTML = '<i class="fa-solid fa-circle-exclamation me-1"></i> ' +
@@ -1316,7 +1239,6 @@
             return false;
         },
 
-<<<<<<< HEAD
         escapeHtml: function(str) {
             return String(str || '').replace(/[&<>"']/g, c => ({
                 '&': '&amp;',
@@ -1327,88 +1249,6 @@
             })[c]);
         },
 
-=======
-        mostrarVista2fa: function() {
-            const loginV = document.getElementById('adminPinLoginView');
-            const twoFaV = document.getElementById('adminPin2faView');
-            const err2fa = document.getElementById('admin2faError');
-            const inp2fa = document.getElementById('inputAdmin2faCode');
-            if (loginV) loginV.classList.add('d-none');
-            if (twoFaV) twoFaV.classList.remove('d-none');
-            if (err2fa) err2fa.classList.add('d-none');
-            if (inp2fa) {
-                inp2fa.value = '';
-                setTimeout(() => inp2fa.focus(), 100);
-            }
-        },
-
-        volverALoginDesde2fa: function() {
-            this.mostrarVistaLogin();
-        },
-
-        verificarCodigo2fa: function(event) {
-            if (event && event.preventDefault) event.preventDefault();
-            const inp2fa = document.getElementById('inputAdmin2faCode');
-            const err2fa = document.getElementById('admin2faError');
-            const btn = document.getElementById('btnAdmin2faSubmit');
-            if (!inp2fa) return false;
-
-            const codigo = inp2fa.value.trim();
-            if (!/^\d{6}$/.test(codigo)) {
-                if (err2fa) {
-                    err2fa.textContent = 'Ingresa un código numérico válido de 6 dígitos.';
-                    err2fa.classList.remove('d-none');
-                }
-                inp2fa.focus();
-                return false;
-            }
-
-            if (err2fa) err2fa.classList.add('d-none');
-            if (btn) btn.disabled = true;
-
-            this._postAuth('verify_2fa', { codigo })
-                .then(({ ok, data }) => {
-                    if (ok && data && data.status === 'success') {
-                        inp2fa.value = '';
-                        this._sesionServidorActiva = true;
-                        this._totpActivo = true;
-                        this._usuarioServidor = data.usuario || '';
-                        this._nombreServidor = data.nombre || '';
-                        this.cerrarModalPin();
-                        this.abrirModalAdmin();
-                        return;
-                    }
-                    if (err2fa) {
-                        err2fa.textContent = (data && data.mensaje) || 'Código inválido o expirado.';
-                        err2fa.classList.remove('d-none');
-                    }
-                    inp2fa.select();
-                    inp2fa.focus();
-                })
-                .catch(() => {
-                    if (err2fa) {
-                        err2fa.textContent = 'Error de conexión con el servidor.';
-                        err2fa.classList.remove('d-none');
-                    }
-                })
-                .finally(() => {
-                    if (btn) btn.disabled = false;
-                });
-
-            return false;
-        },
-
-        escapeHtml: function(str) {
-            return String(str || '').replace(/[&<>"']/g, c => ({
-                '&': '&amp;',
-                '<': '&lt;',
-                '>': '&gt;',
-                '"': '&quot;',
-                "'": '&#39;'
-            })[c]);
-        },
-
->>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
         _validarCoincidenciaConIds: function(passId, confId, badgeId, msgId) {
             const inPass = document.getElementById(passId);
             const inConf = document.getElementById(confId);
@@ -1461,13 +1301,8 @@
 
         mostrarVistaLogin: function() {
             const loginV = document.getElementById('adminPinLoginView');
-            const twoFaV = document.getElementById('adminPin2faView');
             const resetV = document.getElementById('adminPinResetView');
-<<<<<<< HEAD
             const v2fa = document.getElementById('adminPin2faView');
-=======
-            if (twoFaV) twoFaV.classList.add('d-none');
->>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
             if (resetV) resetV.classList.add('d-none');
             if (v2fa) v2fa.classList.add('d-none');
             if (loginV) loginV.classList.remove('d-none');
@@ -1482,7 +1317,6 @@
             }
         },
 
-<<<<<<< HEAD
         mostrarVista2fa: function(correoMask = '', mensaje = '') {
             const loginV = document.getElementById('adminPinLoginView');
             const resetV = document.getElementById('adminPinResetView');
@@ -1604,14 +1438,6 @@
             const v2fa = document.getElementById('adminPin2faView');
             if (loginV) loginV.classList.add('d-none');
             if (v2fa) v2fa.classList.add('d-none');
-=======
-        mostrarVistaRestablecer: function() {
-            const loginV = document.getElementById('adminPinLoginView');
-            const twoFaV = document.getElementById('adminPin2faView');
-            const resetV = document.getElementById('adminPinResetView');
-            if (loginV) loginV.classList.add('d-none');
-            if (twoFaV) twoFaV.classList.add('d-none');
->>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
             if (resetV) resetV.classList.remove('d-none');
 
             const inUser = document.getElementById('inputModalResetUsuario');
@@ -1621,35 +1447,26 @@
             const inHp = document.getElementById('inputModalResetWebsite');
             const err = document.getElementById('modalResetError');
             const succ = document.getElementById('modalResetSuccess');
-<<<<<<< HEAD
             const infoCorreo = document.getElementById('modalResetInfoCorreo');
             const bloqueCodigo = document.getElementById('bloqueResetCodigoYPass');
             const bloqueBtn = document.getElementById('bloqueBtnModalReset');
 
             const loginVal = document.getElementById('inputAdminUsername')?.value.trim() || '';
             if (inUser) inUser.value = loginVal.includes('@') ? loginVal : '';
-=======
-
-            if (inUser) inUser.value = document.getElementById('inputAdminUsername')?.value.trim() || '';
->>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
             if (inCod) inCod.value = '';
             if (inPass) inPass.value = '';
             if (inConf) inConf.value = '';
             if (inHp) inHp.value = '';
             if (err) err.classList.add('d-none');
             if (succ) succ.classList.add('d-none');
-<<<<<<< HEAD
             if (infoCorreo) infoCorreo.classList.add('d-none');
             if (bloqueCodigo) bloqueCodigo.classList.add('d-none');
             if (bloqueBtn) bloqueBtn.classList.add('d-none');
-=======
->>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
 
             this.validarRequisitosModal('');
             this.validarCoincidenciaModal();
 
             setTimeout(() => {
-<<<<<<< HEAD
                 if (inUser) inUser.focus();
             }, 100);
         },
@@ -1706,13 +1523,6 @@
             }
         },
 
-=======
-                if (inUser && !inUser.value) inUser.focus();
-                else if (inCod) inCod.focus();
-            }, 100);
-        },
-
->>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
         _validarRequisitosConIds: function(pass, ids) {
             pass = pass || '';
             const tieneMin10 = pass.length >= 10;
@@ -1751,7 +1561,6 @@
                 simbolo: 'reqSimbolo'
             });
         },
-<<<<<<< HEAD
 
         validarRequisitosModal: function(pass) {
             return this._validarRequisitosConIds(pass, {
@@ -2009,236 +1818,12 @@
             const succ = document.getElementById('adminResetSuccess');
 
             const passActual = inActual?.value || '';
-=======
-
-        validarRequisitosModal: function(pass) {
-            return this._validarRequisitosConIds(pass, {
-                min: 'modalReqMin',
-                mayus: 'modalReqMayus',
-                minus: 'modalReqMinus',
-                num: 'modalReqNum',
-                simbolo: 'modalReqSimbolo'
-            });
-        },
-
-        procesarRestablecerModal: async function(event) {
-            if (event && event.preventDefault) event.preventDefault();
-            const inUser = document.getElementById('inputModalResetUsuario');
-            const inCod = document.getElementById('inputModalResetCodigo');
-            const inPass = document.getElementById('inputModalResetNuevaPass');
-            const inConf = document.getElementById('inputModalResetConfirmPass');
-            const inHp = document.getElementById('inputModalResetWebsite');
-            const err = document.getElementById('modalResetError');
-            const succ = document.getElementById('modalResetSuccess');
-            const btn = document.getElementById('btnModalResetSubmit');
-
-            const usuario = inUser?.value.trim() || '';
-            const codigoVerif = inCod?.value.trim() || '';
->>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
             const nuevaPass = inPass?.value || '';
             const confPass = inConf?.value || '';
-            const website = inHp?.value || '';
 
             if (err) err.classList.add('d-none');
             if (succ) succ.classList.add('d-none');
 
-<<<<<<< HEAD
-=======
-            if (!usuario || !codigoVerif) {
-                if (err) {
-                    err.textContent = 'Ingresa tu usuario y tu código 2FA o clave de recuperación.';
-                    err.classList.remove('d-none');
-                }
-                return false;
-            }
-            if (!this.validarRequisitosModal(nuevaPass)) {
-                if (err) {
-                    err.textContent = 'La nueva contraseña debe cumplir todos los requisitos de seguridad.';
-                    err.classList.remove('d-none');
-                }
-                if (inPass) inPass.focus();
-                return false;
-            }
-            if (nuevaPass !== confPass) {
-                if (err) {
-                    err.textContent = 'Las contraseñas ingresadas no coinciden.';
-                    err.classList.remove('d-none');
-                }
-                if (inConf) inConf.focus();
-                return false;
-            }
-
-            if (btn) btn.disabled = true;
-            try {
-                const { ok, data } = await this._postAuth('reset_password', {
-                    usuario,
-                    codigo_verificacion: codigoVerif,
-                    nueva_password: nuevaPass,
-                    confirmar_password: confPass,
-                    website
-                });
-                if (!ok || !data || data.status !== 'success') {
-                    if (err) {
-                        err.textContent = (data && data.mensaje) || 'No se pudo restablecer la contraseña.';
-                        err.classList.remove('d-none');
-                    }
-                    return false;
-                }
-                if (inCod) inCod.value = '';
-                if (inPass) inPass.value = '';
-                if (inConf) inConf.value = '';
-                if (succ) {
-                    succ.textContent = data.mensaje || 'Contraseña actualizada. Redirigiendo al inicio de sesión...';
-                    succ.classList.remove('d-none');
-                }
-                setTimeout(() => {
-                    this.mostrarVistaLogin();
-                    const userInput = document.getElementById('inputAdminUsername');
-                    if (userInput) userInput.value = usuario;
-                }, 1300);
-            } catch(e) {
-                if (err) {
-                    err.textContent = 'Error de conexión con el servidor.';
-                    err.classList.remove('d-none');
-                }
-            } finally {
-                if (btn) btn.disabled = false;
-            }
-            return false;
-        },
-
-        cargarVistaSeguridad: async function() {
-            await this.verificarSesionServidor();
-            const badge = document.getElementById('badgeEstado2fa');
-            const panelInactivo = document.getElementById('panel2faInactivo');
-            const panelActivo = document.getElementById('panel2faActivo');
-            const bloqueSetup = document.getElementById('bloqueSetup2fa');
-            const bloquePass2fa = document.getElementById('bloqueSecPass2fa');
-            const msg2fa = document.getElementById('msgSeguridad2fa');
-
-            if (msg2fa) msg2fa.classList.add('d-none');
-            if (bloqueSetup) bloqueSetup.classList.add('d-none');
-
-            if (this._totpActivo) {
-                if (badge) {
-                    badge.className = 'badge bg-success-subtle text-success border border-success-subtle px-3 py-1';
-                    badge.textContent = '2FA Activado';
-                }
-                if (panelInactivo) panelInactivo.classList.add('d-none');
-                if (panelActivo) panelActivo.classList.remove('d-none');
-                if (bloquePass2fa) bloquePass2fa.classList.remove('d-none');
-            } else {
-                if (badge) {
-                    badge.className = 'badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-3 py-1';
-                    badge.textContent = '2FA Desactivado';
-                }
-                if (panelActivo) panelActivo.classList.add('d-none');
-                if (panelInactivo) panelInactivo.classList.remove('d-none');
-                if (bloquePass2fa) bloquePass2fa.classList.add('d-none');
-            }
-        },
-
-        iniciarConfiguracion2fa: async function() {
-            const msg2fa = document.getElementById('msgSeguridad2fa');
-            if (msg2fa) msg2fa.classList.add('d-none');
-
-            try {
-                const { ok, data } = await this._postAuth('setup_2fa', {});
-                if (!ok || !data || data.status !== 'success') {
-                    this._mostrarMsg2fa((data && data.mensaje) || 'No se pudo iniciar la configuración 2FA.', true);
-                    return;
-                }
-
-                const bloque = document.getElementById('bloqueSetup2fa');
-                const qrCont = document.getElementById('qr2faContenedor');
-                const secretoSpan = document.getElementById('secreto2faManual');
-                if (secretoSpan) secretoSpan.textContent = data.secret || '';
-                if (qrCont) {
-                    qrCont.innerHTML = '';
-                    if (typeof window.qrcode === 'function' && data.uri) {
-                        const qr = window.qrcode(0, 'M');
-                        qr.addData(data.uri);
-                        qr.make();
-                        qrCont.innerHTML = qr.createSvgTag(4, 2);
-                    } else {
-                        qrCont.innerHTML = '<span class="small text-muted">Usa la clave manual de abajo en tu app autenticadora.</span>';
-                    }
-                }
-                if (bloque) bloque.classList.remove('d-none');
-            } catch(e) {
-                this._mostrarMsg2fa('Error de conexión al generar secreto 2FA.', true);
-            }
-        },
-
-        activar2fa: async function() {
-            const pass = document.getElementById('input2faEnablePass')?.value || '';
-            const codigo = document.getElementById('input2faEnableCode')?.value.trim() || '';
-            try {
-                const { ok, data } = await this._postAuth('enable_2fa', {
-                    password_actual: pass,
-                    codigo
-                });
-                if (!ok || !data || data.status !== 'success') {
-                    this._mostrarMsg2fa((data && data.mensaje) || 'No se pudo activar 2FA.', true);
-                    return;
-                }
-                if (document.getElementById('input2faEnablePass')) document.getElementById('input2faEnablePass').value = '';
-                if (document.getElementById('input2faEnableCode')) document.getElementById('input2faEnableCode').value = '';
-                await this.cargarVistaSeguridad();
-                this._mostrarMsg2fa(data.mensaje || '2FA activado correctamente.', false);
-            } catch(e) {
-                this._mostrarMsg2fa('Error de conexión al activar 2FA.', true);
-            }
-        },
-
-        desactivar2fa: async function() {
-            const pass = document.getElementById('input2faDisablePass')?.value || '';
-            const codigo = document.getElementById('input2faDisableCode')?.value.trim() || '';
-            try {
-                const { ok, data } = await this._postAuth('disable_2fa', {
-                    password_actual: pass,
-                    codigo
-                });
-                if (!ok || !data || data.status !== 'success') {
-                    this._mostrarMsg2fa((data && data.mensaje) || 'No se pudo desactivar 2FA.', true);
-                    return;
-                }
-                if (document.getElementById('input2faDisablePass')) document.getElementById('input2faDisablePass').value = '';
-                if (document.getElementById('input2faDisableCode')) document.getElementById('input2faDisableCode').value = '';
-                await this.cargarVistaSeguridad();
-                this._mostrarMsg2fa(data.mensaje || '2FA desactivado.', false);
-            } catch(e) {
-                this._mostrarMsg2fa('Error de conexión al desactivar 2FA.', true);
-            }
-        },
-
-        _mostrarMsg2fa: function(texto, esError) {
-            const msg2fa = document.getElementById('msgSeguridad2fa');
-            if (!msg2fa) return;
-            msg2fa.className = esError
-                ? 'alert alert-danger py-2 px-3 small mt-3 mb-0'
-                : 'alert alert-success py-2 px-3 small mt-3 mb-0';
-            msg2fa.textContent = texto;
-            msg2fa.classList.remove('d-none');
-        },
-
-        procesarRestablecerPassword: async function() {
-            const inActual = document.getElementById('inputSecPassActual');
-            const inPass = document.getElementById('inputResetNuevaPass');
-            const inConf = document.getElementById('inputResetConfirmPass');
-            const in2fa = document.getElementById('inputSecPass2fa');
-            const err = document.getElementById('adminResetError');
-            const succ = document.getElementById('adminResetSuccess');
-
-            const passActual = inActual?.value || '';
-            const nuevaPass = inPass?.value || '';
-            const confPass = inConf?.value || '';
-            const codigo = in2fa?.value.trim() || '';
-
-            if (err) err.classList.add('d-none');
-            if (succ) succ.classList.add('d-none');
-
->>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
             if (!passActual) {
                 if (err) {
                     err.textContent = 'Ingresa tu contraseña actual.';
@@ -2271,12 +1856,7 @@
                 const { ok, data } = await this._postAuth('change_password', {
                     password_actual: passActual,
                     nueva_password: nuevaPass,
-<<<<<<< HEAD
                     confirmar_password: confPass
-=======
-                    confirmar_password: confPass,
-                    codigo
->>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
                 });
 
                 if (!ok || !data || data.status !== 'success') {
@@ -2290,10 +1870,6 @@
                 if (inActual) inActual.value = '';
                 if (inPass) inPass.value = '';
                 if (inConf) inConf.value = '';
-<<<<<<< HEAD
-=======
-                if (in2fa) in2fa.value = '';
->>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
                 this.validarRequisitosInput('');
                 this.validarCoincidenciaPassword();
 
@@ -2397,13 +1973,8 @@
                 await this._postAuth('logout', {});
             } catch(e) {}
             this._sesionServidorActiva = false;
-<<<<<<< HEAD
             this._usuarioServidor = '';
             this._correoServidor = '';
-=======
-            this._totpActivo = false;
-            this._usuarioServidor = '';
->>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
             this._nombreServidor = '';
             this._limpiarClavesInsegurasLegacy();
             sessionStorage.removeItem('plataforma_admin_categoria');
