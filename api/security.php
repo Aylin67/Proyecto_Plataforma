@@ -1,5 +1,9 @@
 <?php
+<<<<<<< HEAD
 // api/security.php - Utilidades centralizadas de seguridad, sesiones, CSRF, anti-bots y recuperación por correo
+=======
+// api/security.php - Utilidades centralizadas de seguridad, sesiones, CSRF, anti-bots y 2FA (TOTP)
+>>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
 
 function esConexionHttps(): bool
 {
@@ -85,6 +89,7 @@ function verificarCsrfToken(?string $token): bool
     return hash_equals($sesionToken, $token);
 }
 
+<<<<<<< HEAD
 function aplicarCabecerasSeguridadHtml(bool $esRutaAdmin = false): void
 {
     header('X-Content-Type-Options: nosniff');
@@ -98,6 +103,14 @@ function aplicarCabecerasSeguridadHtml(bool $esRutaAdmin = false): void
     } else {
         header('X-Frame-Options: SAMEORIGIN');
     }
+=======
+function aplicarCabecerasSeguridadHtml(): void
+{
+    header('X-Frame-Options: SAMEORIGIN');
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Permissions-Policy: geolocation=(), microphone=(), camera=()');
+>>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
 }
 
 function aplicarCabecerasSeguridadJson(): void
@@ -106,7 +119,10 @@ function aplicarCabecerasSeguridadJson(): void
     header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
     header('Pragma: no-cache');
     header('X-Content-Type-Options: nosniff');
+<<<<<<< HEAD
     header('X-Robots-Tag: noindex, nofollow, noarchive');
+=======
+>>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
 }
 
 function obtenerIpCliente(): string
@@ -114,6 +130,7 @@ function obtenerIpCliente(): string
     return substr((string)($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'), 0, 45);
 }
 
+<<<<<<< HEAD
 function obtenerUserAgentCliente(): string
 {
     $ua = preg_replace('/[\x00-\x1F\x7F]/', '', (string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
@@ -188,6 +205,8 @@ function validarTiempoFormularioAuth(int $minSegundos = 1): bool
     return (time() - (int)$ts) >= $minSegundos;
 }
 
+=======
+>>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
 function validarPoliticaPassword(string $password): ?string
 {
     if (strlen($password) < 10) {
@@ -216,10 +235,13 @@ function asegurarEsquemaSeguridad(PDO $pdo): void
     }
     $verificado = true;
 
+<<<<<<< HEAD
     if (session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['gesmujer_schema_v3_ok'])) {
         return;
     }
 
+=======
+>>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
     try {
         $pdo->exec("
             CREATE TABLE IF NOT EXISTS `auth_intentos` (
@@ -232,6 +254,7 @@ function asegurarEsquemaSeguridad(PDO $pdo): void
                 UNIQUE KEY `uk_auth_clave_rate` (`clave_rate`)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
         ");
+<<<<<<< HEAD
 
         $pdo->exec("
             CREATE TABLE IF NOT EXISTS `admin_dispositivos` (
@@ -292,6 +315,17 @@ function asegurarEsquemaSeguridad(PDO $pdo): void
         'reset_token_hash'   => "ALTER TABLE `administradores` ADD COLUMN `reset_token_hash` VARCHAR(64) NULL AFTER `activo`",
         'reset_token_expira' => "ALTER TABLE `administradores` ADD COLUMN `reset_token_expira` DATETIME NULL AFTER `reset_token_hash`",
         'ultimo_login'       => "ALTER TABLE `administradores` ADD COLUMN `ultimo_login` DATETIME NULL AFTER `reset_token_expira`",
+=======
+    } catch (Exception $e) {
+        error_log('Error asegurando tabla auth_intentos: ' . $e->getMessage());
+    }
+
+    $columnasRequeridas = [
+        'totp_secret'        => "ALTER TABLE `administradores` ADD COLUMN `totp_secret` VARCHAR(64) NULL AFTER `activo`",
+        'totp_activo'        => "ALTER TABLE `administradores` ADD COLUMN `totp_activo` TINYINT(1) NOT NULL DEFAULT 0 AFTER `totp_secret`",
+        'totp_ultimo_step'   => "ALTER TABLE `administradores` ADD COLUMN `totp_ultimo_step` BIGINT NULL AFTER `totp_activo`",
+        'ultimo_login'       => "ALTER TABLE `administradores` ADD COLUMN `ultimo_login` DATETIME NULL AFTER `totp_ultimo_step`",
+>>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
     ];
 
     try {
@@ -300,12 +334,16 @@ function asegurarEsquemaSeguridad(PDO $pdo): void
         while ($col = $stmtCols->fetch(PDO::FETCH_ASSOC)) {
             $existentes[$col['Field']] = true;
         }
+<<<<<<< HEAD
         $agregadoCorreo = empty($existentes['correo']);
+=======
+>>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
         foreach ($columnasRequeridas as $campo => $sqlAlter) {
             if (empty($existentes[$campo])) {
                 $pdo->exec($sqlAlter);
             }
         }
+<<<<<<< HEAD
         if ($agregadoCorreo) {
             try {
                 $pdo->exec("ALTER TABLE `administradores` ADD UNIQUE KEY `uk_admin_correo` (`correo`)");
@@ -748,6 +786,13 @@ function verificarCodigo2FA(PDO $pdo, int $adminId, string $codigoIngresado): ar
     return ['ok' => true, 'mensaje' => 'Código verificado correctamente.'];
 }
 
+=======
+    } catch (Exception $e) {
+        error_log('Error asegurando columnas de seguridad en administradores: ' . $e->getMessage());
+    }
+}
+
+>>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
 function verificarRateLimit(PDO $pdo, array $claves, int $maxIntentos = 5, int $bloqueoSegundos = 900): ?int
 {
     asegurarEsquemaSeguridad($pdo);
@@ -825,6 +870,7 @@ function limpiarIntentosFallidos(PDO $pdo, array $claves): void
 }
 
 // =========================================================================
+<<<<<<< HEAD
 // ENVÍO SEGURO DE CÓDIGO DE VERIFICACIÓN POR CORREO (SMTP / mail())
 // =========================================================================
 
@@ -1012,4 +1058,100 @@ function enviarCorreoCodigoRecuperacion(string $destinatario, string $nombre, st
         ];
     }
     return ['ok' => true, 'error' => ''];
+=======
+// TOTP 2FA (RFC 6238) - Compatible con Google Authenticator / Authy / MS Auth
+// =========================================================================
+
+function base32Encode(string $data): string
+{
+    $alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+    $binary = '';
+    $len = strlen($data);
+    for ($i = 0; $i < $len; $i++) {
+        $binary .= str_pad(decbin(ord($data[$i])), 8, '0', STR_PAD_LEFT);
+    }
+    $output = '';
+    $chunks = str_split($binary, 5);
+    foreach ($chunks as $chunk) {
+        if (strlen($chunk) < 5) {
+            $chunk = str_pad($chunk, 5, '0', STR_PAD_RIGHT);
+        }
+        $output .= $alphabet[bindec($chunk)];
+    }
+    return $output;
+}
+
+function base32Decode(string $base32): string
+{
+    $alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+    $clean = strtoupper(preg_replace('/[^A-Z2-7]/', '', $base32));
+    $binary = '';
+    $len = strlen($clean);
+    for ($i = 0; $i < $len; $i++) {
+        $pos = strpos($alphabet, $clean[$i]);
+        if ($pos === false) {
+            continue;
+        }
+        $binary .= str_pad(decbin($pos), 5, '0', STR_PAD_LEFT);
+    }
+    $bytes = '';
+    $octets = str_split($binary, 8);
+    foreach ($octets as $octet) {
+        if (strlen($octet) === 8) {
+            $bytes .= chr(bindec($octet));
+        }
+    }
+    return $bytes;
+}
+
+function generarSecretoTotp(int $numBytes = 20): string
+{
+    return base32Encode(random_bytes($numBytes));
+}
+
+function calcularCodigoTotp(string $secretBase32, int $timeSlice): string
+{
+    $secretKey = base32Decode($secretBase32);
+    if ($secretKey === '') {
+        return '';
+    }
+    $timeBytes = pack('N*', 0) . pack('N*', $timeSlice);
+    $hmac = hash_hmac('sha1', $timeBytes, $secretKey, true);
+    $offset = ord(substr($hmac, -1)) & 0x0F;
+    $part = substr($hmac, $offset, 4);
+    $value = unpack('N', $part)[1] & 0x7FFFFFFF;
+    return str_pad((string)($value % 1000000), 6, '0', STR_PAD_LEFT);
+}
+
+function verificarCodigoTotp(string $secretBase32, string $code, ?int $ultimoStepUsado = null, int $discrepancy = 1): ?int
+{
+    $cleanCode = preg_replace('/\s+/', '', $code);
+    if (!preg_match('/^\d{6}$/', $cleanCode)) {
+        return null;
+    }
+
+    $currentTimeSlice = (int)floor(time() / 30);
+    for ($i = -$discrepancy; $i <= $discrepancy; $i++) {
+        $slice = $currentTimeSlice + $i;
+        if ($ultimoStepUsado !== null && $slice <= $ultimoStepUsado) {
+            continue;
+        }
+        $expected = calcularCodigoTotp($secretBase32, $slice);
+        if ($expected !== '' && hash_equals($expected, $cleanCode)) {
+            return $slice;
+        }
+    }
+    return null;
+}
+
+function construirUriTotp(string $usuario, string $secretBase32, string $issuer = 'GESMujer Plataforma'): string
+{
+    $label = rawurlencode($issuer . ':' . $usuario);
+    return sprintf(
+        'otpauth://totp/%s?secret=%s&issuer=%s&algorithm=SHA1&digits=6&period=30',
+        $label,
+        rawurlencode($secretBase32),
+        rawurlencode($issuer)
+    );
+>>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
 }

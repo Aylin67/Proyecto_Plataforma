@@ -1,7 +1,10 @@
 # Archivos locales con credenciales y secretos (no subir a Git)
 api/config.php
+<<<<<<< HEAD
 api/conexion.php
 schema.sql
 index.php
+=======
+>>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
 .env
 .env.local

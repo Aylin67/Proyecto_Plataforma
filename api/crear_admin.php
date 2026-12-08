@@ -1,11 +1,16 @@
 <?php
+<<<<<<< HEAD
 // Crea o actualiza la cuenta única administrativa desde consola (nunca desde la web ni en código).
+=======
+// Crea o restablece una cuenta administrativa desde la consola, nunca desde la web.
+>>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
 
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit;
 }
 
+<<<<<<< HEAD
 require_once __DIR__ . '/conexion.php';
 require_once __DIR__ . '/security.php';
 asegurarEsquemaSeguridad($pdo);
@@ -76,12 +81,34 @@ if ($passwordManual === '') {
 }
 
 if (!$mantenerPasswordActual && $passwordHash === false) {
+=======
+$usuario = $argv[1] ?? 'admin';
+$nombre = $argv[2] ?? 'Administradora General GESMujer';
+
+if (!preg_match('/\A[A-Za-z0-9._-]{1,50}\z/', $usuario)) {
+    fwrite(STDERR, "El usuario solo puede contener letras, números, punto, guion y guion bajo (máximo 50 caracteres).\n");
+    exit(1);
+}
+
+if (trim($nombre) === '' || strlen($nombre) > 100) {
+    fwrite(STDERR, "El nombre debe tener entre 1 y 100 caracteres.\n");
+    exit(1);
+}
+
+require_once __DIR__ . '/conexion.php';
+
+$password = bin2hex(random_bytes(24)) . 'Aa7!';
+$passwordHash = password_hash($password, PASSWORD_DEFAULT);
+
+if ($passwordHash === false) {
+>>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
     fwrite(STDERR, "No fue posible generar el hash de la contraseña.\n");
     exit(1);
 }
 
 try {
     $pdo->beginTransaction();
+<<<<<<< HEAD
     $stmt = $pdo->query("SELECT id_admin FROM administradores ORDER BY id_admin ASC LIMIT 1 FOR UPDATE");
     $admin = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -122,11 +149,28 @@ try {
         $stmt->execute([
             ':usuario' => $usuario,
             ':correo'  => $correo,
+=======
+    $stmt = $pdo->prepare("SELECT id_admin FROM administradores WHERE usuario = :usuario LIMIT 1 FOR UPDATE");
+    $stmt->execute([':usuario' => $usuario]);
+    $admin = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if ($admin) {
+        $stmt = $pdo->prepare("UPDATE administradores SET password_hash = :hash WHERE id_admin = :id");
+        $stmt->execute([':hash' => $passwordHash, ':id' => (int)$admin['id_admin']]);
+    } else {
+        $stmt = $pdo->prepare("
+            INSERT INTO administradores (usuario, password_hash, nombre_completo, activo)
+            VALUES (:usuario, :hash, :nombre, 1)
+        ");
+        $stmt->execute([
+            ':usuario' => $usuario,
+>>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
             ':hash'    => $passwordHash,
             ':nombre'  => $nombre,
         ]);
     }
 
+<<<<<<< HEAD
     $pdo->exec("DELETE FROM auth_intentos");
     $pdo->commit();
 
@@ -138,6 +182,11 @@ try {
     } else {
         fwrite(STDOUT, "Tu contraseña se guardó cifrada (bcrypt) en la base de datos.\n");
     }
+=======
+    $pdo->commit();
+    fwrite(STDOUT, "Usuario: {$usuario}\nContraseña generada (guárdala ahora): {$password}\n");
+    fwrite(STDOUT, "La contraseña se guarda únicamente como hash en la base de datos.\n");
+>>>>>>> 816d154a3e9b2c15ea15e254fdbc1c4d4eb40920
 } catch (Throwable $e) {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
