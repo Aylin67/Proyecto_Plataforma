@@ -2489,7 +2489,7 @@ function renderizarDesocupacionOaxaca() {
             });
         }
 
-        // 4. Condición de comprensión de lengua indígena en mujeres no hablantes (Censo 2020 - Etnicidad 4)
+        // 4. Condición de comprensión de lengua indígena en mujeres no hablantes 
         const ctx3 = document.getElementById('canvasLenguasComprension');
         if (ctx3) {
             const compEntiende = saved['lenguas_comp_entiende'] !== undefined ? Number(saved['lenguas_comp_entiende']) : 9.76;
@@ -2576,8 +2576,8 @@ function renderizarDesocupacionOaxaca() {
 
 
     // ABRIR MODAL TEMÁTICO
-    
-    // RENDERIZADO DE LAS GRÁFICAS DE VIOLENCIA (INEGI ENDIREH)
+
+    // RENDERIZADO DE LAS GRÁFICAS DE VIOLENCIA 
     function renderizarViolenciaINEGI() {
         if (chartViolenciaFamiliar) { chartViolenciaFamiliar.destroy(); chartViolenciaFamiliar = null; }
 
@@ -2589,7 +2589,7 @@ function renderizarDesocupacionOaxaca() {
 
         const paletteAnios = ['#c2185b', '#7b1fa2', '#00897b', '#e65100'];
 
-        // 1. PREVALENCIA POR TIPO DE VIOLENCIA EN EL ÁMBITO FAMILIAR (Ventana de 4 años)
+        // 1. PREVALENCIA POR TIPO DE VIOLENCIA EN EL ÁMBITO FAMILIAR 
         const ctx0 = document.getElementById('canvasViolenciaFamiliar');
         if (ctx0) {
             const famAnios = (Array.isArray(saved.fam_anios) && saved.fam_anios.length > 0)
@@ -2701,7 +2701,7 @@ function renderizarDesocupacionOaxaca() {
             });
         }
 
-        // 2. DEFUNCIONES POR CAUSAS EXTERNAS EN MUJERES (Ventana de 4 años)
+        // 2. DEFUNCIONES POR CAUSAS EXTERNAS EN MUJERES
         if (chartViolenciaDefunciones) { chartViolenciaDefunciones.destroy(); chartViolenciaDefunciones = null; }
 
         const ctxDef = document.getElementById('canvasViolenciaDefunciones');
@@ -2823,7 +2823,7 @@ function renderizarDesocupacionOaxaca() {
             }
         }
 
-        // 3. PREVALENCIA DE VIOLENCIA DURANTE LA INFANCIA (Ventana de 4 años)
+        // 3. PREVALENCIA DE VIOLENCIA DURANTE LA INFANCIA 
         if (chartViolenciaInfancia) { chartViolenciaInfancia.destroy(); chartViolenciaInfancia = null; }
 
         const ctxInf = document.getElementById('canvasViolenciaInfancia');
@@ -2945,7 +2945,7 @@ function renderizarDesocupacionOaxaca() {
             }
         }
 
-        // 4. PREVALENCIA TOTAL DE VIOLENCIA A LO LARGO DE LA VIDA (Colores diferentes por año)
+        // 4. PREVALENCIA TOTAL DE VIOLENCIA A LO LARGO DE LA VIDA 
         if (chartViolenciaVida) { chartViolenciaVida.destroy(); chartViolenciaVida = null; }
 
         const ctxVida = document.getElementById('canvasViolenciaVida');
@@ -3057,7 +3057,7 @@ function renderizarDesocupacionOaxaca() {
     let chartCiberacosoMedios = null;
     let chartCiberacosoEscolaridad = null;
 
-    // RENDERIZADO DE GRÁFICA DE CIBERACOSO (INEGI · MOCIBA 2025)
+    // RENDERIZADO DE GRÁFICA DE CIBERACOSO 
     function renderizarCiberacosoINEGI() {
         if (typeof Chart === 'undefined') return;
 
@@ -3101,11 +3101,11 @@ function renderizarDesocupacionOaxaca() {
             ];
             const dataVals = [est, inf, sup, cv, err];
             const colores = [
-                '#d81b60', // Estimación puntual (rosa mexicano / magenta)
-                '#7b1fa2', // Límite inferior (morado)
-                '#ad1457', // Límite superior (rosa profundo)
-                '#00897b', // Coeficiente de variación (verde azulado)
-                '#e65100'  // Error estándar (naranja)
+                '#d81b60', 
+                '#7b1fa2', 
+                '#ad1457', 
+                '#00897b', 
+                '#e65100'  
             ];
 
             chartCiberacosoPrincipal = new Chart(ctx.getContext('2d'), {
@@ -3189,9 +3189,9 @@ function renderizarDesocupacionOaxaca() {
             console.error('Error al renderizar canvasCiberacosoPrincipal:', err);
         }
 
-        // ========================================================
+        
         // 2. RENDERIZADO DE GRÁFICA 2: TIPO DE PERSONA (CUADRO 1.27)
-        // ========================================================
+        
         const ctxTipo = document.getElementById('canvasCiberacosoTipoPersona');
         if (ctxTipo) {
             try {
@@ -3312,9 +3312,9 @@ function renderizarDesocupacionOaxaca() {
             }
         }
 
-        // ========================================================
-        // 3. RENDERIZADO DE GRÁFICA 3: SITUACIONES Y MEDIO DIGITAL (CUADRO 1.45)
-        // ========================================================
+        
+        // 3. RENDERIZADO DE GRÁFICA 3: SITUACIONES Y MEDIO DIGITAL
+       
         const ctxMedios = document.getElementById('canvasCiberacosoMedios');
         if (ctxMedios) {
             try {
@@ -3484,9 +3484,8 @@ function renderizarDesocupacionOaxaca() {
             }
         }
 
-        // ========================================================
-        // 4. RENDERIZADO DE GRÁFICA 4: NIVEL DE ESCOLARIDAD (CUADRO 1.46)
-        // ========================================================
+        // 4. RENDERIZADO DE GRÁFICA 4: NIVEL DE ESCOLARIDAD 
+      
         const ctxEsc = document.getElementById('canvasCiberacosoEscolaridad');
         if (ctxEsc) {
             try {
@@ -3902,7 +3901,7 @@ function renderizarDesocupacionOaxaca() {
         return _cisgesPromise;
     }
 
-    // Precarga automática en vivo de las 6 dimensiones de CISGES (aplicando caché al instante si existe)
+    // Precarga automática en vivo de las dimensiones de CISGES (aplicando caché al instante si existe)
     try {
         const rawCache = sessionStorage.getItem(CISGES_CACHE_KEY);
         if (rawCache) {
