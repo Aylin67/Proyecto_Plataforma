@@ -455,9 +455,8 @@ if ($action === 'reset_password') {
     }
 }
 
-// =========================================================================
-// ACCIONES AUTENTICADAS (REQUIEREN SESIÓN ACTIVA Y DISPOSITIVO NO REVOCADO)
-// =========================================================================
+// ACCIONES AUTENTICADAS REQUIEREN SESIÓN ACTIVA Y DISPOSITIVO NO REVOCADO
+
 if (!validarSesionYDispositivoActivo($pdo)) {
     responderJson(401, ['status' => 'error', 'mensaje' => 'Sesión o dispositivo no autorizado. Inicia sesión nuevamente.']);
 }

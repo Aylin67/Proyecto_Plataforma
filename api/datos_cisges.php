@@ -1,5 +1,5 @@
 <?php
-// api/datos_cisges.php - Provee los valores base de Plataforma más los incrementos sincronizados desde CISGES (datos_indicadores)
+// api/datos_cisges.php - Provee los valores base de Plataforma más los incrementos sincronizados desde CISGES 
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-cache, no-store, must-revalidate');
@@ -38,9 +38,9 @@ function sumarIndicadorSincronizado(PDO $pdo, string $indicador): int
 }
 
 try {
-    // -------------------------------------------------------------
+    
     // 1. DIMENSIÓN: FEMINICIDIOS (valores base + sincronizados)
-    // -------------------------------------------------------------
+    
     $femCounts = [
         'Valles Centrales' => 28,
         'Istmo'            => 43,
@@ -65,10 +65,9 @@ try {
     $femTotal  = array_sum($femCounts);
     $femLabels = array_keys($femCounts);
     $femData   = array_values($femCounts);
+    
+    // 2. DIMENSIÓN: ATENDIDAS 
 
-    // -------------------------------------------------------------
-    // 2. DIMENSIÓN: ATENDIDAS (valores base [4, 2, 2, 27] + sincronizados)
-    // -------------------------------------------------------------
     $atendidasData = [4, 2, 2, 27];
     $atendidasData[0] = max(0, $atendidasData[0] + sumarIndicadorSincronizado($pdo, 'atendidas') + sumarIndicadorSincronizado($pdo, 'atendidas_mujeres_adultas'));
     $atendidasData[1] = max(0, $atendidasData[1] + sumarIndicadorSincronizado($pdo, 'atendidas_adolescentes'));
@@ -76,9 +75,8 @@ try {
     $atendidasData[3] = max(0, $atendidasData[3] + sumarIndicadorSincronizado($pdo, 'atendidas_ninas_ninos'));
     $totalAtendidas = array_sum($atendidasData);
 
-    // -------------------------------------------------------------
-    // 3. DIMENSIÓN: PSICOLOGÍA (valores base [0, 0, 0, 0] + sincronizados)
-    // -------------------------------------------------------------
+    // 3. DIMENSIÓN: PSICOLOGÍA 
+
     $psicLabels = ["Asesoría inicial", "Terapia continua", "Contención en crisis", "Canalización clínica"];
     $psicData   = [0, 0, 0, 0];
     $psicData[0] = max(0, $psicData[0] + sumarIndicadorSincronizado($pdo, 'psicologia'));
@@ -87,9 +85,9 @@ try {
     $psicData[3] = max(0, $psicData[3] + sumarIndicadorSincronizado($pdo, 'psicologia_canalizacion'));
     $psicTotal  = array_sum($psicData);
 
-    // -------------------------------------------------------------
-    // 4. DIMENSIÓN: JUICIOS Y ASESORÍA LEGAL (valores base + sincronizados)
-    // -------------------------------------------------------------
+    
+    // 4. DIMENSIÓN: JUICIOS Y ASESORÍA LEGAL 
+
     $juiciosLabels = ["Asesoría legal", "Pensión alimenticia", "Guarda y custodia", "Divorcio incausado", "Órdenes de protección"];
     $juiciosData   = [0, 0, 0, 0, 0];
     $juiciosData[0] = max(0, $juiciosData[0] + sumarIndicadorSincronizado($pdo, 'juicios'));
@@ -99,9 +97,9 @@ try {
     $juiciosData[4] = max(0, $juiciosData[4] + sumarIndicadorSincronizado($pdo, 'juicios_ordenes'));
     $juiciosTotal  = array_sum($juiciosData);
 
-    // -------------------------------------------------------------
-    // 5. DIMENSIÓN: TALLERES Y CAPACITACIÓN COMUNITARIA (valores base + sincronizados)
-    // -------------------------------------------------------------
+    
+    // 5. DIMENSIÓN: TALLERES Y CAPACITACIÓN COMUNITARIA
+
     $talleresData = [0, 0, 0, 0];
     $talleresData[0] = max(0, $talleresData[0] + sumarIndicadorSincronizado($pdo, 'talleres'));
     $talleresData[1] = max(0, $talleresData[1] + sumarIndicadorSincronizado($pdo, 'talleres_diplomados'));
@@ -109,9 +107,9 @@ try {
     $talleresData[3] = max(0, $talleresData[3] + sumarIndicadorSincronizado($pdo, 'talleres_modulos'));
     $totalTalleres = array_sum($talleresData);
 
-    // -------------------------------------------------------------
-    // 6. DIMENSIÓN: PROYECTOS INSTITUCIONALES Y FONDOS (valores base + sincronizados)
-    // -------------------------------------------------------------
+    
+    // 6. DIMENSIÓN: PROYECTOS INSTITUCIONALES Y FONDOS 
+    
     $proyectosData = [0, 0, 0];
     $proyectosData[0] = max(0, $proyectosData[0] + sumarIndicadorSincronizado($pdo, 'proyectos'));
     $proyectosData[1] = max(0, $proyectosData[1] + sumarIndicadorSincronizado($pdo, 'proyectos_concluidos'));

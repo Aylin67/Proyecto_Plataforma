@@ -1,5 +1,5 @@
 <?php
-// api/security.php - Utilidades centralizadas de seguridad, sesiones, CSRF, anti-bots y recuperación por correo
+// api/security.php - Utilidades centralizadas de seguridad, sesiones,  y recuperación por correo
 
 function esConexionHttps(): bool
 {
@@ -824,9 +824,8 @@ function limpiarIntentosFallidos(PDO $pdo, array $claves): void
     }
 }
 
-// =========================================================================
-// ENVÍO SEGURO DE CÓDIGO DE VERIFICACIÓN POR CORREO (SMTP / mail())
-// =========================================================================
+
+// ENVÍO SEGURO DE CÓDIGO DE VERIFICACIÓN POR CORREO (gmail)
 
 function leerRespuestaSmtp($socket): string
 {

@@ -305,7 +305,7 @@
             tituloSecundario.innerHTML = '<i class="fa-solid fa-chart-pie me-1"></i> ' + (data.graficaSecundaria.titulo || 'Distribución');
         }
 
-        // === LECTURA DE DATOS (debajo del KPI morado) ===
+        // === LECTURA DE DATOS debajo del KPI morado ===
         const analisisCard = document.getElementById('modalTematicoAnalisisCard');
         if (analisisCard) {
             if (data.analisis) {
@@ -409,7 +409,7 @@
             });
         }
     }
-    // RENDERIZADO DE LAS 4 GRÁFICAS DE SALUD (INEGI EDR 2025)
+    // RENDERIZADO DE LAS  GRÁFICAS DE SALUD (INEGI EDR 2025)
    
     let chartSaludCausas = null;
     let chartSaludSuicidio = null;
@@ -437,7 +437,7 @@
     let chartViolenciaInfancia = null;
     let chartViolenciaVida = null;
 
-    // 1. TOP 10 CAUSAS DE DEFUNCIÓN EN MUJERES EN OAXACA (DATOS REALES INEGI EDR 2025)
+    // 1. TOP 10 CAUSAS DE DEFUNCIÓN EN MUJERES EN OAXACA 
     const causasNombresCompletos = [
         'Enfermedades endocrinas y metabólicas',
         'Enfermedades isquémicas del corazón',
@@ -486,7 +486,7 @@
             return Number.isFinite(valor) ? valor : valorPredeterminado;
         };
 
-        // 1. 10 Principales Causas de Defunción en Mujeres (GRÁFICA DE BARRAS)
+        // 1. 10 Principales Causas de Defunción en Mujeres 
         const ctx0 = document.getElementById('canvasSaludCausas');
         if (ctx0) {
             const causasValoresActuales = [
@@ -579,7 +579,7 @@
             });
         }
 
-        // 2. Suicidio por Causa (INEGI EDR 2025 - Mujeres)
+        // 2. Suicidio por Causa 
         const ctx1 = document.getElementById('canvasSaludSuicidio');
         if (ctx1) {
             const suicidioCausasNombres = [
@@ -1085,7 +1085,7 @@
     }
 
     
-    // RENDERIZADO DE LAS 5 GRÁFICAS DE EDUCACIÓN (INEGI )
+    // RENDERIZADO DE LAS  GRÁFICAS DE EDUCACIÓN (INEGI )
     
     function renderizarEducacionINEGI() {
         if (chartEduAptitud) { chartEduAptitud.destroy(); chartEduAptitud = null; }
@@ -1501,7 +1501,7 @@
             });
         }
     }
-    // RENDERIZADO DE LAS 2 GRÁFICAS DE VIVIENDA 
+    // RENDERIZADO DE LAS  GRÁFICAS DE VIVIENDA 
     
     function renderizarViviendaINEGI() {
         if (chartVivServicios) { chartVivServicios.destroy(); chartVivServicios = null; }
@@ -1796,7 +1796,7 @@ function renderizarDesocupacionOaxaca() {
     });
 }
 
-    // 4. INGRESO CORRIENTE PROMEDIO TRIMESTRAL SEGÚN RUBROS (DATOS REALES INEGI ENIGH OAXACA)
+    // 4. INGRESO CORRIENTE PROMEDIO TRIMESTRAL SEGÚN RUBROS 
     function renderizarIngresoINEGI() {
         if (typeof Chart === 'undefined') return;
 
@@ -1838,7 +1838,7 @@ function renderizarDesocupacionOaxaca() {
                         label: 'Ingreso promedio trimestral ($ MXN)',
                         data: ingRubrosData,
                         backgroundColor: [
-                            '#2e7d32',
+                            '#dadf8c',
                             '#0288d1',
                             '#7b1fa2',
                             '#f57c00',
@@ -1910,7 +1910,7 @@ function renderizarDesocupacionOaxaca() {
             });
         }
 
-        // 2. TASA DE DESOCUPACIÓN TOTAL TRIMESTRAL SEGÚN ENTIDAD FEDERATIVA (ENOE OAXACA 2023-2026)
+        // 2. TASA DE DESOCUPACIÓN TOTAL TRIMESTRAL SEGÚN ENTIDAD FEDERATIVA 
         if (chartIngresoDesocupacion) {
             chartIngresoDesocupacion.destroy();
             chartIngresoDesocupacion = null;
@@ -1934,7 +1934,7 @@ function renderizarDesocupacionOaxaca() {
                 '2025_1': 1.63, '2025_2': 1.08, '2025_3': 1.66, '2025_4': 1.32,
                 '2026_1': 1.16, '2026_2': 0.80
             };
-            const coloresDesoc = ['#95d5b2', '#90e0ef', '#d8b4e2', '#ffb4a2'];
+            const coloresDesoc = ['#38e385', '#49d7f0', '#cd87e0', '#f5896e'];
             const romanos = ['I', 'II', 'III', 'IV'];
             const labelsDesoc = [];
             const valsDesoc = [];
@@ -2185,7 +2185,7 @@ function renderizarDesocupacionOaxaca() {
         }
     }
 
-    // RENDERIZADO DE LAS 4 GRÁFICAS DE LENGUAS INDÍGENAS (INEGI)
+    // RENDERIZADO DE LAS GRÁFICAS DE LENGUAS INDÍGENAS (INEGI)
     function renderizarLenguasINEGI() {
         if (chartLenguasMonolingues) { chartLenguasMonolingues.destroy(); chartLenguasMonolingues = null; }
         if (chartLenguasCondicion) { chartLenguasCondicion.destroy(); chartLenguasCondicion = null; }
@@ -2198,7 +2198,7 @@ function renderizarDesocupacionOaxaca() {
             if (raw) saved = JSON.parse(raw);
         } catch(e) {}
 
-        // 1. Población de 3 años y más hablante de lengua indígena que no habla español (Ventana de hasta 4 años)
+        // 1. Población de 3 años y más hablante de lengua indígena que no habla español 
         const ctx0 = document.getElementById('canvasLenguasMonolingues');
         if (ctx0) {
             const anios = (Array.isArray(saved.mono_anios) && saved.mono_anios.length > 0)
@@ -2282,7 +2282,7 @@ function renderizarDesocupacionOaxaca() {
             });
         }
 
-        // 2. Población de 3 años y más según condición de habla indígena (Intercensal 2025)
+        // 2. Población de 3 años y más según condición de habla indígena 
         const ctx1 = document.getElementById('canvasLenguasCondicion');
         if (ctx1) {
             const condSi = saved['lenguas_cond_si'] !== undefined ? Number(saved['lenguas_cond_si']) : 29.39;
@@ -2363,7 +2363,7 @@ function renderizarDesocupacionOaxaca() {
             });
         }
 
-        // 3. Autoadscripción indígena en mujeres según condición de habla (Censo 2020 - Etnicidad 2)
+        // 3. Autoadscripción indígena en mujeres según condición de habla 
         const ctx2 = document.getElementById('canvasLenguasAutoadscripcion');
         if (ctx2) {
             const autoHablaSi = saved['lenguas_auto_habla_si'] !== undefined ? Number(saved['lenguas_auto_habla_si']) : 97.76;

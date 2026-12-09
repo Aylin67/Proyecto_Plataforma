@@ -1,5 +1,5 @@
 <?php
-// Crea o actualiza la cuenta única administrativa desde consola (nunca desde la web ni en código).
+// Crea o actualiza la cuenta única administrativa desde consola nunca desde la web ni en código.
 
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);

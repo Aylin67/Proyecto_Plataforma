@@ -27,7 +27,7 @@ $verEstilos = @filemtime(__DIR__ . '/assets/css/estilos.css') ?: '20261202_ui_v4
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GESMujer | Plataforma Ciudadana de Transparencia e Indicadores de Género</title>
+    <title>GESMujer | Plataforma Web de Transparencia e Indicadores Públicos para GESMujer</title>
     <script>
         window.__ADMIN_SESION_INICIAL = <?= json_encode($adminSesionInicial, JSON_UNESCAPED_UNICODE) ?>;
         (function() {
@@ -56,6 +56,7 @@ $verEstilos = @filemtime(__DIR__ . '/assets/css/estilos.css') ?: '20261202_ui_v4
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script defer src="assets/js/mexico_estados.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script defer src="assets/js/tarjetas.js?v=<?= $verTarjetas ?>"></script>
     <script defer src="assets/js/admin_datos.js?v=<?= $verAdminDatos ?>"></script>
     <link rel="stylesheet" href="assets/css/estilos.css?v=<?= $verEstilos ?>">
@@ -92,7 +93,7 @@ $verEstilos = @filemtime(__DIR__ . '/assets/css/estilos.css') ?: '20261202_ui_v4
     Durante más de 45 años hemos acompañado a niñas,
     jóvenes y mujeres en la defensa de sus derechos humanos,
     ofreciendo atención psicológica,asesoría jurídica
-    y acompañamiento comunitario en las 8 regiones del estado.
+    y acompañamiento comunitario en el estado.
     Trabajamos por una sociedad libre de violencia,
     con igualdad sustantiva y con las mujeres en el centro de la toma de decisiones.</p>
 
@@ -606,7 +607,7 @@ $verEstilos = @filemtime(__DIR__ . '/assets/css/estilos.css') ?: '20261202_ui_v4
 
                 <div class="modal-body modal-nacional-body">
 
-                    <!-- LAYOUT ESTÁNDAR (DIMENSIONES CISGES) -->
+                    <!-- LAYOUT ESTÁNDAR DIMENSIONES CISGES -->
                     <div id="layoutTematicoEstandar" class="row g-4 align-items-stretch">
                         
                         <div class="col-12 col-xl-7 col-lg-6">
@@ -858,7 +859,7 @@ $verEstilos = @filemtime(__DIR__ . '/assets/css/estilos.css') ?: '20261202_ui_v4
                             </div>
                         </div>
 
-                        <!-- 6. DEFUNCIONES INFANTILES REGISTRADAS (PURAS NIÑAS) -->
+                        <!-- 6. DEFUNCIONES INFANTILES REGISTRADAS  -->
                         <div class="row g-4 align-items-stretch mb-4 salud-row-2024" data-salud-grupo="2024">
                             <!-- DIVISIÓN 1: GRÁFICA -->
                             <div class="col-12 col-xl-7 col-lg-6">
@@ -1372,7 +1373,7 @@ La alfabetización en la infancia y la adolescencia constituye un indicador fund
                                         <div>
                                             <h6 class="modal-nacional-titulo-seccion mb-1" style="color: #4a154b; font-weight: 700;">
                                                 <i class="fa-solid fa-briefcase me-2" style="color: #2e7d32;"></i>
-                                                Posición en la ocupación de las mujeres trabajadoras en Oaxaca (2006-2021)
+                                                Posición en la ocupación de las mujeres trabajadoras en Oaxaca 
                                             </h6>
                                         </div>
                                         <span class="badge bg-light text-secondary border px-2 py-1 flex-shrink-0">INEGI · ENDIREH</span>
@@ -2109,11 +2110,10 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
 
             </div> <!-- modal-content -->
         </div> <!-- modal-dialog -->
-    </div> <!-- modalTematico -->
-    
-
+    </div> 
+    <!-- modalTematico -->
     <!-- MODAL ACCESO ADMINISTRADORA (PIN / LOGIN CON CONTRASEÑA)  -->
-    <!-- ======================================================== -->
+
     <div class="modal" id="modalAdminPin" tabindex="-1" aria-labelledby="modalAdminPinLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered" style="max-width: 400px;">
             <div class="modal-content border-0 shadow-lg admin-pin-card">
@@ -2136,18 +2136,18 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                         <p class="small text-muted mb-3">
                             Acceso seguro verificado
                         </p>
-                        <form id="formAdminLogin" action="javascript:void(0)" autocomplete="off" onsubmit="return AdminDatosUI.verificarPin(event);">
-                            <div style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;" aria-hidden="true">
-                                <label for="inputAdminWebsite">Sitio web</label>
-                                <input type="text" id="inputAdminWebsite" name="website" tabindex="-1" autocomplete="off">
-                            </div>
+                        <div style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;" aria-hidden="true">
+                            <label for="inputAdminWebsite">Sitio web</label>
+                            <input type="text" id="inputAdminWebsite" name="website" tabindex="-1" autocomplete="off">
+                        </div>
+                        <form id="formAdminLogin" action="api/admin_auth.php" method="post" autocomplete="on" onsubmit="return AdminDatosUI.verificarPin(event);">
                             <div class="mb-2 text-start">
                                 <label for="inputAdminUsername" class="form-label small fw-bold text-muted mb-1">Correo electrónico o usuario:</label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-white" style="border-right: none; color: #682260;">
                                         <i class="fa-solid fa-envelope"></i>
                                     </span>
-                                    <input type="text" name="username" id="inputAdminUsername" class="form-control" style="border-left: none;" placeholder="correo@ejemplo.com" autocomplete="username email" required autofocus>
+                                    <input type="text" name="username" id="inputAdminUsername" class="form-control" style="border-left: none;" placeholder="correo@ejemplo.com" autocomplete="username" inputmode="email" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" required autofocus>
                                 </div>
                             </div>
                             <div class="mb-3 text-start">
@@ -2156,8 +2156,8 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                     <span class="input-group-text bg-white" style="border-right: none; color: #682260;">
                                         <i class="fa-solid fa-key"></i>
                                     </span>
-                                    <input type="password" name="password" id="inputAdminPin" class="form-control" style="border-left: none; border-right: none;" placeholder="Ingresa tu contraseña" autocomplete="current-password" required>
-                                    <button type="button" class="btn input-group-text admin-password-toggle" onclick="AdminDatosUI.alternarVisibilidadPassword('inputAdminPin', 'togglePasswordIcon')" title="Mostrar u ocultar contraseña">
+                                    <input type="password" name="password" id="inputAdminPin" class="form-control" style="border-left: none; border-right: none;" placeholder="Ingresa tu contraseña" autocomplete="current-password" enterkeyhint="done" required>
+                                    <button type="button" id="btnToggleAdminPin" class="btn input-group-text admin-password-toggle" aria-pressed="false" aria-label="Mostrar u ocultar contraseña" onclick="AdminDatosUI.alternarVisibilidadPassword('inputAdminPin', 'togglePasswordIcon', this)" title="Mostrar u ocultar contraseña">
                                         <i class="fa-solid fa-eye" id="togglePasswordIcon"></i>
                                     </button>
                                 </div>
@@ -2311,9 +2311,8 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
     </div>
 
 
-    <!-- ======================================================== -->
     <!-- MODAL PRINCIPAL: PANEL DE CONTROL Y ADMINISTRADOR SAAS  -->
-    <!-- ======================================================== -->
+   
     <div class="modal" id="modalAdmin" tabindex="-1" aria-labelledby="modalAdminLabel" aria-hidden="true">
         <div class="modal-dialog modal-fullscreen">
             <div class="modal-content admin-fullscreen-content border-0 p-0">
@@ -2443,22 +2442,12 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                         <i class="fa-solid fa-chevron-right menu-chevron"></i>
                                     </button>
                                 </li>
-                                <!-- ACTUALIZACIÓN DE FUENTES Y METADATOS (5 DIMENSIONES) -->
+                                <!-- ACTUALIZACIÓN DE FUENTES Y METADATOS  -->
                                 <li class="admin-menu-item">
                                     <button type="button" class="admin-menu-btn" data-cat="fuentes" onclick="AdminMenuDashboard.seleccionar('fuentes')">
                                         <div class="admin-btn-left">
                                             <i class="fa-solid fa-book-bookmark menu-icon"></i>
                                             <span class="menu-label">Fuentes Oficiales</span>
-                                        </div>
-                                        <i class="fa-solid fa-chevron-right menu-chevron"></i>
-                                    </button>
-                                </li>
-                                <!-- SEGURIDAD DE CUENTA -->
-                                <li class="admin-menu-item">
-                                    <button type="button" class="admin-menu-btn" data-cat="seguridad" onclick="AdminMenuDashboard.seleccionar('seguridad')">
-                                        <div class="admin-btn-left">
-                                            <i class="fa-solid fa-shield-halved menu-icon"></i>
-                                            <span class="menu-label">Seguridad</span>
                                         </div>
                                         <i class="fa-solid fa-chevron-right menu-chevron"></i>
                                     </button>
@@ -2487,8 +2476,8 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                     <button type="button" class="btn-topbar-action" onclick="AdminDatosUI.deshacerCambioPrevio()" title="Deshacer último cambio">
                                         <i class="fa-solid fa-rotate-left"></i> Deshacer
                                     </button>
-                                    <button type="button" class="btn-topbar-action" onclick="AdminDatosUI.exportarCategoria()" title="Respaldar todos los campos de la categoría seleccionada">
-                                        <i class="fa-solid fa-download"></i> Respaldar categoría
+                                    <button type="button" class="btn-topbar-action" onclick="AdminDatosUI.exportarCategoria()" title="Respaldar todas las gráficas y secciones de la categoría seleccionada en Excel">
+                                        <i class="fa-solid fa-file-excel"></i> Respaldar categoría
                                     </button>
                                     <button type="button" class="btn-topbar-action btn-topbar-reset" onclick="AdminDatosUI.solicitarRestablecer()" title="Restablecer datos INEGI">
                                         <i class="fa-solid fa-arrows-rotate"></i> Restablecer
@@ -2526,10 +2515,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                         </div>
 
                         <div class="admin-workspace-scroll">
-                            
-                            <!-- TARJETAS DE MÉTRICAS KPI -->
-                            
-
+                
                             <!-- PANTALLA DETALLE Y RECUADRO DE CATEGORÍA -->
                             <div id="adminPantallaDetalle">
                                 <div class="d-flex justify-content-center mb-4">
@@ -2553,7 +2539,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                     </div>
                                 </div>
 
-                                <!-- 1. VISTA: NIVEL NACIONAL (31 ESTADOS + TOTAL NACIONAL) -->
+                                <!-- 1. VISTA: NIVEL NACIONAL -->
                                 <div id="adminView_nacional" class="admin-form-box d-none">
                                     <div class="p-4 bg-white rounded-3 shadow-sm border mb-4">
                                         <div class="d-flex justify-content-between align-items-center mb-3">
@@ -3306,7 +3292,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                     </div>
                                 </div>
 
-                                <!-- 7. VISTA: INGRESO (2 CATEGORÍAS CON SUS DATOS - VENTANA MÓVIL 16 TRIMESTRES) -->
+                                <!-- 7. VISTA: INGRESO   -->
                                 <div id="adminView_ingreso" class="admin-form-box d-none">
                                     <div class="p-4 bg-white rounded-3 shadow-sm border mb-4">
                                         <div class="d-flex justify-content-between align-items-center mb-3">
@@ -3386,7 +3372,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                 <div class="col-3"><input type="number" step="0.01" id="desoc_2026_4" class="form-control form-control-sm" placeholder="2026-IV" value="0"></div>
                                             </div>
                                             </div>
-                                            <!-- Formulario dinámico para registrar Año 2027 (con auto-depuración de 2023) -->
+                                            <!-- Formulario dinámico para registrar Año 2027  -->
                                             <div class="p-2 rounded-2 border" style="background: #ffffff;">
                                                 <div class="fw-bold small mb-1" style="color: #00897b;">
                                                     <i class="fa-solid fa-plus-circle me-1"></i> Registrar Próximo Año (Ej. 2027):
@@ -3412,7 +3398,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                             </div>
                                         </div>
 
-                                <!-- Cat 3: Posición en la Ocupación de las Mujeres Trabajadoras (Ventana de 4 años) -->
+                                <!-- Cat 3: Posición en la Ocupación de las Mujeres Trabajadoras -->
                                         <div class="p-3 rounded-3 mb-4 bg-light border">
                                             <div class="d-flex justify-content-between align-items-center mb-2">
                                                 <h6 class="fw-bold mb-0 text-dark">
@@ -3460,7 +3446,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                             <span class="badge bg-light text-secondary border px-3 py-1">INEGI · Censo 2010 - 2025</span>
                                         </div>
 
-                                        <!-- Cat 1: Población Monolingüe (Ventana de hasta 4 años) -->
+                                        <!-- Cat 1: Población Monolingüe -->
                                         <div class="p-3 rounded-3 mb-3 bg-light border">
                                             <div class="d-flex justify-content-between align-items-center mb-2">
                                                 <h6 class="fw-bold mb-0 text-dark">
@@ -3508,7 +3494,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                             </div>
                                         </div>
 
-                                        <!-- Cat 3: Condición de autoadscripción indígena según condición de habla (Censo 2020 - Etnicidad 2) -->
+                                        <!-- Cat 3: Condición de autoadscripción indígena según condición de habla  -->
                                         <div class="p-3 rounded-3 mb-4 bg-light border">
                                             <div class="d-flex justify-content-between align-items-center mb-2">
                                                 <h6 class="fw-bold mb-0 text-dark">
@@ -3575,7 +3561,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                             </div>
                                         </div>
 
-                                        <!-- Cat 4: Condición de comprensión de lengua indígena en no hablantes (Censo 2020 - Etnicidad 4) -->
+                                        <!-- Cat 4: Condición de comprensión de lengua indígena en no hablantes  -->
                                         <div class="p-3 rounded-3 mb-4 bg-light border">
                                             <div class="d-flex justify-content-between align-items-center mb-2">
                                                 <h6 class="fw-bold mb-0 text-dark">
@@ -3617,7 +3603,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                             <span class="badge bg-light text-secondary border px-3 py-1">INEGI · ENDIREH 2006, 2016 y 2021</span>
                                         </div>
 
-                                        <!-- Cat 1: Prevalencia por Tipo de Violencia en el Ámbito Familiar (Ventana de 4 años) -->
+                                        <!-- Cat 1: Prevalencia por Tipo de Violencia en el Ámbito Familiar  -->
                                         <div class="p-3 rounded-3 mb-4 bg-light border">
                                             <div class="d-flex justify-content-between align-items-center mb-2">
                                                 <h6 class="fw-bold mb-0 text-dark">
@@ -3653,7 +3639,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                             </div>
                                         </div>
 
-                                        <!-- Cat 2: Defunciones por Causas Externas (Ventana de 4 años) -->
+                                        <!-- Cat 2: Defunciones por Causas Externas  -->
                                         <div class="p-3 rounded-3 mb-4 bg-light border">
                                             <div class="d-flex justify-content-between align-items-center mb-2">
                                                 <h6 class="fw-bold mb-0 text-dark">
@@ -3686,7 +3672,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                             </div>
                                         </div>
 
-                                        <!-- Cat 3: Prevalencia de Violencia durante la Infancia (Ventana de 4 años) -->
+                                        <!-- Cat 3: Prevalencia de Violencia durante la Infancia  -->
                                         <div class="p-3 rounded-3 mb-4 bg-light border">
                                             <div class="d-flex justify-content-between align-items-center mb-2">
                                                 <h6 class="fw-bold mb-0 text-dark">
@@ -3722,7 +3708,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                             </div>
                                         </div>
 
-                                        <!-- Cat 4: Prevalencia Total de Violencia a lo Largo de la Vida (Ventana de 4 años) -->
+                                        <!-- Cat 4: Prevalencia Total de Violencia a lo Largo de la Vida  -->
                                         <div class="p-3 rounded-3 mb-4 bg-light border">
                                             <div class="d-flex justify-content-between align-items-center mb-2">
                                                 <h6 class="fw-bold mb-0 text-dark">
@@ -4089,7 +4075,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                             Gestiona las etiquetas, notas al pie de descripciones y cuadros oficiales de fuentes. Al actualizar la fuente de una dimensión, se sincronizará automáticamente en la tarjeta pública.
                                         </p>
 
-                                        <!-- Selector de Pestañas para las 5 Dimensiones -->
+                                        <!-- Selector de Pestañas para las Dimensiones -->
                                         <ul class="nav nav-pills mb-4 gap-2 border-bottom pb-3" id="pillsFuentesTab" role="tablist">
                                             <li class="nav-item" role="presentation">
                                                 <button class="nav-link active fw-bold px-3 py-2" id="pill-fuente-salud-tab" data-bs-toggle="pill" data-bs-target="#pill-fuente-salud" type="button" role="tab" style="border-radius: 8px;">

@@ -5,7 +5,7 @@
     const STORAGE_SNAPSHOT_KEY = 'gesmujer_admin_version_anterior';
     const STORAGE_FOTO_KEY = 'gesmujer_admin_foto';
 
-    // DATOS DE FÁBRICA / BASELINE OFICIAL (INEGI Censo de Población y Vivienda 2020)
+    // DATOS DE FÁBRICA / BASELINE OFICIAL (INEGI Censo de Población y Vivienda )
     const DATOS_DEFAULT = {
         nacionalTotal: {
             id: 'nacional',
@@ -134,9 +134,8 @@
             });
         },
 
-        // ==========================================
+       
         // MÉTODOS NIVEL NACIONAL Y ESTADOS
-        // ==========================================
         // Aliases de conveniencia y compatibilidad
         obtenerEstados: function() {
             return this.getEstados();
@@ -336,9 +335,9 @@
             `;
         },
 
-        // ==========================================
+        
         // MÉTODOS NIVEL ESTATAL (OAXACA)
-        // ==========================================
+       
         getEstatal: function() {
             if (!this._datos) this.cargar();
             const est = this._datos.estatal;
@@ -402,9 +401,8 @@
             `;
         },
 
-        // ==========================================
         // MÉTODOS NIVEL REGIONAL (8 REGIONES DE OAXACA)
-        // ==========================================
+       
         getRegiones: function() {
             if (!this._datos) this.cargar();
             return this._datos.regiones.map(r => {
@@ -501,9 +499,8 @@
             `;
         },
 
-        // ==========================================
         // HISTORIAL DE CAMBIOS Y DESHACER (UNDO)
-        // ==========================================
+       
         guardarSnapshot: function() {
             try {
                 if (this._datos) {
@@ -548,9 +545,8 @@
             return false;
         },
 
-        // ==========================================
         // RESTABLECIMIENTO Y RESPALDO
-        // ==========================================
+        
         restablecerFabrica: function() {
             this.restablecerTodo();
         },
@@ -624,9 +620,9 @@
     // Inicializar singleton de datos
     AdminDatos.init();
 
-    // ========================================================
+    
     // INTERFAZ DE USUARIO: CONTROLADOR DEL PANEL Y DASHBOARD
-    // ========================================================
+   
     const AdminDatosUI = {
         modalAdminBootstrap: null,
         modalPinBootstrap: null,
@@ -700,6 +696,102 @@
             localStorage.setItem(key, newJson);
         },
 
+        _limpiarTextoExcel: function(texto) {
+            return String(texto || '').replace(/\s+/g, ' ').replace(/[:\s]+$/, '').trim();
+        },
+
+        _obtenerEtiquetaCampoExcel: function(elemento) {
+            if (!elemento) return '';
+            const id = elemento.id || '';
+
+            const td = elemento.closest('td');
+            const tr = td ? td.closest('tr') : null;
+            const tabla = tr ? tr.closest('table') : null;
+            if (td && tr && tabla) {
+                const celdaConcepto = tr.cells && tr.cells[0] && tr.cells[0] !== td
+                    ? this._limpiarTextoExcel(tr.cells[0].textContent)
+                    : '';
+                const ths = tabla.querySelectorAll('thead th');
+                const colHeader = ths[td.cellIndex] ? this._limpiarTextoExcel(ths[td.cellIndex].textContent) : '';
+                if (celdaConcepto && colHeader) return `${celdaConcepto} — ${colHeader}`;
+                if (celdaConcepto) return celdaConcepto;
+                if (colHeader) return colHeader;
+            }
+
+            let etiqueta = '';
+            const prev = elemento.previousElementSibling;
+            if (prev && prev.tagName === 'LABEL') {
+                etiqueta = this._limpiarTextoExcel(prev.textContent);
+            }
+            if (!etiqueta) {
+                const contCol = elemento.closest('[class*="col-"], .p-2, .p-3');
+                const lbl = contCol ? contCol.querySelector('label.form-label, label') : null;
+                if (lbl && (!lbl.contains(elemento))) {
+                    etiqueta = this._limpiarTextoExcel(lbl.textContent);
+                }
+            }
+
+            if (etiqueta && etiqueta.toLowerCase() === 'casos absolutos') {
+                const caja = elemento.closest('.p-3');
+                const lblPrincipal = caja ? caja.querySelector('label') : null;
+                if (lblPrincipal && lblPrincipal !== prev) {
+                    const base = this._limpiarTextoExcel(lblPrincipal.textContent);
+                    if (base) etiqueta = `${base} — ${etiqueta}`;
+                }
+            }
+
+            if (!etiqueta) {
+                etiqueta = this._limpiarTextoExcel(elemento.getAttribute('placeholder') || id);
+            }
+
+            let grupo = '';
+            const row = elemento.closest('.row');
+            if (row) {
+                const encRow = Array.from(row.children).find(ch => ch.classList && ch.classList.contains('col-12') && ch.classList.contains('fw-bold') && !ch.querySelector('input, select, textarea'));
+                if (encRow) {
+                    grupo = this._limpiarTextoExcel(encRow.textContent);
+                }
+            }
+            if (!grupo) {
+                const cajaAnio = elemento.closest('.p-2.border, .p-3.rounded-3.bg-white.border');
+                if (cajaAnio) {
+                    const titAnio = cajaAnio.querySelector(':scope > .fw-bold, :scope > h6');
+                    if (titAnio && !titAnio.contains(elemento)) {
+                        grupo = this._limpiarTextoExcel(titAnio.textContent);
+                    }
+                }
+            }
+
+            if (grupo && !etiqueta.toLowerCase().includes(grupo.toLowerCase())) {
+                return `${grupo} — ${etiqueta}`;
+            }
+            return etiqueta || id;
+        },
+
+        _extraerFilasBloqueExcel: function(bloque, datos, camposRegistrados) {
+            const filas = [];
+            if (!bloque) return filas;
+
+            bloque.querySelectorAll('input[id], select[id], textarea[id]').forEach(elemento => {
+                const id = elemento.id;
+                if (!id || id.indexOf('_nuevo_') !== -1) return;
+                let valor = (datos && datos[id] !== undefined && datos[id] !== null) ? datos[id] : elemento.value;
+                if (elemento.type === 'number') {
+                    const num = parseFloat(valor);
+                    valor = !isNaN(num) ? num : 0;
+                } else {
+                    valor = valor !== undefined && valor !== null ? String(valor) : '';
+                }
+                if (camposRegistrados) camposRegistrados.add(id);
+                filas.push({
+                    campo: id,
+                    indicador: this._obtenerEtiquetaCampoExcel(elemento),
+                    valor: valor
+                });
+            });
+            return filas;
+        },
+
         _agruparGraficasCategoria: function(cat, datos) {
             const vista = document.getElementById('adminView_' + cat);
             if (!vista) throw new Error('No se encontró el formulario de la categoría ' + cat + '.');
@@ -709,21 +801,223 @@
                 throw new Error('No se encontraron gráficas para la categoría ' + cat + '.');
             }
 
-            return bloques.map((bloque, indice) => {
-                const titulo = bloque.querySelector('h6');
-                const campos = new Set(
-                    Array.from(bloque.querySelectorAll('[id]')).map(elemento => elemento.id)
-                );
-                const valores = Object.keys(datos).reduce((resultado, campo) => {
-                    if (campos.has(campo)) resultado[campo] = datos[campo];
-                    return resultado;
-                }, {});
+            const camposRegistrados = new Set();
+            const graficas = bloques.map((bloque, indice) => {
+                const tituloEl = bloque.querySelector('h6');
+                let titulo = 'Gráfica ' + (indice + 1);
+                if (tituloEl) {
+                    const clon = typeof tituloEl.cloneNode === 'function' ? tituloEl.cloneNode(true) : tituloEl;
+                    if (typeof clon.querySelectorAll === 'function') {
+                        clon.querySelectorAll('.badge').forEach(b => {
+                            if (typeof b.remove === 'function') b.remove();
+                            else b.textContent = '';
+                        });
+                    }
+                    const txt = (clon.textContent || '').replace(/\s+/g, ' ').trim();
+                    if (txt) titulo = txt;
+                }
+                const filas = this._extraerFilasBloqueExcel(bloque, datos, camposRegistrados);
+                const valores = {};
+                filas.forEach(f => {
+                    valores[f.campo] = f.valor;
+                });
                 return {
                     id: cat + '_' + (indice + 1),
-                    titulo: titulo ? titulo.textContent.replace(/\s+/g, ' ').trim() : 'Gráfica ' + (indice + 1),
-                    datos: valores
+                    titulo: titulo,
+                    datos: valores,
+                    filas: filas
                 };
             });
+
+            const extras = [];
+            Object.keys(datos || {}).forEach(campo => {
+                if (camposRegistrados.has(campo) || campo.indexOf('_nuevo_') !== -1) return;
+                const val = datos[campo];
+                if (val === undefined || val === null) return;
+                extras.push({
+                    campo: campo,
+                    indicador: campo,
+                    valor: Array.isArray(val) ? val.join(', ') : val
+                });
+            });
+            if (extras.length > 0 && graficas.length > 0) {
+                const tieneAniosActivos = extras.some(e => !e.campo.endsWith('_anios'));
+                if (tieneAniosActivos) {
+                    graficas.push({
+                        id: cat + '_adicionales',
+                        titulo: 'Registros históricos / adicionales guardados',
+                        datos: extras.reduce((acc, item) => { acc[item.campo] = item.valor; return acc; }, {}),
+                        filas: extras
+                    });
+                }
+            }
+
+            return graficas;
+        },
+
+        _nombreLegibleCategoria: function(cat) {
+            const mapa = {
+                nacional: 'Nivel Nacional (México y 32 Entidades)',
+                estatal: 'Nivel Estatal (Oaxaca y 8 Regiones)',
+                atendidas: 'Mujeres Atendidas (CISGES)',
+                psicologia: 'Atención Psicológica (CISGES)',
+                juicios: 'Juicios y Asesoría Legal (CISGES)',
+                talleres: 'Talleres y Capacitación (CISGES)',
+                proyectos: 'Proyectos Estratégicos (CISGES)',
+                salud: 'Salud (INEGI)',
+                educacion: 'Educación (INEGI)',
+                vivienda: 'Vivienda (INEGI)',
+                ingreso: 'Ingreso y Trabajo (INEGI)',
+                lenguas: 'Lenguas Indígenas (INEGI)',
+                violencia: 'Violencia contra las Mujeres (INEGI)',
+                ciberacoso: 'Ciberacoso (INEGI MOCIBA)',
+                fuentes: 'Fuentes Oficiales y Metadatos'
+            };
+            return mapa[cat] || String(cat || '').toUpperCase();
+        },
+
+        _normalizarNombreHojaExcel: function(nombre, usados) {
+            let base = String(nombre || 'Hoja')
+                .replace(/[\\/?*[\]:]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+            if (!base) base = 'Hoja';
+            let candidato = base.slice(0, 31).trim();
+            let contador = 2;
+            while (usados.has(candidato.toLowerCase())) {
+                const sufijo = ' (' + contador + ')';
+                candidato = base.slice(0, Math.max(1, 31 - sufijo.length)).trim() + sufijo;
+                contador++;
+            }
+            usados.add(candidato.toLowerCase());
+            return candidato;
+        },
+
+        _prepararHojasExcelCategoria: function(cat, fechaIso, seccionesExport) {
+            const fechaCorta = fechaIso.slice(0, 10);
+            const tituloCat = this._nombreLegibleCategoria(cat);
+            const nombresUsados = new Set();
+            const hojas = [];
+
+            const resumenFilas = [
+                ['Plataforma GESMujer — Respaldo Oficial de Categoría'],
+                ['Categoría', tituloCat],
+                ['Clave de categoría', cat],
+                ['Fecha de respaldo', fechaCorta],
+                ['Total de gráficas / secciones', seccionesExport.length],
+                []
+            ];
+
+            seccionesExport.forEach((sec, idx) => {
+                const encabezadoSec = (idx + 1) + '. ' + sec.titulo;
+                resumenFilas.push([encabezadoSec]);
+                resumenFilas.push(sec.columnas);
+                sec.filas.forEach(f => resumenFilas.push(f));
+                resumenFilas.push([]);
+            });
+
+            const nombreResumen = this._normalizarNombreHojaExcel(
+                seccionesExport.length > 1 ? 'Todas las graficas' : 'Resumen ' + cat,
+                nombresUsados
+            );
+            hojas.push({ nombre: nombreResumen, filas: resumenFilas });
+
+            seccionesExport.forEach((sec, idx) => {
+                const prefijo = (idx + 1) + '. ';
+                const tituloLimpio = String(sec.titulo || ('Seccion ' + (idx + 1)))
+                    .replace(/^Gr[aá]fica\s*\d+\s*:\s*/i, '');
+                const nombreHoja = this._normalizarNombreHojaExcel(prefijo + tituloLimpio, nombresUsados);
+                const filasHoja = [
+                    [sec.titulo],
+                    ['Categoría', tituloCat, 'Fecha', fechaCorta],
+                    [],
+                    sec.columnas,
+                    ...sec.filas
+                ];
+                hojas.push({ nombre: nombreHoja, filas: filasHoja });
+            });
+
+            return {
+                archivoBase: `gesmujer_respaldo_${cat}_${fechaCorta}`,
+                hojas: hojas
+            };
+        },
+
+        _calcularAnchosColumnasExcel: function(filas) {
+            const maximos = [];
+            filas.forEach((fila, rowIdx) => {
+                if (!Array.isArray(fila) || rowIdx === 0) return;
+                fila.forEach((celda, colIdx) => {
+                    const largo = celda !== null && celda !== undefined ? String(celda).length : 0;
+                    maximos[colIdx] = Math.max(maximos[colIdx] || 12, Math.min(largo + 4, 65));
+                });
+            });
+            return maximos.map(w => ({ wch: w }));
+        },
+
+        _generarXmlSpreadsheetML: function(hojas) {
+            const escapar = (v) => String(v === null || v === undefined ? '' : v)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&apos;');
+
+            let xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+                '<?mso-application progid="Excel.Sheet"?>\n' +
+                '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"\n' +
+                ' xmlns:o="urn:schemas-microsoft-com:office:office"\n' +
+                ' xmlns:x="urn:schemas-microsoft-com:office:excel"\n' +
+                ' xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">\n' +
+                ' <Styles>\n' +
+                '  <Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center" ss:WrapText="1"/></Style>\n' +
+                ' </Styles>\n';
+
+            hojas.forEach(hoja => {
+                xml += ` <Worksheet ss:Name="${escapar(hoja.nombre)}">\n  <Table>\n`;
+                (hoja.filas || []).forEach(fila => {
+                    xml += '   <Row>';
+                    if (Array.isArray(fila)) {
+                        fila.forEach(celda => {
+                            if (typeof celda === 'number' && Number.isFinite(celda)) {
+                                xml += `<Cell><Data ss:Type="Number">${celda}</Data></Cell>`;
+                            } else {
+                                xml += `<Cell><Data ss:Type="String">${escapar(celda)}</Data></Cell>`;
+                            }
+                        });
+                    }
+                    xml += '</Row>\n';
+                });
+                xml += '  </Table>\n </Worksheet>\n';
+            });
+
+            xml += '</Workbook>';
+            return xml;
+        },
+
+        _descargarLibroExcel: function(archivoBase, hojas) {
+            if (typeof window !== 'undefined' && window.XLSX && window.XLSX.utils && typeof window.XLSX.writeFile === 'function') {
+                const wb = window.XLSX.utils.book_new();
+                hojas.forEach(hoja => {
+                    const ws = window.XLSX.utils.aoa_to_sheet(hoja.filas);
+                    ws['!cols'] = this._calcularAnchosColumnasExcel(hoja.filas);
+                    window.XLSX.utils.book_append_sheet(wb, ws, hoja.nombre);
+                });
+                window.XLSX.writeFile(wb, archivoBase + '.xlsx');
+                return archivoBase + '.xlsx';
+            }
+
+            const xml = this._generarXmlSpreadsheetML(hojas);
+            const blob = new Blob(['\uFEFF' + xml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const enlace = document.createElement('a');
+            enlace.href = url;
+            enlace.download = archivoBase + '.xls';
+            document.body.appendChild(enlace);
+            enlace.click();
+            enlace.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            return archivoBase + '.xls';
         },
 
         exportarCategoria: function() {
@@ -733,36 +1027,42 @@
                 return;
             }
 
-            let datos;
-            let graficas;
-            let secciones;
+            const fechaIso = new Date().toISOString();
+            const seccionesExport = [];
+
             if (cat === 'nacional') {
-                datos = {
-                    nacionalTotal: AdminDatos._datos.nacionalTotal,
-                    estados: AdminDatos._datos.estados
-                };
-                secciones = [
-                    {
-                        id: 'nacional',
-                        titulo: datos.nacionalTotal.nombre,
-                        datos: datos.nacionalTotal
-                    },
-                    ...datos.estados.map(estado => ({
-                        id: estado.id,
-                        titulo: estado.nombre,
-                        datos: estado
-                    }))
-                ];
+                const nac = AdminDatos.getNacional();
+                const estados = AdminDatos.getEstados() || [];
+                seccionesExport.push({
+                    titulo: 'Total Nacional',
+                    columnas: ['Clave Geo', 'Entidad', 'Población Total', 'Mujeres', 'Hombres', '% Mujeres', '% Hombres'],
+                    filas: [[nac.claveGeo || 'MX-NAC', nac.nombre, nac.pob, nac.mujeres, nac.hombres, nac.pctMujeres, nac.pctHombres]]
+                });
+                seccionesExport.push({
+                    titulo: 'Entidades Federativas (' + estados.length + ' estados)',
+                    columnas: ['Clave Geo', 'Entidad Federativa', 'Población Total', 'Mujeres', 'Hombres', '% Mujeres', '% Hombres'],
+                    filas: estados.map(e => [e.claveGeo || e.id, e.nombre, e.pob, e.mujeres, e.hombres, e.pctMujeres, e.pctHombres])
+                });
             } else if (cat === 'estatal') {
-                datos = {
-                    estatal: AdminDatos._datos.estatal,
-                    oaxaca: AdminDatos._datos.estados.find(e => e.id === 'oaxaca')
-                };
-                secciones = [{
-                    id: 'oaxaca',
+                const est = AdminDatos.getEstatal();
+                const regiones = AdminDatos.getRegiones() || [];
+                seccionesExport.push({
                     titulo: 'Nivel Estatal (Oaxaca)',
-                    datos: datos
-                }];
+                    columnas: ['Indicador', 'Clave', 'Valor'],
+                    filas: [
+                        ['Entidad', 'nombre', est.nombre || 'Estado de Oaxaca'],
+                        ['Población Total Oaxaca', 'pob', est.pob],
+                        ['Mujeres Oaxaca', 'mujeres', est.mujeres],
+                        ['Hombres Oaxaca', 'hombres', est.hombres],
+                        ['Porcentaje Mujeres', 'pctMujeres', est.pctMujeres],
+                        ['Porcentaje Hombres', 'pctHombres', est.pctHombres]
+                    ]
+                });
+                seccionesExport.push({
+                    titulo: '8 Regiones de Oaxaca',
+                    columnas: ['Clave', 'Región', 'Población Total', 'Mujeres', 'Hombres', '% Mujeres', '% Hombres', 'Atención Psicológica', 'Juicios', 'Casos'],
+                    filas: regiones.map(r => [r.clave, r.nombre, r.pob, r.mujeresHab, r.hombresHab, r.mujeres, r.hombres, r.psic, r.juicios, r.casos])
+                });
             } else {
                 const key = this._storageKeyPorCategoria(cat);
                 if (!key) {
@@ -777,7 +1077,8 @@
                         this.mostrarToast('No hay datos disponibles para respaldar esta categoría.');
                         return;
                     }
-                    datos = JSON.parse(raw);
+                    let datos = JSON.parse(raw);
+
                     if (cat === 'fuentes') {
                         if (!datos || typeof datos !== 'object' || Array.isArray(datos)) {
                             throw new Error('Los datos de Fuentes no tienen un formato válido.');
@@ -787,67 +1088,168 @@
                             resultado[dimension] = Object.assign({}, defaults[dimension], datos[dimension] || {});
                             return resultado;
                         }, Object.assign({}, datos));
-                        const nombres = {
-                            salud: 'Salud',
-                            educacion: 'Educación',
-                            vivienda: 'Vivienda',
-                            ingreso: 'Ingreso',
-                            lenguas: 'Lenguas Indígenas',
-                            violencia: 'Violencia',
-                            ciberacoso: 'Ciberacoso'
+
+                        const mapaFuentes = {
+                            salud: {
+                                titulo: 'Salud',
+                                campos: [
+                                    ['Etiqueta 2025', 'badge2025', 'fuente_badge_salud_2025'],
+                                    ['Fuente debajo descripción 2025', 'desc2025', 'fuente_desc_salud_2025'],
+                                    ['Etiqueta 2024', 'badge2024', 'fuente_badge_salud_2024'],
+                                    ['Fuente debajo descripción 2024', 'desc2024', 'fuente_desc_salud_2024'],
+                                    ['Cuadro oficial Línea 1', 'cuadro1', 'fuente_cuadro1_salud'],
+                                    ['Cuadro oficial Línea 2', 'cuadro2', 'fuente_cuadro2_salud'],
+                                    ['Derechos reservados', 'derechos', 'fuente_cuadro_derechos_salud']
+                                ]
+                            },
+                            educacion: {
+                                titulo: 'Educación',
+                                campos: [
+                                    ['Etiqueta 2025', 'badge2025', 'fuente_badge_educacion_2025'],
+                                    ['Fuente debajo descripción 2025', 'desc2025', 'fuente_desc_educacion_2025'],
+                                    ['Etiqueta 2024', 'badge2024', 'fuente_badge_educacion_2024'],
+                                    ['Fuente debajo descripción 2024', 'desc2024', 'fuente_desc_educacion_2024'],
+                                    ['Cuadro oficial Línea 1', 'cuadro1', 'fuente_cuadro1_educacion'],
+                                    ['Cuadro oficial Línea 2', 'cuadro2', 'fuente_cuadro2_educacion'],
+                                    ['Derechos reservados', 'derechos', 'fuente_cuadro_derechos_educacion']
+                                ]
+                            },
+                            vivienda: {
+                                titulo: 'Vivienda',
+                                campos: [
+                                    ['Etiqueta', 'badge', 'fuente_badge_vivienda'],
+                                    ['Fuente debajo descripción', 'desc', 'fuente_desc_vivienda'],
+                                    ['Cuadro oficial Línea 1', 'cuadro1', 'fuente_cuadro1_vivienda'],
+                                    ['Cuadro oficial Línea 2', 'cuadro2', 'fuente_cuadro2_vivienda'],
+                                    ['Derechos reservados', 'derechos', 'fuente_cuadro_derechos_vivienda']
+                                ]
+                            },
+                            ingreso: {
+                                titulo: 'Ingreso',
+                                campos: [
+                                    ['Etiqueta', 'badge', 'fuente_badge_ingreso'],
+                                    ['Fuente debajo descripción', 'desc', 'fuente_desc_ingreso'],
+                                    ['Cuadro oficial Línea 1', 'cuadro1', 'fuente_cuadro1_ingreso'],
+                                    ['Cuadro oficial Línea 2', 'cuadro2', 'fuente_cuadro2_ingreso'],
+                                    ['Cuadro oficial Línea 3', 'cuadro3', 'fuente_cuadro3_ingreso'],
+                                    ['Derechos reservados', 'derechos', 'fuente_cuadro_derechos_ingreso']
+                                ]
+                            },
+                            lenguas: {
+                                titulo: 'Lenguas Indígenas',
+                                campos: [
+                                    ['Etiqueta', 'badge', 'fuente_badge_lenguas'],
+                                    ['Fuente debajo descripción', 'desc', 'fuente_desc_lenguas'],
+                                    ['Cuadro oficial Línea 1', 'cuadro1', 'fuente_cuadro1_lenguas'],
+                                    ['Cuadro oficial Línea 2', 'cuadro2', 'fuente_cuadro2_lenguas'],
+                                    ['Cuadro oficial Línea 3', 'cuadro3', 'fuente_cuadro3_lenguas'],
+                                    ['Cuadro oficial Línea 4', 'cuadro4', 'fuente_cuadro4_lenguas'],
+                                    ['Derechos reservados', 'derechos', 'fuente_cuadro_derechos_lenguas']
+                                ]
+                            },
+                            violencia: {
+                                titulo: 'Violencia',
+                                campos: [
+                                    ['Etiqueta', 'badge', 'fuente_badge_violencia'],
+                                    ['Fuente debajo descripción', 'desc', 'fuente_desc_violencia'],
+                                    ['Cuadro oficial Línea 1', 'cuadro1', 'fuente_cuadro1_violencia'],
+                                    ['Cuadro oficial Línea 2', 'cuadro2', 'fuente_cuadro2_violencia'],
+                                    ['Cuadro oficial Línea 3', 'cuadro3', 'fuente_cuadro3_violencia'],
+                                    ['Cuadro oficial Línea 4', 'cuadro4', 'fuente_cuadro4_violencia'],
+                                    ['Derechos reservados', 'derechos', 'fuente_cuadro_derechos_violencia']
+                                ]
+                            },
+                            ciberacoso: {
+                                titulo: 'Ciberacoso',
+                                campos: [
+                                    ['Etiqueta', 'badge', 'fuente_badge_ciberacoso'],
+                                    ['Fuente debajo descripción', 'desc', 'fuente_desc_ciberacoso'],
+                                    ['Cuadro oficial Línea 1', 'cuadro1', 'fuente_cuadro1_ciberacoso'],
+                                    ['Cuadro oficial Línea 2', 'cuadro2', 'fuente_cuadro2_ciberacoso'],
+                                    ['Cuadro oficial Línea 3', 'cuadro3', 'fuente_cuadro3_ciberacoso'],
+                                    ['Cuadro oficial Línea 4', 'cuadro4', 'fuente_cuadro4_ciberacoso'],
+                                    ['Derechos reservados', 'derechos', 'fuente_cuadro_derechos_ciberacoso']
+                                ]
+                            }
                         };
-                        secciones = Object.keys(nombres).map(dimension => ({
-                            id: dimension,
-                            titulo: nombres[dimension],
-                            datos: datos[dimension]
-                        }));
-                    }
-                    const categoriasConGraficas = ['salud', 'educacion', 'vivienda', 'ingreso', 'lenguas', 'violencia', 'ciberacoso'];
-                    if (categoriasConGraficas.includes(cat)) {
-                        if (!datos || typeof datos !== 'object' || Array.isArray(datos)) {
-                            throw new Error('Los datos de ' + cat + ' no tienen un formato válido.');
-                        }
+
+                        Object.keys(mapaFuentes).forEach(dim => {
+                            const conf = mapaFuentes[dim];
+                            const reg = datos[dim] || {};
+                            const filasDim = conf.campos.map(([etiqueta, prop, domId]) => {
+                                const el = document.getElementById(domId);
+                                const val = el ? el.value : (reg[prop] ?? '');
+                                return [etiqueta, prop, val];
+                            });
+                            seccionesExport.push({
+                                titulo: 'Fuentes — ' + conf.titulo,
+                                columnas: ['Campo', 'Clave', 'Contenido'],
+                                filas: filasDim
+                            });
+                        });
+                    } else {
                         const vista = document.getElementById('adminView_' + cat);
                         if (vista) {
                             vista.querySelectorAll('input[type="number"][id]').forEach(elemento => {
-                                if (elemento.id.indexOf('_nuevo_') === -1) {
-                                    datos[elemento.id] = parseFloat(elemento.value) || 0;
+                                if (elemento.id.indexOf('_nuevo_') === -1 && elemento.value !== '') {
+                                    const num = parseFloat(elemento.value);
+                                    if (!isNaN(num)) {
+                                        if (cat === 'atendidas' && elemento.id.startsWith('atendidas_')) {
+                                            datos[elemento.id.replace('atendidas_', '')] = num;
+                                        } else {
+                                            datos[elemento.id] = num;
+                                        }
+                                    }
                                 }
                             });
                         }
-                        graficas = this._agruparGraficasCategoria(cat, datos);
+
+                        const categoriasConGraficas = ['salud', 'educacion', 'vivienda', 'ingreso', 'lenguas', 'violencia', 'ciberacoso'];
+                        if (categoriasConGraficas.includes(cat)) {
+                            if (!datos || typeof datos !== 'object' || Array.isArray(datos)) {
+                                throw new Error('Los datos de ' + cat + ' no tienen un formato válido.');
+                            }
+                            const graficas = this._agruparGraficasCategoria(cat, datos);
+                            graficas.forEach(g => {
+                                seccionesExport.push({
+                                    titulo: g.titulo,
+                                    columnas: ['Indicador / Concepto', 'Clave interna', 'Valor'],
+                                    filas: (g.filas || []).map(f => [f.indicador, f.campo, f.valor])
+                                });
+                            });
+                        } else if (vista) {
+                            const filasVista = this._extraerFilasBloqueExcel(vista, datos, new Set());
+                            const totalSuma = filasVista.reduce((acc, f) => acc + (typeof f.valor === 'number' ? f.valor : 0), 0);
+                            const filasTabla = filasVista.map(f => [f.indicador, f.campo, f.valor]);
+                            filasTabla.push(['Total acumulado', 'total', totalSuma]);
+                            seccionesExport.push({
+                                titulo: this._nombreLegibleCategoria(cat),
+                                columnas: ['Indicador / Concepto', 'Clave interna', 'Valor'],
+                                filas: filasTabla
+                            });
+                        } else {
+                            seccionesExport.push({
+                                titulo: this._nombreLegibleCategoria(cat),
+                                columnas: ['Concepto', 'Valor'],
+                                filas: Object.keys(datos).map(k => [k, datos[k]])
+                            });
+                        }
                     }
                 } catch (error) {
-                    console.error('Error al preparar el respaldo de la categoría:', error);
-                    this.mostrarToast('No se pudo preparar el respaldo de esta categoría.');
+                    console.error('Error al preparar el respaldo en Excel de la categoría:', error);
+                    this.mostrarToast('No se pudo preparar el respaldo en Excel de esta categoría.');
                     return;
                 }
             }
 
-            const respaldo = {
-                categoria: cat,
-                fechaRespaldo: new Date().toISOString()
-            };
-            if (graficas) {
-                respaldo.totalGraficas = graficas.length;
-                respaldo.graficas = graficas;
+            if (seccionesExport.length === 0) {
+                this.mostrarToast('No hay datos disponibles para exportar en Excel.');
+                return;
             }
-            if (secciones) {
-                respaldo.totalSecciones = secciones.length;
-                respaldo.secciones = secciones;
-            }
-            respaldo.datos = datos;
-            const blob = new Blob([JSON.stringify(respaldo, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const enlace = document.createElement('a');
-            const fecha = respaldo.fechaRespaldo.slice(0, 10);
-            enlace.href = url;
-            enlace.download = `gesmujer_respaldo_${cat}_${fecha}.json`;
-            document.body.appendChild(enlace);
-            enlace.click();
-            enlace.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
-            this.mostrarToast(`Respaldo de ${cat} descargado correctamente.`);
+
+            const libro = this._prepararHojasExcelCategoria(cat, fechaIso, seccionesExport);
+            const archivo = this._descargarLibroExcel(libro.archivoBase, libro.hojas);
+            this.mostrarToast(`Respaldo Excel (${archivo}) descargado con ${seccionesExport.length} sección(es).`);
         },
 
         _reRenderizarCategoria: function(cat) {
@@ -1103,8 +1505,9 @@
             const hpInput = document.getElementById('inputAdminWebsite');
             const pinError = document.getElementById('adminPinError');
 
-            if (userInput) userInput.value = '';
-            if (pinInput) pinInput.value = '';
+            if (pinInput) {
+                pinInput.type = 'password';
+            }
             if (hpInput) hpInput.value = '';
             if (pinError) pinError.classList.add('d-none');
 
@@ -1149,7 +1552,7 @@
             document.body.style.removeProperty('padding-right');
         },
 
-        alternarVisibilidadPassword: function(inputId = 'inputAdminPin', iconId = 'togglePasswordIcon') {
+        alternarVisibilidadPassword: function(inputId = 'inputAdminPin', iconId = 'togglePasswordIcon', btnEl = null) {
             const input = document.getElementById(inputId);
             const icon = document.getElementById(iconId);
             if (!input || !icon) return;
@@ -1157,15 +1560,32 @@
                 input.type = 'text';
                 icon.classList.remove('fa-eye');
                 icon.classList.add('fa-eye-slash');
+                if (btnEl) btnEl.setAttribute('aria-pressed', 'true');
             } else {
                 input.type = 'password';
                 icon.classList.remove('fa-eye-slash');
                 icon.classList.add('fa-eye');
+                if (btnEl) btnEl.setAttribute('aria-pressed', 'false');
             }
+        },
+
+        _guardarCredencialesNavegador: async function(formEl, usuario, password) {
+            if (typeof window === 'undefined' || !window.PasswordCredential || !navigator.credentials || typeof navigator.credentials.store !== 'function') {
+                return;
+            }
+            try {
+                const cred = new window.PasswordCredential({
+                    id: usuario,
+                    name: usuario,
+                    password: password
+                });
+                await navigator.credentials.store(cred);
+            } catch (e) {}
         },
 
         verificarPin: function(event) {
             if (event && event.preventDefault) event.preventDefault();
+            const formEl = document.getElementById('formAdminLogin');
             const pinInput = document.getElementById('inputAdminPin');
             const userInput = document.getElementById('inputAdminUsername');
             const hpInput = document.getElementById('inputAdminWebsite');
@@ -1196,13 +1616,24 @@
                 return false;
             }
 
+            if (pinInput.type !== 'password') {
+                pinInput.type = 'password';
+                const icon = document.getElementById('togglePasswordIcon');
+                const btnToggle = document.getElementById('btnToggleAdminPin');
+                if (icon) {
+                    icon.classList.remove('fa-eye-slash');
+                    icon.classList.add('fa-eye');
+                }
+                if (btnToggle) btnToggle.setAttribute('aria-pressed', 'false');
+            }
+
             if (pinError) pinError.classList.add('d-none');
             if (submitBtn) submitBtn.disabled = true;
 
             this._postAuth('login', { usuario, password, website })
-                .then(({ ok, data }) => {
+                .then(async ({ ok, data }) => {
                     if (ok && data && data.status === 'success') {
-                        pinInput.value = '';
+                        await this._guardarCredencialesNavegador(formEl, usuario, password);
                         this._sesionServidorActiva = true;
                         this._usuarioServidor = data.usuario || usuario;
                         this._correoServidor = data.correo || '';
@@ -1212,7 +1643,7 @@
                         return;
                     }
                     if (ok && data && data.status === 'requires_2fa') {
-                        pinInput.value = '';
+                        await this._guardarCredencialesNavegador(formEl, usuario, password);
                         this.mostrarVista2fa(data.correo_enmascarado || '', data.mensaje || '');
                         return;
                     }
@@ -1310,7 +1741,7 @@
             const userInput = document.getElementById('inputAdminUsername');
             const pinInput = document.getElementById('inputAdminPin');
             const pinError = document.getElementById('adminPinError');
-            if (pinInput) pinInput.value = '';
+            if (pinInput) pinInput.type = 'password';
             if (pinError) pinError.classList.add('d-none');
             if (userInput) {
                 setTimeout(() => userInput.focus(), 80);
@@ -1979,14 +2410,14 @@
             this._limpiarClavesInsegurasLegacy();
             sessionStorage.removeItem('plataforma_admin_categoria');
             sessionStorage.removeItem('plataforma_admin_modal_abierto');
+            const pinInput = document.getElementById('inputAdminPin');
+            if (pinInput) pinInput.value = '';
             this.cerrarModalAdmin();
             this.mostrarToast('Sesión cerrada de forma segura.');
         },
 
-        
-        // ========================================================
         // RECALCULOS AUTOMATICOS Y GESTION DE VISTAS DEL ADMIN
-        // ========================================================
+       
         recalcularNacional: function(origen) {
             const elTotal = document.getElementById('inputAdminPobTotal');
             const elMujeres = document.getElementById('inputAdminMujeres');
@@ -2307,7 +2738,7 @@
             this.mostrarToast('Guardado con éxito.');
         },
 
-        // Carga y guardado de Educación (5 categorías)
+        // Carga y guardado de Educación 
         cargarEducacionEnFormulario: function() {
             try {
                 const raw = localStorage.getItem('gesmujer_educacion_datos');
@@ -2341,7 +2772,7 @@
             this.mostrarToast('Guardado con éxito.');
         },
 
-        // Carga y guardado de Vivienda (2 categorías)
+        // Carga y guardado de Vivienda 
         cargarViviendaEnFormulario: function() {
             try {
                 const raw = localStorage.getItem('gesmujer_vivienda_datos');
@@ -2372,7 +2803,7 @@
             this.mostrarToast('Guardado con éxito.');
         },
 
-        // Carga y guardado de Ingreso (2 categorías con ventana móvil de 16 trimestres)
+        // Carga y guardado de Ingreso 
         renderizarDesocupacionAnios: function(anios, d) {
             const cont = document.getElementById('contenedorDesocupacionAnios');
             if (!cont) return;
@@ -2440,7 +2871,7 @@
 
                 this.renderizarDesocupacionAnios(anios, d);
 
-                // Ventana de 4 años en Ocupación (Ingreso Gráfica 3: 8 barras)
+                // Ventana de 4 años en Ocupación 
                 const aniosOcup = (d && Array.isArray(d.ocup_anios) && d.ocup_anios.length > 0)
                     ? d.ocup_anios.slice(-4)
                     : [2006, 2011, 2016, 2021];
@@ -2587,7 +3018,7 @@
                 data.desoc_anios = aniosActivos;
             }
 
-            // Ocupación (Ventana de 4 años)
+            // Ocupación 
             let aniosOcup = (Array.isArray(prevData.ocup_anios) && prevData.ocup_anios.length > 0)
                 ? [...prevData.ocup_anios.slice(-4)]
                 : [2006, 2011, 2016, 2021];
@@ -2623,7 +3054,7 @@
             this.mostrarToast('Guardado con éxito.');
         },
 
-        // Valores por defecto de Lenguas Indígenas oficiales (Censos e Intercensal INEGI)
+        // Valores por defecto de Lenguas Indígenas oficiales 
         obtenerLenguasDefault: function() {
             return {
                 lenguas_mono_2010: 128050,
@@ -2783,7 +3214,7 @@
             this.mostrarToast('Guardado con éxito.');
         },
 
-        // Valores por defecto de Violencia (ENDIREH e INEGI)
+        // Valores por defecto de Violencia 
         obtenerViolenciaDefault: function() {
             return {
                 violencia_psico_2006: 15.8,
@@ -3284,7 +3715,7 @@
             }
             this.mostrarToast('Guardado con éxito.');
         },
-        // Valores por defecto de Ciberacoso (MOCIBA INEGI 2025)
+        // Valores por defecto de Ciberacoso 
         obtenerCiberacosoDefault: function() {
             return {
                 ciber_estimacion: 22.4,
@@ -3292,7 +3723,7 @@
                 ciber_lim_sup: 25.4,
                 ciber_coef_var: 8.1,
                 ciber_error_std: 1.8,
-                // Cuadro 1.27 MOCIBA 2025 (Oaxaca - Mujeres)
+                // Cuadro 1.27 
                 ciber_tipo_total: 322177,
                 ciber_tipo_desconocidas_pct: 62.3,
                 ciber_tipo_desconocidas_abs: 200855,
@@ -3300,7 +3731,7 @@
                 ciber_tipo_conocidas_abs: 97010,
                 ciber_tipo_ambas_pct: 7.5,
                 ciber_tipo_ambas_abs: 24312,
-                // Cuadro 1.45 MOCIBA 2025 (Oaxaca - Situaciones de ciberacoso y medio digital más frecuente)
+                // Cuadro 1.45 MOCIBA 
                 ciber_sit_mensajes_ofensivos: 45.3,
                 ciber_sit_llamadas_ofensivas: 77.0,
                 ciber_sit_criticas_apariencia: 45.2,
@@ -3314,7 +3745,7 @@
                 ciber_sit_publicar_personal: 83.0,
                 ciber_sit_amenazar_extorsion: 49.1,
                 ciber_sit_otra_situacion: 71.4,
-                // Cuadro 1.46 MOCIBA 2025 (Oaxaca - Nivel de escolaridad)
+                // Cuadro 1.46 MOCIBA 
                 ciber_esc_mensajes_bas: 49.0, ciber_esc_mensajes_med: 27.2, ciber_esc_mensajes_sup: 22.3,
                 ciber_esc_llamadas_bas: 44.3, ciber_esc_llamadas_med: 24.4, ciber_esc_llamadas_sup: 27.8,
                 ciber_esc_criticas_bas: 39.3, ciber_esc_criticas_med: 16.8, ciber_esc_criticas_sup: 41.4,
@@ -3467,9 +3898,8 @@
             }
         },
 
-        // ========================================================
-        // FUENTES Y METADATOS OFICIALES (LAS 5 DIMENSIONES)
-        // ========================================================
+        // FUENTES Y METADATOS OFICIALES 
+       
         obtenerFuentesDefault: function() {
             return {
                 salud: {
@@ -3634,7 +4064,7 @@
                     guardadas = JSON.parse(raw);
                 }
 
-                // Cargar datos de Salud (con división 2025 y 2024)
+                // Cargar datos de Salud 
                 const saludItem = Object.assign({}, defaults.salud, guardadas.salud || {});
                 const b2025 = document.getElementById('fuente_badge_salud_2025');
                 const d2025 = document.getElementById('fuente_desc_salud_2025');
@@ -3670,7 +4100,7 @@
                 if (c2Edu && eduItem.cuadro2 !== undefined) c2Edu.value = eduItem.cuadro2;
                 if (derEdu && eduItem.derechos !== undefined) derEdu.value = eduItem.derechos;
 
-                // Cargar datos de las otras 5 dimensiones (vivienda, ingreso, lenguas, violencia, ciberacoso)
+                // Cargar datos de las (vivienda, ingreso, lenguas, violencia, ciberacoso)
                 ['vivienda', 'ingreso', 'lenguas', 'violencia', 'ciberacoso'].forEach(dim => {
                     const item = Object.assign({}, defaults[dim], guardadas[dim] || {});
                     if (!item) return;
@@ -3792,7 +4222,7 @@
                 const badge2024 = data.badge_2024;
                 const desc2024 = data.desc_2024;
 
-                // 1. Gráficas 1, 2, 3 y 4 (2025)
+                // 1. Gráficas 1, 2, 3 y 4 
                 if (badge2025) {
                     const b2025s = layout.querySelectorAll('[data-salud-grupo="2025"] .badge.bg-light');
                     b2025s.forEach(b => b.textContent = badge2025);
@@ -3808,7 +4238,7 @@
                     });
                 }
 
-                // 2. Gráficas 5 y 6 (2024)
+                // 2. Gráficas 5 y 6 
                 if (badge2024) {
                     const b2024s = layout.querySelectorAll('[data-salud-grupo="2024"] .badge.bg-light');
                     b2024s.forEach(b => b.textContent = badge2024);
@@ -3851,7 +4281,7 @@
                 const badge2024 = data.badge_2024;
                 const desc2024 = data.desc_2024;
 
-                // 1. Gráficas 1, 2, 4 y 5 (2025)
+                // 1. Gráficas 1, 2, 4 y 5 
                 if (badge2025) {
                     const b2025s = layout.querySelectorAll('[data-edu-grupo="2025"] .badge.bg-light');
                     b2025s.forEach(b => b.textContent = badge2025);
@@ -3867,7 +4297,7 @@
                     });
                 }
 
-                // 2. Gráfica 3 (2024/2025)
+                // 2. Gráfica 3 
                 if (badge2024) {
                     const b2024s = layout.querySelectorAll('[data-edu-grupo="2024_2025"] .badge.bg-light');
                     b2024s.forEach(b => b.textContent = badge2024);
@@ -3906,8 +4336,8 @@
                 return;
             }
 
-            // Para las otras dimensiones (vivienda, ingreso, lenguas)
-            // 1. Actualizar Badges (Captura 2)
+            
+            // 1. Actualizar Badges
             if (data.badge) {
                 const badges = layout.querySelectorAll('.badge.bg-light');
                 badges.forEach(b => {
@@ -3915,7 +4345,7 @@
                 });
             }
 
-            // 2. Actualizar Textos debajo de la descripción (Captura 3)
+            // 2. Actualizar Textos debajo de la descripción 
             if (data.desc) {
                 const smalls = layout.querySelectorAll('small');
                 smalls.forEach(s => {
@@ -3927,7 +4357,7 @@
                 });
             }
 
-            // 3. Actualizar Cuadro inferior oficial de fuentes (Captura 1)
+            // 3. Actualizar Cuadro inferior oficial de fuentes 
             const cuadro = layout.querySelector('.card[style*="border-0 mt-3 mb-2 shadow-sm"]');
             if (cuadro) {
                 const divs = cuadro.querySelectorAll('div[style*="font-size: 0.8rem"]');
