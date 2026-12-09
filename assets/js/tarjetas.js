@@ -60,7 +60,7 @@
                 colores: ["#60ced8", "#e67eb7", "#5aa348", "#ecb0a0"],
                 tipo: "bar"
             },
-            analisis: "Cada cifra en esta gráfica representa a una mujer, una adolescente o una niña que encontró en GESMujer un espacio seguro para ser escuchada. Atendemos a mujeres adultas, jóvenes, madres tutoras y a las niñas y niños."
+            analisis: "Cada cifra en esta gráfica representa a una mujer, una adolescente o una niña que encontró en GESMujer un espacio seguro para ser escuchada. Atendemos a mujeres adultas, jóvenes, madres tutoras y también a las niñas y niños que forman parte de sus vidas. Detrás de cada número hay una historia de acompañamiento, contención y esperanza. Cada atención brindada es una puerta que se abre para quienes necesitan orientación, apoyo emocional y un lugar donde su voz sea valorada. Porque escuchar también es una forma de transformar realidades, seguimos construyendo juntas un espacio de confianza y respeto."
         },
         // ATENCIÓN PSICOLÓGICA
         psicologia: {
@@ -77,7 +77,7 @@
                 colores: ["#60ced8", "#e67eb7", "#5aa348", "#ecb0a0"],
                 tipo: "bar"
             },
-            analisis: "A través del acompañamiento psicológico sostenemos a niñas, adolescentes y mujeres en su proceso de sanación emocional. Ofrecemos asesoría inicial, terapia continua, contención en crisis y canalización a servicios especializados. Cada sesión es un acto de resistencia: un espacio donde el dolor se nombra, se comprende y se transforma. Porque sanar también es un derecho."
+            analisis: "A través del acompañamiento psicológico sostenemos a niñas, adolescentes y mujeres en su proceso de sanación emocional. Ofrecemos asesoría inicial, terapia continua, contención en crisis y canalización a servicios especializados. Cada sesión es un acto de resistencia: un espacio donde el dolor se nombra, se comprende y se transforma. Acompañamos con escucha activa y perspectiva de género, reconociendo que cada historia merece ser atendida con respeto, sin juicios y con profunda empatía. Porque sanar también es un derecho, trabajamos para que ninguna mujer, adolescente o niña enfrente su proceso en soledad.",
         },
         // JUICIOS Y ASESORÍA LEGAL
         juicios: {
@@ -94,9 +94,9 @@
                 colores: ["#3b82f6", "#60ced8", "#e67eb7", "#5aa348", "#ecb0a0"],
                 tipo: "bar"
             },
-            analisis: "El acceso a la justicia no debería ser un privilegio. En GESMujer acompañamos jurídicamente a mujeres que enfrentan litigios familiares, demandas de pensión alimenticia, guarda y custodia, divorcios y solicitudes de órdenes de protección. Cada expediente abierto es una puerta que se abre frente a la impunidad, un paso firme hacia la restitución de derechos y una vida digna para las mujeres y sus hijas e hijos."
-        },
-        // FEMINICIDIOS
+analisis:"El acceso a la justicia no debería ser un privilegio. En GESMujer acompañamos jurídicamente a mujeres que enfrentan litigios familiares, demandas de pensión alimenticia, guarda y custodia, divorcios y solicitudes de órdenes de protección. Cada expediente abierto es una puerta que se abre frente a la impunidad, un paso firme hacia la restitución de derechos y una vida digna para las mujeres y sus hijas e hijos. Brindamos orientación clara y acompañamiento cercano en cada etapa del proceso, para que ninguna mujer enfrente sola los laberintos del sistema de justicia. Porque la ley también debe ser un espacio seguro, seguimos caminando junto a ellas hasta que sus derechos sean reconocidos y garantizados. "        
+},    
+ // FEMINICIDIOS
         feminicidios: {
             titulo: "REGISTRO HEMEROGRÁFICO DE FEMINICIDIOS",
             subtitulo: "Monitoreo de muertes violentas, armas y alertas de género ",
@@ -111,7 +111,7 @@
                 colores: ["#60ced8", "#e67eb7", "#5aa348", "#e39d8a", "#c592e6", "#ea8d8d", "#f7ee73", "#e089b7"],
                 tipo: "bar"
             },
-            analisis: "Documentamos hemerográficamente los feminicidios ocurridos en las 8 regiones de Oaxaca para visibilizar una realidad que no debe ser olvidada. Detrás de cada caso hay una mujer, un nombre, una familia y una historia de violencia estructural. Nombrar lo que ocurre es el primer paso para exigir justicia, prevención y políticas públicas que protejan a las mujeres."
+            analisis:"Documentamos hemerográficamente los feminicidios ocurridos en las 8 regiones de Oaxaca para visibilizar una realidad que no debe ser olvidada. Detrás de cada caso hay una mujer, un nombre, una familia y una historia de violencia estructural. Nombrar lo que ocurre es el primer paso para exigir justicia, prevención y políticas públicas que protejan a las mujeres. Este registro sistemático nos permite dar seguimiento a los hechos, identificar patrones y mantener viva la memoria de quienes ya no están. Porque el silencio no puede ser cómplice, seguimos documentando para que ninguna muerte quede en la impunidad y para que la exigencia de justicia se sostenga con evidencia y memoria."
         },
         // TALLERES
         talleres: {
@@ -128,7 +128,7 @@
                 colores: ["#60ced8", "#e67eb7", "#5aa348", "#e39d8a"],
                 tipo: "bar"
             },
-            analisis: "La formación es una herramienta de liberación. A través de talleres comunitarios, diplomados, seminarios y módulos llegamos a las comunidades más alejadas de Oaxaca para compartir conocimientos sobre derechos humanos, prevención de violencias, salud y autonomía. Cada proceso formativo siembra conciencia, fortalece liderazgos y teje redes de mujeres que se sostienen entre sí."
+            analisis:"La formación es una herramienta de liberación. A través de talleres comunitarios, diplomados, seminarios y módulos llegamos a las comunidades más alejadas de Oaxaca para compartir conocimientos sobre derechos humanos, prevención de violencias, salud y autonomía. Cada proceso formativo siembra conciencia, fortalece liderazgos y teje redes de mujeres que se sostienen entre sí. Porque el conocimiento también transforma, llevamos la formación a donde más se necesita, con metodologías cercanas y pertinentes a cada contexto. Así, cada taller se convierte en un espacio donde se comparte lo aprendido, se multiplican los saberes y las mujeres asumen un papel activo en la defensa de sus derechos y en la construcción de comunidades más justas e igualitarias."
         },
         // PROYECTOS
         proyectos: {
@@ -145,7 +145,7 @@
                 colores: ["#60ced8", "#e67eb7", "#5aa348"],
                 tipo: "bar"
             },
-            analisis: "Gestionamos proyectos que transforman realidades. Con el respaldo de fondos públicos y donaciones privadas, ejecutamos iniciativas de atención directa, formación comunitaria, investigación e incidencia pública. Cada peso invertido se traduce en más mujeres acompañadas, más comunidades informadas y más pasos hacia una Oaxaca con igualdad sustantiva."
+            analisis:"Gestionamos proyectos que transforman realidades. Con el respaldo de fondos públicos y donaciones privadas, ejecutamos iniciativas de atención directa, formación comunitaria, investigación e incidencia pública. Cada peso invertido se traduce en más mujeres acompañadas, más comunidades informadas y más pasos hacia una Oaxaca con igualdad sustantiva. Trabajamos con transparencia y compromiso, asegurando que cada recurso se convierta en acciones concretas que lleguen a quienes más lo necesitan. Porque la transformación social también se construye con gestión responsable, seguimos articulando esfuerzos entre instituciones, donantes y comunidades para multiplicar el impacto y sostener procesos que generen cambios duraderos en la vida de las mujeres y sus familias."
         },
         // SALUD 
         salud: {
@@ -3901,7 +3901,7 @@ function renderizarDesocupacionOaxaca() {
         return _cisgesPromise;
     }
 
-    // Precarga automática en vivo de las dimensiones de CISGES (aplicando caché al instante si existe)
+    // Precarga automática en vivo de las dimensiones de CISGES aplicando caché al instante si existe
     try {
         const rawCache = sessionStorage.getItem(CISGES_CACHE_KEY);
         if (rawCache) {
