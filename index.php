@@ -72,7 +72,7 @@ $verEstilos = @filemtime(__DIR__ . '/assets/css/estilos.css') ?: '20261202_ui_v4
                 <span class="brand-titulo-superior">TRANSPARENCIA E INDICADORES PÚBLICOS</span>
             </div>
             <div class="logo-ges-wrapper-der">
-                <img src="assets/img/logo.png" alt="GESMujer Rosario Castellanos" class="navbar-logo-texto">
+                <img src="assets/img/Logo.png" alt="GESMujer Rosario Castellanos" class="navbar-logo-texto">
             </div>
         </div>
     </div>

@@ -1641,7 +1641,7 @@ h1, h2, h3, h4, h5, h6,
     .emblema-siglas { font-size: 1.55rem; }
     .descripcion-GES-oaxaca {
         font-size: 0.96rem;
-        text-align: left;
+        text-align: justify;
         text-align-last: left;
         margin-top: 16px;
     }
