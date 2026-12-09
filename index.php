@@ -677,7 +677,7 @@ $verEstilos = @filemtime(__DIR__ . '/assets/css/estilos.css') ?: '20261202_ui_v4
                                         </div>
                                         <small class="text-muted d-block mt-3" style="font-size: 0.74rem;">Fuente: INEGI. Estadísticas de Defunciones Registradas EDR 2025.</small>
                                         <div class="mt-4 pt-3 border-top">
-                                            <a href="https://www.inegi.org.mx/sistemas/olap/consulta/general_ver4/MDXQueryDatos.asp?#Regreso&c=11144" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
+                                            <a href="https://www.inegi.org.mx/sistemas/olap/consulta/general_ver4/MDXQueryDatos.asp?#Regreso&c=11144" target="_blank" rel="noopener noreferrer" data-fuente-link="link_salud_g1" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
                                                 <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7rem; color: #48b5c4;"></i> Consultar fuente oficial (INEGI)
                                             </a>
                                         </div>
@@ -720,7 +720,7 @@ $verEstilos = @filemtime(__DIR__ . '/assets/css/estilos.css') ?: '20261202_ui_v4
                                         </div>
                                         <small class="text-muted d-block mt-3" style="font-size: 0.74rem;">Fuente INEGI. Estadísticas de Defunciones Registradas EDR 2025.</small>
                                         <div class="mt-4 pt-3 border-top">
-                                            <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Salud_Mental_07_2cc5c0fc-a84a-4905-90fa-5aa74491c824" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
+                                            <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Salud_Mental_07_2cc5c0fc-a84a-4905-90fa-5aa74491c824" target="_blank" rel="noopener noreferrer" data-fuente-link="link_salud_g2" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
                                                 <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7rem; color: #60ced8;"></i> Consultar fuente interactiva (INEGI)
                                             </a>
                                         </div>
@@ -764,7 +764,7 @@ $verEstilos = @filemtime(__DIR__ . '/assets/css/estilos.css') ?: '20261202_ui_v4
                                         </div>
                                         <small class="text-muted d-block mt-3" style="font-size: 0.74rem;">Fuente INEGI. Estadísticas de Defunciones Registradas EDR 2025.</small>
                                         <div class="mt-4 pt-3 border-top">
-                                            <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=mortalidad_Mortalidad_05_31099426-f9d4-491e-bf34-214a85a7bc0f" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
+                                            <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=mortalidad_Mortalidad_05_31099426-f9d4-491e-bf34-214a85a7bc0f" target="_blank" rel="noopener noreferrer" data-fuente-link="link_salud_g3" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
                                                 <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7rem; color: #e67eb7;"></i> Consultar fuente interactiva (INEGI)
                                             </a>
                                         </div>
@@ -807,7 +807,7 @@ $verEstilos = @filemtime(__DIR__ . '/assets/css/estilos.css') ?: '20261202_ui_v4
                                         </div>
                                         <small class="text-muted d-block mt-3" style="font-size: 0.74rem;">Fuente INEGI. Estadísticas de Defunciones Registradas EDR 2025.</small>
                                         <div class="mt-4 pt-3 border-top">
-                                            <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=mortalidad_Mortalidad_04_1e3bddc9-7bd7-482b-aef6-77e9f55315e1" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
+                                            <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=mortalidad_Mortalidad_04_1e3bddc9-7bd7-482b-aef6-77e9f55315e1" target="_blank" rel="noopener noreferrer" data-fuente-link="link_salud_g4" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
                                                 <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7rem; color: #5aa348;"></i> Consultar fuente interactiva (INEGI)
                                             </a>
                                         </div>
@@ -850,7 +850,7 @@ $verEstilos = @filemtime(__DIR__ . '/assets/css/estilos.css') ?: '20261202_ui_v4
                                         </div>
                                         <small class="text-muted d-block mt-3" style="font-size: 0.74rem;">Fuente INEGI.Estadisticas deDefunciones Registradas EDR  2024.</small>
                                         <div class="mt-4 pt-3 border-top">
-                                            <a href="https://www.inegi.org.mx/sistemas/olap/consulta/general_ver4/MDXQueryDatos.asp?proy=mortgral_mg" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
+                                            <a href="https://www.inegi.org.mx/sistemas/olap/consulta/general_ver4/MDXQueryDatos.asp?proy=mortgral_mg" target="_blank" rel="noopener noreferrer" data-fuente-link="link_salud_g5" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
                                                 <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7rem; color: #d81b60;"></i> Consultar fuente interactiva (INEGI)
                                             </a>
                                         </div>
@@ -893,7 +893,7 @@ Se registraron defunciones infantiles de niñas, de las cuales la mayoría se co
                                         </div>
                                         <small class="text-muted d-block mt-3" style="font-size: 0.74rem;">Fuente: INEGI. Estadísticas de Defunciones Registradas (EDR) 2024.</small>
                                         <div class="mt-4 pt-3 border-top">
-                                            <a href="https://www.inegi.org.mx/sistemas/olap/consulta/general_ver4/MDXQueryDatos.asp?#Regreso&c=11144" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
+                                            <a href="https://www.inegi.org.mx/sistemas/olap/consulta/general_ver4/MDXQueryDatos.asp?#Regreso&c=11144" target="_blank" rel="noopener noreferrer" data-fuente-link="link_salud_g1" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
                                                 <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7rem; color: #ab47bc;"></i> Consultar fuente interactiva (INEGI)
                                             </a>
                                         </div>
@@ -904,18 +904,18 @@ Se registraron defunciones infantiles de niñas, de las cuales la mayoría se co
 
                         
                                                 <!-- CUADRO DE CRÉDITOS Y FUENTES INEGI -->
-                        <div class="card p-3 border-0 mt-3 mb-2 shadow-sm" style="background-color: #6c757d; color: #ffffff; border-radius: 8px;">
+                        <div class="card p-3 border-0 mt-3 mb-2 shadow-sm" data-fuente-cuadro="salud" style="background-color: #6c757d; color: #ffffff; border-radius: 8px;">
                             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                                 <div>
                                     <div class="fw-bold mb-1" style="font-size: 0.85rem; letter-spacing: 0.5px;">Fuentes oficiales:</div>
-                                    <div style="font-size: 0.8rem; line-height: 1.4;">
-                                        <a href="https://www.inegi.org.mx/sistemas/olap/consulta/general_ver4/MDXQueryDatos.asp?#Regreso&c=11144" target="_blank" rel="noopener noreferrer" class="text-white text-decoration-underline">1. INEGI. Estadísticas de Defunciones Registradas (EDR) 2025 preliminar (Causas generales, suicidios, mama y diabetes en mujeres).</a>
+                                    <div data-cuadro-linea="1" style="font-size: 0.8rem; line-height: 1.4;">
+                                        <a href="https://www.inegi.org.mx/sistemas/olap/consulta/general_ver4/MDXQueryDatos.asp?#Regreso&c=11144" target="_blank" rel="noopener noreferrer" data-fuente-link="link_salud_g1" class="text-white text-decoration-underline">1. INEGI. Estadísticas de Defunciones Registradas (EDR) 2025 preliminar (Causas generales, suicidios, mama y diabetes en mujeres).</a>
                                     </div>
-                                    <div style="font-size: 0.8rem; line-height: 1.4;">
-                                        <a href="https://www.inegi.org.mx/sistemas/olap/consulta/general_ver4/MDXQueryDatos.asp?proy=mortgral_mg" target="_blank" rel="noopener noreferrer" class="text-white text-decoration-underline">2. INEGI. Estadísticas de Defunciones Registradas (EDR) 2024 (Defunciones maternas totales y defunciones infantiles en niñas).</a>
+                                    <div data-cuadro-linea="2" style="font-size: 0.8rem; line-height: 1.4;">
+                                        <a href="https://www.inegi.org.mx/sistemas/olap/consulta/general_ver4/MDXQueryDatos.asp?proy=mortgral_mg" target="_blank" rel="noopener noreferrer" data-fuente-link="link_salud_g5" class="text-white text-decoration-underline">2. INEGI. Estadísticas de Defunciones Registradas (EDR) 2024 (Defunciones maternas totales y defunciones infantiles en niñas).</a>
                                     </div>
                                 </div>
-                                <div class="text-end" style="font-size: 0.78rem; opacity: 0.95;">
+                                <div class="text-end" data-cuadro-derechos="true" style="font-size: 0.78rem; opacity: 0.95;">
                                     Derechos Reservados © INEGI
                                 </div>
                             </div>
@@ -961,7 +961,7 @@ La alfabetización en la infancia y la adolescencia constituye un indicador fund
                                         </div>
                                         <small class="text-muted d-block mt-3" style="font-size: 0.74rem;">Fuente: INEGI. Encuesta Intercensal 2025.</small>
                                         <div class="mt-4 pt-3 border-top">
-                                            <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=educacion_Educacion_01_72199959-16b9-47e6-8cfa-2a4d5fb27958" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
+                                            <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=educacion_Educacion_01_72199959-16b9-47e6-8cfa-2a4d5fb27958" target="_blank" rel="noopener noreferrer" data-fuente-link="link_edu_g1" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
                                                 <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7rem; color: #48b5c4;"></i> Consultar fuente interactiva (INEGI)
                                             </a>
                                         </div>
@@ -1005,7 +1005,7 @@ La alfabetización en la infancia y la adolescencia constituye un indicador fund
                                         </div>
                                         <small class="text-muted d-block mt-3" style="font-size: 0.74rem;">Fuente: INEGI. Encuesta Intercensal 2025.</small>
                                         <div class="mt-4 pt-3 border-top">
-                                            <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=educacion_Educacion_02_75e5d2bc-f8f5-43bb-b105-c40515ff8023" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
+                                            <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=educacion_Educacion_02_75e5d2bc-f8f5-43bb-b105-c40515ff8023" target="_blank" rel="noopener noreferrer" data-fuente-link="link_edu_g2" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
                                                 <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7rem; color: #5aa348;"></i> Consultar fuente interactiva (INEGI)
                                             </a>
                                         </div>
@@ -1049,7 +1049,7 @@ La alfabetización en la infancia y la adolescencia constituye un indicador fund
                                         </div>
                                         <small class="text-muted d-block mt-3" style="font-size: 0.74rem;">Fuente: SEP. Sistema Interactivo de Consulta de Estadística Educativa / INEGI.</small>
                                         <div class="mt-4 pt-3 border-top">
-                                            <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Educacion_Educacion_06_b2f874c8-0871-4ccf-8dd2-ca367cc21f7f" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
+                                            <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Educacion_Educacion_06_b2f874c8-0871-4ccf-8dd2-ca367cc21f7f" target="_blank" rel="noopener noreferrer" data-fuente-link="link_edu_g3" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
                                                 <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7rem; color: #60ced8;"></i> Consultar fuente interactiva (INEGI)
                                             </a>
                                         </div>
@@ -1093,7 +1093,7 @@ La alfabetización en la infancia y la adolescencia constituye un indicador fund
                                         </div>
                                         <small class="text-muted d-block mt-3" style="font-size: 0.74rem;">Fuente: INEGI. Encuesta Intercensal 2025.</small>
                                         <div class="mt-4 pt-3 border-top">
-                                            <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=educacion_Educacion_04_484be2f6-9811-4ab4-8310-0aa56305b50e" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
+                                            <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=educacion_Educacion_04_484be2f6-9811-4ab4-8310-0aa56305b50e" target="_blank" rel="noopener noreferrer" data-fuente-link="link_edu_g4" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
                                                 <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7rem; color: #7b1fa2;"></i> Consultar fuente interactiva (INEGI)
                                             </a>
                                         </div>
@@ -1136,7 +1136,7 @@ La alfabetización en la infancia y la adolescencia constituye un indicador fund
                                         </div>
                                         <small class="text-muted d-block mt-3" style="font-size: 0.74rem;">Fuente: INEGI. Encuesta Intercensal 2025.</small>
                                         <div class="mt-4 pt-3 border-top">
-                                            <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=educacion_Educacion_03_f7d23e0c-311b-4799-82d3-a3af566a1fbf" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
+                                            <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=educacion_Educacion_03_f7d23e0c-311b-4799-82d3-a3af566a1fbf" target="_blank" rel="noopener noreferrer" data-fuente-link="link_edu_g5" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
                                                 <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7rem; color: #f57c00;"></i> Consultar fuente interactiva (INEGI)
                                             </a>
                                         </div>
@@ -1146,18 +1146,18 @@ La alfabetización en la infancia y la adolescencia constituye un indicador fund
                         </div>
 
                         <!-- CUADRO DE CRÉDITOS Y FUENTES INEGI / SEP -->
-                        <div class="card p-3 border-0 mt-3 mb-2 shadow-sm" style="background-color: #6c757d; color: #ffffff; border-radius: 8px;">
+                        <div class="card p-3 border-0 mt-3 mb-2 shadow-sm" data-fuente-cuadro="educacion" style="background-color: #6c757d; color: #ffffff; border-radius: 8px;">
                             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                                 <div>
                                     <div class="fw-bold mb-1" style="font-size: 0.85rem; letter-spacing: 0.5px;">Fuentes oficiales:</div>
-                                    <div style="font-size: 0.8rem; line-height: 1.4;">
-                                        <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=educacion_Educacion_01_72199959-16b9-47e6-8cfa-2a4d5fb27958" target="_blank" rel="noopener noreferrer" class="text-white text-decoration-underline">1. INEGI. Encuesta Intercensal 2025 · Actualización: 22 de septiembre de 2026.</a>
+                                    <div data-cuadro-linea="1" style="font-size: 0.8rem; line-height: 1.4;">
+                                        <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=educacion_Educacion_01_72199959-16b9-47e6-8cfa-2a4d5fb27958" target="_blank" rel="noopener noreferrer" data-fuente-link="link_edu_g1" class="text-white text-decoration-underline">1. INEGI. Encuesta Intercensal 2025 · Actualización: 22 de septiembre de 2026.</a>
                                     </div>
-                                    <div style="font-size: 0.78rem; opacity: 0.88;">
-                                        <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Educacion_Educacion_06_b2f874c8-0871-4ccf-8dd2-ca367cc21f7f" target="_blank" rel="noopener noreferrer" class="text-white text-decoration-underline">2. SEP. Sistema Interactivo de Consulta de Estadística Educativa · Matrícula escolarizada ciclo 2024/2025.</a>
+                                    <div data-cuadro-linea="2" style="font-size: 0.78rem; opacity: 0.88;">
+                                        <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Educacion_Educacion_06_b2f874c8-0871-4ccf-8dd2-ca367cc21f7f" target="_blank" rel="noopener noreferrer" data-fuente-link="link_edu_g3" class="text-white text-decoration-underline">2. SEP. Sistema Interactivo de Consulta de Estadística Educativa · Matrícula escolarizada ciclo 2024/2025.</a>
                                     </div>
                                 </div>
-                                <div class="text-end" style="font-size: 0.78rem; opacity: 0.95;">
+                                <div class="text-end" data-cuadro-derechos="true" style="font-size: 0.78rem; opacity: 0.95;">
                                     Derechos Reservados © INEGI / SEP
                                 </div>
                             </div>
@@ -1203,7 +1203,7 @@ La alfabetización en la infancia y la adolescencia constituye un indicador fund
                                         </div>
                                         <small class="text-muted d-block mt-3" style="font-size: 0.74rem;">Fuente: INEGI. Censo de Población y Vivienda 2020.</small>
                                         <div class="mt-4 pt-3 border-top">
-                                            <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Vivienda_Vivienda_04_1fb94584-4816-4435-a1b7-4689b8d2ee81&idrt=56&opc=t" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
+                                            <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Vivienda_Vivienda_04_1fb94584-4816-4435-a1b7-4689b8d2ee81&idrt=56&opc=t" target="_blank" rel="noopener noreferrer" data-fuente-link="link_viv_g1" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
                                                 <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7rem; color: #1565c0;"></i> Consultar fuente interactiva (INEGI)
                                             </a>
                                         </div>
@@ -1246,7 +1246,7 @@ La alfabetización en la infancia y la adolescencia constituye un indicador fund
                                         </div>
                                         <small class="text-muted d-block mt-3" style="font-size: 0.74rem;">Fuente: INEGI. Censo de Población y Vivienda 2020.</small>
                                         <div class="mt-4 pt-3 border-top">
-                                            <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Vivienda_Vivienda_03_216bf423-3a75-4264-a709-f02295e98275&idrt=56&opc=t" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
+                                            <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Vivienda_Vivienda_03_216bf423-3a75-4264-a709-f02295e98275&idrt=56&opc=t" target="_blank" rel="noopener noreferrer" data-fuente-link="link_viv_g2" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
                                                 <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7rem; color: #5aa348;"></i> Consultar fuente interactiva (INEGI)
                                             </a>
                                         </div>
@@ -1256,18 +1256,18 @@ La alfabetización en la infancia y la adolescencia constituye un indicador fund
                         </div>
 
                         <!-- CUADRO DE CRÉDITOS Y FUENTES INEGI CENSO 2020 -->
-                        <div class="card p-3 border-0 mt-3 mb-2 shadow-sm" style="background-color: #6c757d; color: #ffffff; border-radius: 8px;">
+                        <div class="card p-3 border-0 mt-3 mb-2 shadow-sm" data-fuente-cuadro="vivienda" style="background-color: #6c757d; color: #ffffff; border-radius: 8px;">
                             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                                 <div>
                                     <div class="fw-bold mb-1" style="font-size: 0.85rem; letter-spacing: 0.5px;">Fuentes oficiales:</div>
-                                    <div style="font-size: 0.8rem; line-height: 1.4;">
-                                        <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Vivienda_Vivienda_04_1fb94584-4816-4435-a1b7-4689b8d2ee81&idrt=56&opc=t" target="_blank" rel="noopener noreferrer" class="text-white text-decoration-underline">1. INEGI. Censo de Población y Vivienda 2020 · Disponibilidad de servicios básicos en viviendas.</a>
+                                    <div data-cuadro-linea="1" style="font-size: 0.8rem; line-height: 1.4;">
+                                        <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Vivienda_Vivienda_04_1fb94584-4816-4435-a1b7-4689b8d2ee81&idrt=56&opc=t" target="_blank" rel="noopener noreferrer" data-fuente-link="link_viv_g1" class="text-white text-decoration-underline">1. INEGI. Censo de Población y Vivienda 2020 · Disponibilidad de servicios básicos en viviendas.</a>
                                     </div>
-                                    <div style="font-size: 0.8rem; line-height: 1.4;">
-                                        <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Vivienda_Vivienda_03_216bf423-3a75-4264-a709-f02295e98275&idrt=56&opc=t" target="_blank" rel="noopener noreferrer" class="text-white text-decoration-underline">2. INEGI. Censo de Población y Vivienda 2020 · Material durable en pisos.</a>
+                                    <div data-cuadro-linea="2" style="font-size: 0.8rem; line-height: 1.4;">
+                                        <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Vivienda_Vivienda_03_216bf423-3a75-4264-a709-f02295e98275&idrt=56&opc=t" target="_blank" rel="noopener noreferrer" data-fuente-link="link_viv_g2" class="text-white text-decoration-underline">2. INEGI. Censo de Población y Vivienda 2020 · Material durable en pisos.</a>
                                     </div>
                                 </div>
-                                <div class="text-end" style="font-size: 0.78rem; opacity: 0.95;">
+                                <div class="text-end" data-cuadro-derechos="true" style="font-size: 0.78rem; opacity: 0.95;">
                                     Derechos Reservados © INEGI
                                 </div>
                             </div>
@@ -1312,7 +1312,7 @@ La alfabetización en la infancia y la adolescencia constituye un indicador fund
                                         </div>
                                         <small class="text-muted d-block mt-3" style="font-size: 0.74rem;">Fuente: INEGI. Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH).</small>
                                         <div class="mt-4 pt-3 border-top">
-                                            <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Hogares_Hogares_11_861f5732-c3db-4614-be03-741f649d605c&idrt=54&opc=t" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
+                                            <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Hogares_Hogares_11_861f5732-c3db-4614-be03-741f649d605c&idrt=54&opc=t" target="_blank" rel="noopener noreferrer" data-fuente-link="link_ing_g1" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
                                                 <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7rem; color: #2e7d32;"></i> Consultar fuente interactiva (INEGI)
                                             </a>
                                         </div>
@@ -1355,7 +1355,7 @@ La alfabetización en la infancia y la adolescencia constituye un indicador fund
                                         </div>
                                         <small class="text-muted d-block mt-3" style="font-size: 0.74rem;">Fuente: INEGI. Encuesta Nacional de Ocupación y Empleo (ENOE).</small>
                                         <div class="mt-4 pt-3 border-top">
-                                            <a href="https://www.inegi.org.mx/app/tabulados/default.html?nc=624&idrt=18&opc=t" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
+                                            <a href="https://www.inegi.org.mx/app/tabulados/default.html?nc=624&idrt=18&opc=t" target="_blank" rel="noopener noreferrer" data-fuente-link="link_ing_g2" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
                                                 <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7rem; color: #0288d1;"></i> Consultar fuente interactiva (INEGI)
                                             </a>
                                         </div>
@@ -1399,7 +1399,7 @@ La evolución en la inserción laboral de las mujeres en Oaxaca muestra cambios 
                                         </div>
                                         <small class="text-muted d-block mt-3" style="font-size: 0.74rem;">Fuente: INEGI. Encuesta Nacional sobre la Dinámica de las Relaciones en los Hogares (ENDIREH) 2006, 2011, 2016 y 2021.</small>
                                         <div class="mt-4 pt-3 border-top">
-                                            <a href="https://sc.inegi.org.mx/SIESVIM1/paginas/contenido.jsf?t=24&s=52&c=52&i=738" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
+                                            <a href="https://sc.inegi.org.mx/SIESVIM1/paginas/contenido.jsf?t=24&s=52&c=52&i=738" target="_blank" rel="noopener noreferrer" data-fuente-link="link_ing_g3" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
                                                 <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7rem; color: #2e7d32;"></i> Consultar fuente oficial (INEGI / SIESVIM)
                                             </a>
                                         </div>
@@ -1409,21 +1409,21 @@ La evolución en la inserción laboral de las mujeres en Oaxaca muestra cambios 
                         </div>
 
                         <!-- CUADRO DE CRÉDITOS Y FUENTES INEGI ENIGH & ENOE -->
-                        <div class="card p-3 border-0 mt-3 mb-2 shadow-sm" style="background-color: #6c757d; color: #ffffff; border-radius: 8px;">
+                        <div class="card p-3 border-0 mt-3 mb-2 shadow-sm" data-fuente-cuadro="ingreso" style="background-color: #6c757d; color: #ffffff; border-radius: 8px;">
                             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                                 <div>
                                     <div class="fw-bold mb-1" style="font-size: 0.85rem; letter-spacing: 0.5px;">Fuentes oficiales:</div>
-                                    <div style="font-size: 0.8rem; line-height: 1.4;">
-                                        <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Hogares_Hogares_11_861f5732-c3db-4614-be03-741f649d605c&idrt=54&opc=t" target="_blank" rel="noopener noreferrer" class="text-white text-decoration-underline">1. INEGI. Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH) · Ingreso corriente promedio trimestral según rubros.</a>
+                                    <div data-cuadro-linea="1" style="font-size: 0.8rem; line-height: 1.4;">
+                                        <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Hogares_Hogares_11_861f5732-c3db-4614-be03-741f649d605c&idrt=54&opc=t" target="_blank" rel="noopener noreferrer" data-fuente-link="link_ing_g1" class="text-white text-decoration-underline">1. INEGI. Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH) · Ingreso corriente promedio trimestral según rubros.</a>
                                     </div>
-                                    <div style="font-size: 0.8rem; line-height: 1.4;">
-                                        <a href="https://www.inegi.org.mx/app/tabulados/default.html?nc=624&idrt=18&opc=t" target="_blank" rel="noopener noreferrer" class="text-white text-decoration-underline">2. INEGI. Encuesta Nacional de Ocupación y Empleo (ENOE) · Desocupación: Tasa de desocupación total trimestral según entidad federativa (2023 - 2026).</a>
+                                    <div data-cuadro-linea="2" style="font-size: 0.8rem; line-height: 1.4;">
+                                        <a href="https://www.inegi.org.mx/app/tabulados/default.html?nc=624&idrt=18&opc=t" target="_blank" rel="noopener noreferrer" data-fuente-link="link_ing_g2" class="text-white text-decoration-underline">2. INEGI. Encuesta Nacional de Ocupación y Empleo (ENOE) · Desocupación: Tasa de desocupación total trimestral según entidad federativa (2023 - 2026).</a>
                                     </div>
-                                    <div style="font-size: 0.8rem; line-height: 1.4;">
-                                        <a href="https://sc.inegi.org.mx/SIESVIM1/paginas/contenido.jsf?t=24&s=52&c=52&i=738" target="_blank" rel="noopener noreferrer" class="text-white text-decoration-underline">3. INEGI. Encuesta Nacional sobre la Dinámica de las Relaciones en los Hogares (ENDIREH) 2006, 2011, 2016 y 2021 · Posición en la ocupación de las mujeres trabajadoras en Oaxaca.</a>
+                                    <div data-cuadro-linea="3" style="font-size: 0.8rem; line-height: 1.4;">
+                                        <a href="https://sc.inegi.org.mx/SIESVIM1/paginas/contenido.jsf?t=24&s=52&c=52&i=738" target="_blank" rel="noopener noreferrer" data-fuente-link="link_ing_g3" class="text-white text-decoration-underline">3. INEGI. Encuesta Nacional sobre la Dinámica de las Relaciones en los Hogares (ENDIREH) 2006, 2011, 2016 y 2021 · Posición en la ocupación de las mujeres trabajadoras en Oaxaca.</a>
                                     </div>
                                 </div>
-                                <div class="text-end" style="font-size: 0.78rem; opacity: 0.95;">
+                                <div class="text-end" data-cuadro-derechos="true" style="font-size: 0.78rem; opacity: 0.95;">
                                     Derechos Reservados © INEGI
                                 </div>
                             </div>
@@ -1469,7 +1469,7 @@ La evolución en la inserción laboral de las mujeres en Oaxaca muestra cambios 
                                         </div>
                                         <small class="text-muted d-block mt-3" style="font-size: 0.74rem;">Fuentes: INEGI. Censo de Población y Vivienda 2010. INEGI. Censo de Población y Vivienda 2020.</small>
                                         <div class="mt-4 pt-3 border-top">
-                                            <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=LenguaIndigena_Lengua_02_2fc3e39a-e279-413e-897d-6240bc5bf881&idrt=132&opc=t" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
+                                            <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=LenguaIndigena_Lengua_02_2fc3e39a-e279-413e-897d-6240bc5bf881&idrt=132&opc=t" target="_blank" rel="noopener noreferrer" data-fuente-link="link_len_g1" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
                                                 <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7rem; color: #7b1fa2;"></i> Consultar fuente interactiva (INEGI)
                                             </a>
                                         </div>
@@ -1513,7 +1513,7 @@ La evolución en la inserción laboral de las mujeres en Oaxaca muestra cambios 
                                         </div>
                                         <small class="text-muted d-block mt-3" style="font-size: 0.74rem;">Fuente: INEGI. Encuesta Intercensal 2025.</small>
                                         <div class="mt-4 pt-3 border-top">
-                                            <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=lenguaindigena_Lengua_09_613a9c34-5499-4906-ac3d-1dbc5fa75c50" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
+                                            <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=lenguaindigena_Lengua_09_613a9c34-5499-4906-ac3d-1dbc5fa75c50" target="_blank" rel="noopener noreferrer" data-fuente-link="link_len_g2" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
                                                 <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7rem; color: #00897b;"></i> Consultar fuente interactiva (INEGI)
                                             </a>
                                         </div>
@@ -1557,7 +1557,7 @@ La evolución en la inserción laboral de las mujeres en Oaxaca muestra cambios 
                                         </div>
                                         <small class="text-muted d-block mt-3" style="font-size: 0.74rem;">Fuente: INEGI. Censo de Población y Vivienda 2020. Tabulados del Cuestionario Ampliado (Etnicidad 2).</small>
                                         <div class="mt-4 pt-3 border-top d-flex flex-wrap gap-1">
-                                            <a href="https://www.inegi.org.mx/contenidos/programas/ccpv/2020/tabulados/ampliado/cpv2020_a_eum_05_etnicidad.xlsx" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
+                                            <a href="https://www.inegi.org.mx/contenidos/programas/ccpv/2020/tabulados/ampliado/cpv2020_a_eum_05_etnicidad.xlsx" target="_blank" rel="noopener noreferrer" data-fuente-link="link_len_g3" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
                                                 <i class="fa-solid fa-file-excel text-success" style="font-size: 0.7rem;"></i> Tabulado Excel Etnicidad (INEGI)
                                             </a>
                                             <a href="https://www.inegi.org.mx/programas/ccpv/2020/#tabulados" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
@@ -1604,7 +1604,7 @@ La evolución en la inserción laboral de las mujeres en Oaxaca muestra cambios 
                                         </div>
                                         <small class="text-muted d-block mt-3" style="font-size: 0.74rem;">Fuente: INEGI. Censo de Población y Vivienda 2020. Tabulados del Cuestionario Ampliado (Etnicidad 4).</small>
                                         <div class="mt-4 pt-3 border-top d-flex flex-wrap gap-1">
-                                            <a href="https://www.inegi.org.mx/contenidos/programas/ccpv/2020/tabulados/ampliado/cpv2020_a_eum_05_etnicidad.xlsx" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
+                                            <a href="https://www.inegi.org.mx/contenidos/programas/ccpv/2020/tabulados/ampliado/cpv2020_a_eum_05_etnicidad.xlsx" target="_blank" rel="noopener noreferrer" data-fuente-link="link_len_g3" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
                                                 <i class="fa-solid fa-file-excel text-success" style="font-size: 0.7rem;"></i> Tabulado Excel Etnicidad (INEGI)
                                             </a>
                                             <a href="https://www.inegi.org.mx/programas/ccpv/2020/#tabulados" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
@@ -1617,24 +1617,24 @@ La evolución en la inserción laboral de las mujeres en Oaxaca muestra cambios 
                         </div>
 
                         <!-- CUADRO DE CRÉDITOS Y FUENTES INEGI -->
-                        <div class="card p-3 border-0 mt-3 mb-2 shadow-sm" style="background-color: #6c757d; color: #ffffff; border-radius: 8px;">
+                        <div class="card p-3 border-0 mt-3 mb-2 shadow-sm" data-fuente-cuadro="lenguas" style="background-color: #6c757d; color: #ffffff; border-radius: 8px;">
                             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                                 <div>
                                     <div class="fw-bold mb-1" style="font-size: 0.85rem; letter-spacing: 0.5px;">Fuentes oficiales:</div>
-                                    <div style="font-size: 0.8rem; line-height: 1.4;">
-                                        <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=LenguaIndigena_Lengua_02_2fc3e39a-e279-413e-897d-6240bc5bf881&idrt=132&opc=t" target="_blank" rel="noopener noreferrer" class="text-white text-decoration-underline">1. INEGI. Censo de Población y Vivienda 2010 y Censo de Población y Vivienda 2020.</a>
+                                    <div data-cuadro-linea="1" style="font-size: 0.8rem; line-height: 1.4;">
+                                        <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=LenguaIndigena_Lengua_02_2fc3e39a-e279-413e-897d-6240bc5bf881&idrt=132&opc=t" target="_blank" rel="noopener noreferrer" data-fuente-link="link_len_g1" class="text-white text-decoration-underline">1. INEGI. Censo de Población y Vivienda 2010 y Censo de Población y Vivienda 2020.</a>
                                     </div>
-                                    <div style="font-size: 0.8rem; line-height: 1.4;">
-                                        <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=lenguaindigena_Lengua_09_613a9c34-5499-4906-ac3d-1dbc5fa75c50" target="_blank" rel="noopener noreferrer" class="text-white text-decoration-underline">2. INEGI. Encuesta Intercensal 2025.</a>
+                                    <div data-cuadro-linea="2" style="font-size: 0.8rem; line-height: 1.4;">
+                                        <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=lenguaindigena_Lengua_09_613a9c34-5499-4906-ac3d-1dbc5fa75c50" target="_blank" rel="noopener noreferrer" data-fuente-link="link_len_g2" class="text-white text-decoration-underline">2. INEGI. Encuesta Intercensal 2025.</a>
                                     </div>
-                                    <div style="font-size: 0.8rem; line-height: 1.4;">
-                                        <a href="https://www.inegi.org.mx/contenidos/programas/ccpv/2020/tabulados/ampliado/cpv2020_a_eum_05_etnicidad.xlsx" target="_blank" rel="noopener noreferrer" class="text-white text-decoration-underline">3. INEGI. Censo de Población y Vivienda 2020. Tabulados del Cuestionario Ampliado (Etnicidad 2: Autoadscripción indígena).</a>
+                                    <div data-cuadro-linea="3" style="font-size: 0.8rem; line-height: 1.4;">
+                                        <a href="https://www.inegi.org.mx/contenidos/programas/ccpv/2020/tabulados/ampliado/cpv2020_a_eum_05_etnicidad.xlsx" target="_blank" rel="noopener noreferrer" data-fuente-link="link_len_g3" class="text-white text-decoration-underline">3. INEGI. Censo de Población y Vivienda 2020. Tabulados del Cuestionario Ampliado (Etnicidad 2: Autoadscripción indígena).</a>
                                     </div>
-                                    <div style="font-size: 0.8rem; line-height: 1.4;">
-                                        <a href="https://www.inegi.org.mx/contenidos/programas/ccpv/2020/tabulados/ampliado/cpv2020_a_eum_05_etnicidad.xlsx" target="_blank" rel="noopener noreferrer" class="text-white text-decoration-underline">4. INEGI. Censo de Población y Vivienda 2020. Tabulados del Cuestionario Ampliado (Etnicidad 4: Comprensión de lengua indígena).</a>
+                                    <div data-cuadro-linea="4" style="font-size: 0.8rem; line-height: 1.4;">
+                                        <a href="https://www.inegi.org.mx/contenidos/programas/ccpv/2020/tabulados/ampliado/cpv2020_a_eum_05_etnicidad.xlsx" target="_blank" rel="noopener noreferrer" data-fuente-link="link_len_g3" class="text-white text-decoration-underline">4. INEGI. Censo de Población y Vivienda 2020. Tabulados del Cuestionario Ampliado (Etnicidad 4: Comprensión de lengua indígena).</a>
                                     </div>
                                 </div>
-                                <div class="text-end" style="font-size: 0.78rem; opacity: 0.95;">
+                                <div class="text-end" data-cuadro-derechos="true" style="font-size: 0.78rem; opacity: 0.95;">
                                     Derechos Reservados © INEGI
                                 </div>
                             </div>
@@ -1681,7 +1681,7 @@ La evolución en la inserción laboral de las mujeres en Oaxaca muestra cambios 
                                         </div>
                                         <small class="text-muted d-block mt-3" style="font-size: 0.74rem;">Fuente: INEGI. Encuesta Nacional sobre la Dinámica de las Relaciones en los Hogares, 2006, 2016 y 2021.</small>
                                         <div class="mt-4 pt-3 border-top">
-                                            <a href="https://sc.inegi.org.mx/SIESVIM1/paginas/indicadores.jsf?t=24&s=50&c=50" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
+                                            <a href="https://sc.inegi.org.mx/SIESVIM1/paginas/indicadores.jsf?t=24&s=50&c=50" target="_blank" rel="noopener noreferrer" data-fuente-link="link_vio_g1" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
                                                 <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7rem; color: #c2185b;"></i> Consultar fuente oficial (INEGI / SIESVIM)
                                             </a>
                                         </div>
@@ -1725,7 +1725,7 @@ La evolución en la inserción laboral de las mujeres en Oaxaca muestra cambios 
                                         </div>
                                         <small class="text-muted d-block mt-3" style="font-size: 0.74rem;">Fuente: SSA/INEGI. Estadísticas de Defunciones Registradas (EDR), 1990-2024.</small>
                                         <div class="mt-4 pt-3 border-top">
-                                            <a href="https://sc.inegi.org.mx/SIESVIM1/paginas/contenido.jsf?t=24&s=231&c=231&i=725" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
+                                            <a href="https://sc.inegi.org.mx/SIESVIM1/paginas/contenido.jsf?t=24&s=231&c=231&i=725" target="_blank" rel="noopener noreferrer" data-fuente-link="link_vio_g2" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
                                                 <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7rem; color: #c2185b;"></i> Consultar fuente oficial (INEGI / SIESVIM)
                                             </a>
                                         </div>
@@ -1769,7 +1769,7 @@ La evolución en la inserción laboral de las mujeres en Oaxaca muestra cambios 
                                         </div>
                                         <small class="text-muted d-block mt-3" style="font-size: 0.74rem;">Fuente: INEGI. Encuesta Nacional sobre la Dinámica de las Relaciones en los Hogares (ENDIREH) 2016 y 2021.</small>
                                         <div class="mt-4 pt-3 border-top">
-                                            <a href="https://sc.inegi.org.mx/SIESVIM1/paginas/indicadores.jsf?t=24&s=424&c=424" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
+                                            <a href="https://sc.inegi.org.mx/SIESVIM1/paginas/indicadores.jsf?t=24&s=424&c=424" target="_blank" rel="noopener noreferrer" data-fuente-link="link_vio_g3" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
                                                 <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7rem; color: #7b1fa2;"></i> Consultar fuente oficial (INEGI / SIESVIM)
                                             </a>
                                         </div>
@@ -1808,7 +1808,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                     </div>
                                     <small class="text-muted d-block mt-3" style="font-size: 0.74rem;">Fuente: INEGI. Encuesta Nacional sobre la Dinámica de las Relaciones en los Hogares (ENDIREH) 2006, 2011, 2016 y 2021.</small>
                                     <div class="mt-4 pt-3 border-top">
-                                        <a href="https://sc.inegi.org.mx/SIESVIM1/paginas/contenido.jsf?t=24&s=425&c=425&i=922" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
+                                        <a href="https://sc.inegi.org.mx/SIESVIM1/paginas/contenido.jsf?t=24&s=425&c=425&i=922" target="_blank" rel="noopener noreferrer" data-fuente-link="link_vio_g4" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
                                             <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7rem; color: #c2185b;"></i> Consultar fuente oficial (INEGI / SIESVIM)
                                         </a>
                                     </div>
@@ -1817,24 +1817,24 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                         </div>
 
                         <!-- CUADRO DE CRÉDITOS Y FUENTES INEGI -->
-                        <div class="card p-3 border-0 mt-3 mb-2 shadow-sm" style="background-color: #6c757d; color: #ffffff; border-radius: 8px;">
+                        <div class="card p-3 border-0 mt-3 mb-2 shadow-sm" data-fuente-cuadro="violencia" style="background-color: #6c757d; color: #ffffff; border-radius: 8px;">
                             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                                 <div>
                                     <div class="fw-bold mb-1" style="font-size: 0.85rem; letter-spacing: 0.5px;">Fuentes oficiales:</div>
-                                    <div style="font-size: 0.8rem; line-height: 1.4;">
-                                        <a href="https://sc.inegi.org.mx/SIESVIM1/paginas/indicadores.jsf?t=24&s=50&c=50" target="_blank" rel="noopener noreferrer" class="text-white text-decoration-underline">1. INEGI. Encuesta Nacional sobre la Dinámica de las Relaciones en los Hogares (ENDIREH) 2006, 2016 y 2021 (Violencia contra las mujeres en el ámbito familiar).</a>
+                                    <div data-cuadro-linea="1" style="font-size: 0.8rem; line-height: 1.4;">
+                                        <a href="https://sc.inegi.org.mx/SIESVIM1/paginas/indicadores.jsf?t=24&s=50&c=50" target="_blank" rel="noopener noreferrer" data-fuente-link="link_vio_g1" class="text-white text-decoration-underline">1. INEGI. Encuesta Nacional sobre la Dinámica de las Relaciones en los Hogares (ENDIREH) 2006, 2016 y 2021 (Violencia contra las mujeres en el ámbito familiar).</a>
                                     </div>
-                                    <div style="font-size: 0.8rem; line-height: 1.4;">
-                                        <a href="https://sc.inegi.org.mx/SIESVIM1/paginas/contenido.jsf?t=24&s=231&c=231&i=725" target="_blank" rel="noopener noreferrer" class="text-white text-decoration-underline">2. SSA/INEGI. Estadísticas de Defunciones Registradas (EDR), 1990-2024 (Defunciones por Suicidio, Homicidio y Causas Accidentales según sexo).</a>
+                                    <div data-cuadro-linea="2" style="font-size: 0.8rem; line-height: 1.4;">
+                                        <a href="https://sc.inegi.org.mx/SIESVIM1/paginas/contenido.jsf?t=24&s=231&c=231&i=725" target="_blank" rel="noopener noreferrer" data-fuente-link="link_vio_g2" class="text-white text-decoration-underline">2. SSA/INEGI. Estadísticas de Defunciones Registradas (EDR), 1990-2024 (Defunciones por Suicidio, Homicidio y Causas Accidentales según sexo).</a>
                                     </div>
-                                    <div style="font-size: 0.8rem; line-height: 1.4;">
-                                        <a href="https://sc.inegi.org.mx/SIESVIM1/paginas/indicadores.jsf?t=24&s=424&c=424" target="_blank" rel="noopener noreferrer" class="text-white text-decoration-underline">3. INEGI. Encuesta Nacional sobre la Dinámica de las Relaciones en los Hogares (ENDIREH) 2016 y 2021 (Prevalencia de violencia durante la infancia en mujeres de 15 años y más).</a>
+                                    <div data-cuadro-linea="3" style="font-size: 0.8rem; line-height: 1.4;">
+                                        <a href="https://sc.inegi.org.mx/SIESVIM1/paginas/indicadores.jsf?t=24&s=424&c=424" target="_blank" rel="noopener noreferrer" data-fuente-link="link_vio_g3" class="text-white text-decoration-underline">3. INEGI. Encuesta Nacional sobre la Dinámica de las Relaciones en los Hogares (ENDIREH) 2016 y 2021 (Prevalencia de violencia durante la infancia en mujeres de 15 años y más).</a>
                                     </div>
-                                    <div style="font-size: 0.8rem; line-height: 1.4;">
-                                        <a href="https://sc.inegi.org.mx/SIESVIM1/paginas/contenido.jsf?t=24&s=425&c=425&i=922" target="_blank" rel="noopener noreferrer" class="text-white text-decoration-underline">4. INEGI. Encuesta Nacional sobre la Dinámica de las Relaciones en los Hogares (ENDIREH) 2006, 2011, 2016 y 2021 (Prevalencia total de violencia contra las mujeres a lo largo de la vida en Oaxaca).</a>
+                                    <div data-cuadro-linea="4" style="font-size: 0.8rem; line-height: 1.4;">
+                                        <a href="https://sc.inegi.org.mx/SIESVIM1/paginas/contenido.jsf?t=24&s=425&c=425&i=922" target="_blank" rel="noopener noreferrer" data-fuente-link="link_vio_g4" class="text-white text-decoration-underline">4. INEGI. Encuesta Nacional sobre la Dinámica de las Relaciones en los Hogares (ENDIREH) 2006, 2011, 2016 y 2021 (Prevalencia total de violencia contra las mujeres a lo largo de la vida en Oaxaca).</a>
                                     </div>
                                 </div>
-                                <div class="text-end" style="font-size: 0.78rem; opacity: 0.95;">
+                                <div class="text-end" data-cuadro-derechos="true" style="font-size: 0.78rem; opacity: 0.95;">
                                     Derechos Reservados © INEGI
                                 </div>
                             </div>
@@ -1880,7 +1880,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
 
                                         <small class="text-muted d-block mt-3" style="font-size: 0.74rem;">Fuente: INEGI. Módulo sobre Ciberacoso (MOCIBA) 2025.</small>
                                         <div class="mt-4 pt-3 border-top">
-                                            <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?px=MOCIBA2025_pre-cib_es&bd=mociba" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
+                                            <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?px=MOCIBA2025_pre-cib_es&bd=mociba" target="_blank" rel="noopener noreferrer" data-fuente-link="link_cib_g1" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
                                                 <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7rem; color: #d81b60;"></i> Consultar fuente interactiva (INEGI · MOCIBA)
                                             </a>
                                         </div>
@@ -1924,7 +1924,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
 
                                         <small class="text-muted d-block mt-3" style="font-size: 0.74rem;">Fuente: INEGI. Módulo sobre Ciberacoso (MOCIBA) 2025. Tabulados básicos (Cuadro 1.27).</small>
                                         <div class="mt-4 pt-3 border-top">
-                                            <a href="https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fwww.inegi.org.mx%2Fcontenidos%2Fprogramas%2Fmociba%2F2025%2Ftabulados%2Fmociba2025_tabulados.xlsx&wdOrigin=BROWSELINK" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
+                                            <a href="https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fwww.inegi.org.mx%2Fcontenidos%2Fprogramas%2Fmociba%2F2025%2Ftabulados%2Fmociba2025_tabulados.xlsx&wdOrigin=BROWSELINK" target="_blank" rel="noopener noreferrer" data-fuente-link="link_cib_g2" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
                                                 <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7rem; color: #8e24aa;"></i> Consultar Cuadro 1.27 oficial (MOCIBA)
                                             </a>
                                         </div>
@@ -1973,7 +1973,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
 
                                         <small class="text-muted d-block mt-3" style="font-size: 0.74rem;">Fuente: INEGI. Módulo sobre Ciberacoso (MOCIBA) 2025. Tabulados básicos (Cuadro 1.45).</small>
                                         <div class="mt-4 pt-3 border-top">
-                                            <a href="https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fwww.inegi.org.mx%2Fcontenidos%2Fprogramas%2Fmociba%2F2025%2Ftabulados%2Fmociba2025_tabulados.xlsx&wdOrigin=BROWSELINK" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
+                                            <a href="https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fwww.inegi.org.mx%2Fcontenidos%2Fprogramas%2Fmociba%2F2025%2Ftabulados%2Fmociba2025_tabulados.xlsx&wdOrigin=BROWSELINK" target="_blank" rel="noopener noreferrer" data-fuente-link="link_cib_g3" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
                                                 <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7rem; color: #d81b60;"></i> Consultar Cuadro 1.45 oficial (MOCIBA)
                                             </a>
                                         </div>
@@ -2022,7 +2022,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
 
                                         <small class="text-muted d-block mt-3" style="font-size: 0.74rem;">Fuente: INEGI. Módulo sobre Ciberacoso (MOCIBA) 2025. Tabulados básicos (Cuadro 1.46).</small>
                                         <div class="mt-4 pt-3 border-top">
-                                            <a href="https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fwww.inegi.org.mx%2Fcontenidos%2Fprogramas%2Fmociba%2F2025%2Ftabulados%2Fmociba2025_tabulados.xlsx&wdOrigin=BROWSELINK" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
+                                            <a href="https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fwww.inegi.org.mx%2Fcontenidos%2Fprogramas%2Fmociba%2F2025%2Ftabulados%2Fmociba2025_tabulados.xlsx&wdOrigin=BROWSELINK" target="_blank" rel="noopener noreferrer" data-fuente-link="link_cib_g4" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
                                                 <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7rem; color: #7b1fa2;"></i> Consultar Cuadro 1.46 oficial (MOCIBA)
                                             </a>
                                         </div>
@@ -2032,24 +2032,24 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                         </div>
 
                         <!-- CUADRO DE CRÉDITOS Y FUENTES INEGI -->
-                        <div class="card p-3 border-0 mt-3 mb-2 shadow-sm" style="background-color: #6c757d; color: #ffffff; border-radius: 8px;">
+                        <div class="card p-3 border-0 mt-3 mb-2 shadow-sm" data-fuente-cuadro="ciberacoso" style="background-color: #6c757d; color: #ffffff; border-radius: 8px;">
                             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                                 <div>
                                     <div class="fw-bold mb-1" style="font-size: 0.85rem; letter-spacing: 0.5px;">Fuentes oficiales:</div>
-                                    <div style="font-size: 0.8rem; line-height: 1.4;">
-                                        <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?px=MOCIBA2025_pre-cib_es&bd=mociba" target="_blank" rel="noopener noreferrer" class="text-white text-decoration-underline">1. INEGI. Módulo sobre Ciberacoso (MOCIBA) 2025. Prevalencia de ciberacoso en las personas de 12 años y más durante los últimos 12 meses por entidad federativa y sexo de la víctima (Oaxaca · Mujeres).</a>
+                                    <div data-cuadro-linea="1" style="font-size: 0.8rem; line-height: 1.4;">
+                                        <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?px=MOCIBA2025_pre-cib_es&bd=mociba" target="_blank" rel="noopener noreferrer" data-fuente-link="link_cib_g1" class="text-white text-decoration-underline">1. INEGI. Módulo sobre Ciberacoso (MOCIBA) 2025. Prevalencia de ciberacoso en las personas de 12 años y más durante los últimos 12 meses por entidad federativa y sexo de la víctima (Oaxaca · Mujeres).</a>
                                     </div>
-                                    <div style="font-size: 0.8rem; line-height: 1.4;">
-                                        <a href="https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fwww.inegi.org.mx%2Fcontenidos%2Fprogramas%2Fmociba%2F2025%2Ftabulados%2Fmociba2025_tabulados.xlsx&wdOrigin=BROWSELINK" target="_blank" rel="noopener noreferrer" class="text-white text-decoration-underline">2. INEGI. Módulo sobre Ciberacoso (MOCIBA) 2025. Tabulados básicos. Cuadro 1.27: Población de mujeres de 12 años y más según tipo de persona identificada (Oaxaca · Estimaciones puntuales).</a>
+                                    <div data-cuadro-linea="2" style="font-size: 0.8rem; line-height: 1.4;">
+                                        <a href="https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fwww.inegi.org.mx%2Fcontenidos%2Fprogramas%2Fmociba%2F2025%2Ftabulados%2Fmociba2025_tabulados.xlsx&wdOrigin=BROWSELINK" target="_blank" rel="noopener noreferrer" data-fuente-link="link_cib_g2" class="text-white text-decoration-underline">2. INEGI. Módulo sobre Ciberacoso (MOCIBA) 2025. Tabulados básicos. Cuadro 1.27: Población de mujeres de 12 años y más según tipo de persona identificada (Oaxaca · Estimaciones puntuales).</a>
                                     </div>
-                                    <div style="font-size: 0.8rem; line-height: 1.4;">
-                                        <a href="https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fwww.inegi.org.mx%2Fcontenidos%2Fprogramas%2Fmociba%2F2025%2Ftabulados%2Fmociba2025_tabulados.xlsx&wdOrigin=BROWSELINK" target="_blank" rel="noopener noreferrer" class="text-white text-decoration-underline">3. INEGI. Módulo sobre Ciberacoso (MOCIBA) 2025. Tabulados básicos. Cuadro 1.45: Situaciones de ciberacoso según el medio digital más frecuente (Oaxaca · Estimaciones puntuales).</a>
+                                    <div data-cuadro-linea="3" style="font-size: 0.8rem; line-height: 1.4;">
+                                        <a href="https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fwww.inegi.org.mx%2Fcontenidos%2Fprogramas%2Fmociba%2F2025%2Ftabulados%2Fmociba2025_tabulados.xlsx&wdOrigin=BROWSELINK" target="_blank" rel="noopener noreferrer" data-fuente-link="link_cib_g3" class="text-white text-decoration-underline">3. INEGI. Módulo sobre Ciberacoso (MOCIBA) 2025. Tabulados básicos. Cuadro 1.45: Situaciones de ciberacoso según el medio digital más frecuente (Oaxaca · Estimaciones puntuales).</a>
                                     </div>
-                                    <div style="font-size: 0.8rem; line-height: 1.4;">
-                                        <a href="https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fwww.inegi.org.mx%2Fcontenidos%2Fprogramas%2Fmociba%2F2025%2Ftabulados%2Fmociba2025_tabulados.xlsx&wdOrigin=BROWSELINK" target="_blank" rel="noopener noreferrer" class="text-white text-decoration-underline">4. INEGI. Módulo sobre Ciberacoso (MOCIBA) 2025. Tabulados básicos. Cuadro 1.46: Situaciones de ciberacoso experimentadas según nivel de escolaridad (Oaxaca · Estimaciones puntuales).</a>
+                                    <div data-cuadro-linea="4" style="font-size: 0.8rem; line-height: 1.4;">
+                                        <a href="https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fwww.inegi.org.mx%2Fcontenidos%2Fprogramas%2Fmociba%2F2025%2Ftabulados%2Fmociba2025_tabulados.xlsx&wdOrigin=BROWSELINK" target="_blank" rel="noopener noreferrer" data-fuente-link="link_cib_g4" class="text-white text-decoration-underline">4. INEGI. Módulo sobre Ciberacoso (MOCIBA) 2025. Tabulados básicos. Cuadro 1.46: Situaciones de ciberacoso experimentadas según nivel de escolaridad (Oaxaca · Estimaciones puntuales).</a>
                                     </div>
                                 </div>
-                                <div class="text-end" style="font-size: 0.78rem; opacity: 0.95;">
+                                <div class="text-end" data-cuadro-derechos="true" style="font-size: 0.78rem; opacity: 0.95;">
                                     Derechos Reservados © INEGI
                                 </div>
                             </div>
@@ -4160,15 +4160,15 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                         <div class="p-2 rounded-2 border bg-white">
                                                             <div class="mb-2">
                                                                 <label class="small text-muted d-block mb-1">Línea 1:</label>
-                                                                <input type="text" id="fuente_cuadro1_salud" class="form-control form-control-sm" value="1. INEGI. Estadísticas de Defunciones Registradas (EDR) 2025 preliminar (Causas generales, suicidios, mama y diabetes en mujeres).">
+                                                                <input type="text" id="fuente_cuadro1_salud" class="form-control form-control-sm" value="1. INEGI. Estadísticas de Defunciones Registradas (EDR) 2025 preliminar (Causas generales, suicidios, mama y diabetes en mujeres)." oninput="AdminDatosUI.sincronizarFuenteCuadro('salud', 'cuadro1', this.value)">
                                                             </div>
                                                             <div class="mb-2">
                                                                 <label class="small text-muted d-block mb-1">Línea 2:</label>
-                                                                <input type="text" id="fuente_cuadro2_salud" class="form-control form-control-sm" value="2. INEGI. Estadísticas de Defunciones Registradas (EDR) 2024 (Defunciones maternas totales y defunciones infantiles en niñas).">
+                                                                <input type="text" id="fuente_cuadro2_salud" class="form-control form-control-sm" value="2. INEGI. Estadísticas de Defunciones Registradas (EDR) 2024 (Defunciones maternas totales y defunciones infantiles en niñas)." oninput="AdminDatosUI.sincronizarFuenteCuadro('salud', 'cuadro2', this.value)">
                                                             </div>
                                                             <div>
                                                                 <label class="small text-muted d-block mb-1">Derechos reservados:</label>
-                                                                <input type="text" id="fuente_cuadro_derechos_salud" class="form-control form-control-sm" value="Derechos Reservados © INEGI">
+                                                                <input type="text" id="fuente_cuadro_derechos_salud" class="form-control form-control-sm" value="Derechos Reservados © INEGI" oninput="AdminDatosUI.sincronizarFuenteCuadro('salud', 'derechos', this.value)">
                                                             </div>
                                                         </div>
                                                     </div>
@@ -4219,15 +4219,15 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                         <div class="p-2 rounded-2 border bg-white">
                                                             <div class="mb-2">
                                                                 <label class="small text-muted d-block mb-1">Línea 1:</label>
-                                                                <input type="text" id="fuente_cuadro1_educacion" class="form-control form-control-sm" value="INEGI. Encuesta Intercensal 2025 · Actualización: 22 de septiembre de 2026.">
+                                                                <input type="text" id="fuente_cuadro1_educacion" class="form-control form-control-sm" value="INEGI. Encuesta Intercensal 2025 · Actualización: 22 de septiembre de 2026." oninput="AdminDatosUI.sincronizarFuenteCuadro('educacion', 'cuadro1', this.value)">
                                                             </div>
                                                             <div class="mb-2">
                                                                 <label class="small text-muted d-block mb-1">Línea 2:</label>
-                                                                <input type="text" id="fuente_cuadro2_educacion" class="form-control form-control-sm" value="SEP. Sistema Interactivo de Consulta de Estadística Educativa · Matrícula escolarizada ciclo 2024/2025.">
+                                                                <input type="text" id="fuente_cuadro2_educacion" class="form-control form-control-sm" value="SEP. Sistema Interactivo de Consulta de Estadística Educativa · Matrícula escolarizada ciclo 2024/2025." oninput="AdminDatosUI.sincronizarFuenteCuadro('educacion', 'cuadro2', this.value)">
                                                             </div>
                                                             <div>
                                                                 <label class="small text-muted d-block mb-1">Derechos reservados:</label>
-                                                                <input type="text" id="fuente_cuadro_derechos_educacion" class="form-control form-control-sm" value="Derechos Reservados © INEGI / SEP">
+                                                                <input type="text" id="fuente_cuadro_derechos_educacion" class="form-control form-control-sm" value="Derechos Reservados © INEGI / SEP" oninput="AdminDatosUI.sincronizarFuenteCuadro('educacion', 'derechos', this.value)">
                                                             </div>
                                                         </div>
                                                     </div>
@@ -4255,15 +4255,15 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                         <div class="p-2 rounded-2 border bg-white">
                                                             <div class="mb-2">
                                                                 <label class="small text-muted d-block mb-1">Línea 1:</label>
-                                                                <input type="text" id="fuente_cuadro1_vivienda" class="form-control form-control-sm" value="INEGI. Censo de Población y Vivienda 2020 · Información referida al 15 de marzo de 2020.">
+                                                                <input type="text" id="fuente_cuadro1_vivienda" class="form-control form-control-sm" value="INEGI. Censo de Población y Vivienda 2020 · Información referida al 15 de marzo de 2020." oninput="AdminDatosUI.sincronizarFuenteCuadro('vivienda', 'cuadro1', this.value)">
                                                             </div>
                                                             <div class="mb-2">
                                                                 <label class="small text-muted d-block mb-1">Línea 2:</label>
-                                                                <input type="text" id="fuente_cuadro2_vivienda" class="form-control form-control-sm" value="Consulta de: Viviendas particulares habitadas según disponibilidad de servicios y material durable en pisos.">
+                                                                <input type="text" id="fuente_cuadro2_vivienda" class="form-control form-control-sm" value="Consulta de: Viviendas particulares habitadas según disponibilidad de servicios y material durable en pisos." oninput="AdminDatosUI.sincronizarFuenteCuadro('vivienda', 'cuadro2', this.value)">
                                                             </div>
                                                             <div>
                                                                 <label class="small text-muted d-block mb-1">Derechos reservados:</label>
-                                                                <input type="text" id="fuente_cuadro_derechos_vivienda" class="form-control form-control-sm" value="Derechos Reservados © INEGI">
+                                                                <input type="text" id="fuente_cuadro_derechos_vivienda" class="form-control form-control-sm" value="Derechos Reservados © INEGI" oninput="AdminDatosUI.sincronizarFuenteCuadro('vivienda', 'derechos', this.value)">
                                                             </div>
                                                         </div>
                                                     </div>
@@ -4291,15 +4291,15 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                         <div class="p-2 rounded-2 border bg-white">
                                                             <div class="mb-2">
                                                                 <label class="small text-muted d-block mb-1">Línea 1:</label>
-                                                                <input type="text" id="fuente_cuadro1_ingreso" class="form-control form-control-sm" value="1. INEGI. Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH) · Ingreso corriente promedio trimestral según rubros.">
+                                                                <input type="text" id="fuente_cuadro1_ingreso" class="form-control form-control-sm" value="1. INEGI. Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH) · Ingreso corriente promedio trimestral según rubros." oninput="AdminDatosUI.sincronizarFuenteCuadro('ingreso', 'cuadro1', this.value)">
                                                             </div>
                                                             <div class="mb-2">
                                                                 <label class="small text-muted d-block mb-1">Línea 2:</label>
-                                                                <input type="text" id="fuente_cuadro2_ingreso" class="form-control form-control-sm" value="2. INEGI. Encuesta Nacional de Ocupación y Empleo (ENOE) · Desocupación: Tasa de desocupación total trimestral según entidad federativa (2023 - 2026).">
+                                                                <input type="text" id="fuente_cuadro2_ingreso" class="form-control form-control-sm" value="2. INEGI. Encuesta Nacional de Ocupación y Empleo (ENOE) · Desocupación: Tasa de desocupación total trimestral según entidad federativa (2023 - 2026)." oninput="AdminDatosUI.sincronizarFuenteCuadro('ingreso', 'cuadro2', this.value)">
                                                             </div>
                                                             <div>
                                                                 <label class="small text-muted d-block mb-1">Derechos reservados:</label>
-                                                                <input type="text" id="fuente_cuadro_derechos_ingreso" class="form-control form-control-sm" value="Derechos Reservados © INEGI">
+                                                                <input type="text" id="fuente_cuadro_derechos_ingreso" class="form-control form-control-sm" value="Derechos Reservados © INEGI" oninput="AdminDatosUI.sincronizarFuenteCuadro('ingreso', 'derechos', this.value)">
                                                             </div>
                                                         </div>
                                                     </div>
@@ -4327,15 +4327,15 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                         <div class="p-2 rounded-2 border bg-white">
                                                             <div class="mb-2">
                                                                 <label class="small text-muted d-block mb-1">Línea 1:</label>
-                                                                <input type="text" id="fuente_cuadro1_lenguas" class="form-control form-control-sm" value="1. INEGI. Censo de Población y Vivienda 2010 y Censo de Población y Vivienda 2020.">
+                                                                <input type="text" id="fuente_cuadro1_lenguas" class="form-control form-control-sm" value="1. INEGI. Censo de Población y Vivienda 2010 y Censo de Población y Vivienda 2020." oninput="AdminDatosUI.sincronizarFuenteCuadro('lenguas', 'cuadro1', this.value)">
                                                             </div>
                                                             <div class="mb-2">
                                                                 <label class="small text-muted d-block mb-1">Línea 2:</label>
-                                                                <input type="text" id="fuente_cuadro2_lenguas" class="form-control form-control-sm" value="2. INEGI. Encuesta Intercensal 2025.">
+                                                                <input type="text" id="fuente_cuadro2_lenguas" class="form-control form-control-sm" value="2. INEGI. Encuesta Intercensal 2025." oninput="AdminDatosUI.sincronizarFuenteCuadro('lenguas', 'cuadro2', this.value)">
                                                             </div>
                                                             <div>
                                                                 <label class="small text-muted d-block mb-1">Derechos reservados:</label>
-                                                                <input type="text" id="fuente_cuadro_derechos_lenguas" class="form-control form-control-sm" value="Derechos Reservados © INEGI">
+                                                                <input type="text" id="fuente_cuadro_derechos_lenguas" class="form-control form-control-sm" value="Derechos Reservados © INEGI" oninput="AdminDatosUI.sincronizarFuenteCuadro('lenguas', 'derechos', this.value)">
                                                             </div>
                                                         </div>
                                                     </div>
@@ -4363,23 +4363,23 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                         <div class="p-2 rounded-2 border bg-white">
                                                             <div class="mb-2">
                                                                 <label class="small text-muted d-block mb-1">Línea 1:</label>
-                                                                <input type="text" id="fuente_cuadro1_violencia" class="form-control form-control-sm" value="1. INEGI. Encuesta Nacional sobre la Dinámica de las Relaciones en los Hogares (ENDIREH) 2006, 2016 y 2021 (Violencia contra las mujeres en el ámbito familiar).">
+                                                                <input type="text" id="fuente_cuadro1_violencia" class="form-control form-control-sm" value="1. INEGI. Encuesta Nacional sobre la Dinámica de las Relaciones en los Hogares (ENDIREH) 2006, 2016 y 2021 (Violencia contra las mujeres en el ámbito familiar)." oninput="AdminDatosUI.sincronizarFuenteCuadro('violencia', 'cuadro1', this.value)">
                                                             </div>
                                                             <div class="mb-2">
                                                                 <label class="small text-muted d-block mb-1">Línea 2:</label>
-                                                                <input type="text" id="fuente_cuadro2_violencia" class="form-control form-control-sm" value="2. SSA/INEGI. Estadísticas de Defunciones Registradas (EDR), 1990-2024 (Defunciones por Suicidio, Homicidio y Causas Accidentales según sexo).">
+                                                                <input type="text" id="fuente_cuadro2_violencia" class="form-control form-control-sm" value="2. SSA/INEGI. Estadísticas de Defunciones Registradas (EDR), 1990-2024 (Defunciones por Suicidio, Homicidio y Causas Accidentales según sexo)." oninput="AdminDatosUI.sincronizarFuenteCuadro('violencia', 'cuadro2', this.value)">
                                                             </div>
                                                             <div class="mb-2">
                                                                 <label class="small text-muted d-block mb-1">Línea 3:</label>
-                                                                <input type="text" id="fuente_cuadro3_violencia" class="form-control form-control-sm" value="3. INEGI. Encuesta Nacional sobre la Dinámica de las Relaciones en los Hogares (ENDIREH) 2016 y 2021 (Prevalencia de violencia durante la infancia en mujeres de 15 años y más).">
+                                                                <input type="text" id="fuente_cuadro3_violencia" class="form-control form-control-sm" value="3. INEGI. Encuesta Nacional sobre la Dinámica de las Relaciones en los Hogares (ENDIREH) 2016 y 2021 (Prevalencia de violencia durante la infancia en mujeres de 15 años y más)." oninput="AdminDatosUI.sincronizarFuenteCuadro('violencia', 'cuadro3', this.value)">
                                                             </div>
                                                             <div class="mb-2">
                                                                 <label class="small text-muted d-block mb-1">Línea 4:</label>
-                                                                <input type="text" id="fuente_cuadro4_violencia" class="form-control form-control-sm" value="4. INEGI. Encuesta Nacional sobre la Dinámica de las Relaciones en los Hogares (ENDIREH) 2006, 2011, 2016 y 2021 (Prevalencia total de violencia contra las mujeres a lo largo de la vida en Oaxaca).">
+                                                                <input type="text" id="fuente_cuadro4_violencia" class="form-control form-control-sm" value="4. INEGI. Encuesta Nacional sobre la Dinámica de las Relaciones en los Hogares (ENDIREH) 2006, 2011, 2016 y 2021 (Prevalencia total de violencia contra las mujeres a lo largo de la vida en Oaxaca)." oninput="AdminDatosUI.sincronizarFuenteCuadro('violencia', 'cuadro4', this.value)">
                                                             </div>
                                                             <div>
                                                                 <label class="small text-muted d-block mb-1">Derechos reservados:</label>
-                                                                <input type="text" id="fuente_cuadro_derechos_violencia" class="form-control form-control-sm" value="Derechos Reservados © INEGI">
+                                                                <input type="text" id="fuente_cuadro_derechos_violencia" class="form-control form-control-sm" value="Derechos Reservados © INEGI" oninput="AdminDatosUI.sincronizarFuenteCuadro('violencia', 'derechos', this.value)">
                                                             </div>
                                                         </div>
                                                     </div>
@@ -4407,23 +4407,23 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                         <div class="p-2 rounded-2 border bg-white">
                                                             <div class="mb-2">
                                                                 <label class="small text-muted d-block mb-1">Línea 1:</label>
-                                                                <input type="text" id="fuente_cuadro1_ciberacoso" class="form-control form-control-sm" value="1. INEGI. Módulo sobre Ciberacoso (MOCIBA) 2025. Prevalencia de ciberacoso en las personas de 12 años y más durante los últimos 12 meses por entidad federativa y sexo de la víctima (Oaxaca · Mujeres).">
+                                                                <input type="text" id="fuente_cuadro1_ciberacoso" class="form-control form-control-sm" value="1. INEGI. Módulo sobre Ciberacoso (MOCIBA) 2025. Prevalencia de ciberacoso en las personas de 12 años y más durante los últimos 12 meses por entidad federativa y sexo de la víctima (Oaxaca · Mujeres)." oninput="AdminDatosUI.sincronizarFuenteCuadro('ciberacoso', 'cuadro1', this.value)">
                                                             </div>
                                                             <div class="mb-2">
                                                                 <label class="small text-muted d-block mb-1">Línea 2:</label>
-                                                                <input type="text" id="fuente_cuadro2_ciberacoso" class="form-control form-control-sm" value="2. INEGI. Módulo sobre Ciberacoso (MOCIBA) 2025. Tabulados básicos. Cuadro 1.27: Población de mujeres de 12 años y más según tipo de persona identificada (Oaxaca · Estimaciones puntuales).">
+                                                                <input type="text" id="fuente_cuadro2_ciberacoso" class="form-control form-control-sm" value="2. INEGI. Módulo sobre Ciberacoso (MOCIBA) 2025. Tabulados básicos. Cuadro 1.27: Población de mujeres de 12 años y más según tipo de persona identificada (Oaxaca · Estimaciones puntuales)." oninput="AdminDatosUI.sincronizarFuenteCuadro('ciberacoso', 'cuadro2', this.value)">
                                                             </div>
                                                             <div class="mb-2">
                                                                 <label class="small text-muted d-block mb-1">Línea 3:</label>
-                                                                <input type="text" id="fuente_cuadro3_ciberacoso" class="form-control form-control-sm" value="3. INEGI. Módulo sobre Ciberacoso (MOCIBA) 2025. Tabulados básicos. Cuadro 1.45: Situaciones de ciberacoso según el medio digital más frecuente (Oaxaca · Estimaciones puntuales).">
+                                                                <input type="text" id="fuente_cuadro3_ciberacoso" class="form-control form-control-sm" value="3. INEGI. Módulo sobre Ciberacoso (MOCIBA) 2025. Tabulados básicos. Cuadro 1.45: Situaciones de ciberacoso según el medio digital más frecuente (Oaxaca · Estimaciones puntuales)." oninput="AdminDatosUI.sincronizarFuenteCuadro('ciberacoso', 'cuadro3', this.value)">
                                                             </div>
                                                             <div class="mb-2">
                                                                 <label class="small text-muted d-block mb-1">Línea 4:</label>
-                                                                <input type="text" id="fuente_cuadro4_ciberacoso" class="form-control form-control-sm" value="4. INEGI. Módulo sobre Ciberacoso (MOCIBA) 2025. Tabulados básicos. Cuadro 1.46: Situaciones de ciberacoso experimentadas según nivel de escolaridad (Oaxaca · Estimaciones puntuales).">
+                                                                <input type="text" id="fuente_cuadro4_ciberacoso" class="form-control form-control-sm" value="4. INEGI. Módulo sobre Ciberacoso (MOCIBA) 2025. Tabulados básicos. Cuadro 1.46: Situaciones de ciberacoso experimentadas según nivel de escolaridad (Oaxaca · Estimaciones puntuales)." oninput="AdminDatosUI.sincronizarFuenteCuadro('ciberacoso', 'cuadro4', this.value)">
                                                             </div>
                                                             <div>
                                                                 <label class="small text-muted d-block mb-1">Derechos reservados:</label>
-                                                                <input type="text" id="fuente_cuadro_derechos_ciberacoso" class="form-control form-control-sm" value="Derechos Reservados © INEGI">
+                                                                <input type="text" id="fuente_cuadro_derechos_ciberacoso" class="form-control form-control-sm" value="Derechos Reservados © INEGI" oninput="AdminDatosUI.sincronizarFuenteCuadro('ciberacoso', 'derechos', this.value)">
                                                             </div>
                                                         </div>
                                                     </div>
@@ -4444,11 +4444,11 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                     <div class="mb-4">
                                                         <h6 class="fw-bold mb-2" style="color:#00695c; font-size:0.85rem;"><i class="fa-solid fa-heart-pulse me-1"></i> 1. Salud</h6>
                                                         <div class="d-flex flex-column gap-2">
-                                                            <div><label class="small text-muted d-block mb-1">Gráfica 1 y 6:</label><input type="url" id="link_salud_g1" class="form-control form-control-sm" value="https://www.inegi.org.mx/sistemas/olap/consulta/general_ver4/MDXQueryDatos.asp?#Regreso&c=11144"></div>
-                                                            <div><label class="small text-muted d-block mb-1">Gráfica 2:</label><input type="url" id="link_salud_g2" class="form-control form-control-sm" value="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Salud_Mental_07_2cc5c0fc-a84a-4905-90fa-5aa74491c824"></div>
-                                                            <div><label class="small text-muted d-block mb-1">Gráfica 3:</label><input type="url" id="link_salud_g3" class="form-control form-control-sm" value="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=mortalidad_Mortalidad_05_31099426-f9d4-491e-bf34-214a85a7bc0f"></div>
-                                                            <div><label class="small text-muted d-block mb-1">Gráfica 4:</label><input type="url" id="link_salud_g4" class="form-control form-control-sm" value="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=mortalidad_Mortalidad_04_1e3bddc9-7bd7-482b-aef6-77e9f55315e1"></div>
-                                                            <div><label class="small text-muted d-block mb-1">Gráfica 5:</label><input type="url" id="link_salud_g5" class="form-control form-control-sm" value="https://www.inegi.org.mx/sistemas/olap/consulta/general_ver4/MDXQueryDatos.asp?proy=mortgral_mg"></div>
+                                                            <div><label class="small text-muted d-block mb-1">Gráfica 1 y 6:</label><input type="url" id="link_salud_g1" class="form-control form-control-sm" value="https://www.inegi.org.mx/sistemas/olap/consulta/general_ver4/MDXQueryDatos.asp?#Regreso&c=11144" oninput="AdminDatosUI.sincronizarLinkOficial(this.id, this.value)"></div>
+                                                            <div><label class="small text-muted d-block mb-1">Gráfica 2:</label><input type="url" id="link_salud_g2" class="form-control form-control-sm" value="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Salud_Mental_07_2cc5c0fc-a84a-4905-90fa-5aa74491c824" oninput="AdminDatosUI.sincronizarLinkOficial(this.id, this.value)"></div>
+                                                            <div><label class="small text-muted d-block mb-1">Gráfica 3:</label><input type="url" id="link_salud_g3" class="form-control form-control-sm" value="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=mortalidad_Mortalidad_05_31099426-f9d4-491e-bf34-214a85a7bc0f" oninput="AdminDatosUI.sincronizarLinkOficial(this.id, this.value)"></div>
+                                                            <div><label class="small text-muted d-block mb-1">Gráfica 4:</label><input type="url" id="link_salud_g4" class="form-control form-control-sm" value="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=mortalidad_Mortalidad_04_1e3bddc9-7bd7-482b-aef6-77e9f55315e1" oninput="AdminDatosUI.sincronizarLinkOficial(this.id, this.value)"></div>
+                                                            <div><label class="small text-muted d-block mb-1">Gráfica 5:</label><input type="url" id="link_salud_g5" class="form-control form-control-sm" value="https://www.inegi.org.mx/sistemas/olap/consulta/general_ver4/MDXQueryDatos.asp?proy=mortgral_mg" oninput="AdminDatosUI.sincronizarLinkOficial(this.id, this.value)"></div>
                                                         </div>
                                                     </div>
 
@@ -4456,11 +4456,11 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                     <div class="mb-4">
                                                         <h6 class="fw-bold mb-2" style="color:#f57f17; font-size:0.85rem;"><i class="fa-solid fa-graduation-cap me-1"></i> 2. Educación</h6>
                                                         <div class="d-flex flex-column gap-2">
-                                                            <div><label class="small text-muted d-block mb-1">Gráfica 1:</label><input type="url" id="link_edu_g1" class="form-control form-control-sm" value="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=educacion_Educacion_01_72199959-16b9-47e6-8cfa-2a4d5fb27958"></div>
-                                                            <div><label class="small text-muted d-block mb-1">Gráfica 2:</label><input type="url" id="link_edu_g2" class="form-control form-control-sm" value="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=educacion_Educacion_02_75e5d2bc-f8f5-43bb-b105-c40515ff8023"></div>
-                                                            <div><label class="small text-muted d-block mb-1">Gráfica 3:</label><input type="url" id="link_edu_g3" class="form-control form-control-sm" value="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Educacion_Educacion_06_b2f874c8-0871-4ccf-8dd2-ca367cc21f7f"></div>
-                                                            <div><label class="small text-muted d-block mb-1">Gráfica 4:</label><input type="url" id="link_edu_g4" class="form-control form-control-sm" value="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=educacion_Educacion_04_484be2f6-9811-4ab4-8310-0aa56305b50e"></div>
-                                                            <div><label class="small text-muted d-block mb-1">Gráfica 5:</label><input type="url" id="link_edu_g5" class="form-control form-control-sm" value="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=educacion_Educacion_03_f7d23e0c-311b-4799-82d3-a3af566a1fbf"></div>
+                                                            <div><label class="small text-muted d-block mb-1">Gráfica 1:</label><input type="url" id="link_edu_g1" class="form-control form-control-sm" value="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=educacion_Educacion_01_72199959-16b9-47e6-8cfa-2a4d5fb27958" oninput="AdminDatosUI.sincronizarLinkOficial(this.id, this.value)"></div>
+                                                            <div><label class="small text-muted d-block mb-1">Gráfica 2:</label><input type="url" id="link_edu_g2" class="form-control form-control-sm" value="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=educacion_Educacion_02_75e5d2bc-f8f5-43bb-b105-c40515ff8023" oninput="AdminDatosUI.sincronizarLinkOficial(this.id, this.value)"></div>
+                                                            <div><label class="small text-muted d-block mb-1">Gráfica 3:</label><input type="url" id="link_edu_g3" class="form-control form-control-sm" value="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Educacion_Educacion_06_b2f874c8-0871-4ccf-8dd2-ca367cc21f7f" oninput="AdminDatosUI.sincronizarLinkOficial(this.id, this.value)"></div>
+                                                            <div><label class="small text-muted d-block mb-1">Gráfica 4:</label><input type="url" id="link_edu_g4" class="form-control form-control-sm" value="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=educacion_Educacion_04_484be2f6-9811-4ab4-8310-0aa56305b50e" oninput="AdminDatosUI.sincronizarLinkOficial(this.id, this.value)"></div>
+                                                            <div><label class="small text-muted d-block mb-1">Gráfica 5:</label><input type="url" id="link_edu_g5" class="form-control form-control-sm" value="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=educacion_Educacion_03_f7d23e0c-311b-4799-82d3-a3af566a1fbf" oninput="AdminDatosUI.sincronizarLinkOficial(this.id, this.value)"></div>
                                                         </div>
                                                     </div>
 
@@ -4468,8 +4468,8 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                     <div class="mb-4">
                                                         <h6 class="fw-bold mb-2" style="color:#1565c0; font-size:0.85rem;"><i class="fa-solid fa-house-chimney me-1"></i> 3. Vivienda</h6>
                                                         <div class="d-flex flex-column gap-2">
-                                                            <div><label class="small text-muted d-block mb-1">Gráfica 1:</label><input type="url" id="link_viv_g1" class="form-control form-control-sm" value="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Vivienda_Vivienda_04_1fb94584-4816-4435-a1b7-4689b8d2ee81&idrt=56&opc=t"></div>
-                                                            <div><label class="small text-muted d-block mb-1">Gráfica 2:</label><input type="url" id="link_viv_g2" class="form-control form-control-sm" value="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Vivienda_Vivienda_03_216bf423-3a75-4264-a709-f02295e98275&idrt=56&opc=t"></div>
+                                                            <div><label class="small text-muted d-block mb-1">Gráfica 1:</label><input type="url" id="link_viv_g1" class="form-control form-control-sm" value="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Vivienda_Vivienda_04_1fb94584-4816-4435-a1b7-4689b8d2ee81&idrt=56&opc=t" oninput="AdminDatosUI.sincronizarLinkOficial(this.id, this.value)"></div>
+                                                            <div><label class="small text-muted d-block mb-1">Gráfica 2:</label><input type="url" id="link_viv_g2" class="form-control form-control-sm" value="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Vivienda_Vivienda_03_216bf423-3a75-4264-a709-f02295e98275&idrt=56&opc=t" oninput="AdminDatosUI.sincronizarLinkOficial(this.id, this.value)"></div>
                                                         </div>
                                                     </div>
 
@@ -4477,9 +4477,9 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                     <div class="mb-4">
                                                         <h6 class="fw-bold mb-2" style="color:#2e7d32; font-size:0.85rem;"><i class="fa-solid fa-hand-holding-dollar me-1"></i> 4. Ingreso</h6>
                                                         <div class="d-flex flex-column gap-2">
-                                                            <div><label class="small text-muted d-block mb-1">Gráfica 1:</label><input type="url" id="link_ing_g1" class="form-control form-control-sm" value="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Hogares_Hogares_11_861f5732-c3db-4614-be03-741f649d605c&idrt=54&opc=t"></div>
-                                                            <div><label class="small text-muted d-block mb-1">Gráfica 2:</label><input type="url" id="link_ing_g2" class="form-control form-control-sm" value="https://www.inegi.org.mx/app/tabulados/default.html?nc=624&idrt=18&opc=t"></div>
-                                                            <div><label class="small text-muted d-block mb-1">Gráfica 3:</label><input type="url" id="link_ing_g3" class="form-control form-control-sm" value="https://sc.inegi.org.mx/SIESVIM1/paginas/contenido.jsf?t=24&s=52&c=52&i=738"></div>
+                                                            <div><label class="small text-muted d-block mb-1">Gráfica 1:</label><input type="url" id="link_ing_g1" class="form-control form-control-sm" value="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Hogares_Hogares_11_861f5732-c3db-4614-be03-741f649d605c&idrt=54&opc=t" oninput="AdminDatosUI.sincronizarLinkOficial(this.id, this.value)"></div>
+                                                            <div><label class="small text-muted d-block mb-1">Gráfica 2:</label><input type="url" id="link_ing_g2" class="form-control form-control-sm" value="https://www.inegi.org.mx/app/tabulados/default.html?nc=624&idrt=18&opc=t" oninput="AdminDatosUI.sincronizarLinkOficial(this.id, this.value)"></div>
+                                                            <div><label class="small text-muted d-block mb-1">Gráfica 3:</label><input type="url" id="link_ing_g3" class="form-control form-control-sm" value="https://sc.inegi.org.mx/SIESVIM1/paginas/contenido.jsf?t=24&s=52&c=52&i=738" oninput="AdminDatosUI.sincronizarLinkOficial(this.id, this.value)"></div>
                                                         </div>
                                                     </div>
 
@@ -4487,9 +4487,9 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                     <div class="mb-4">
                                                         <h6 class="fw-bold mb-2" style="color:#7b1fa2; font-size:0.85rem;"><i class="fa-solid fa-language me-1"></i> 5. Lenguas Indígenas</h6>
                                                         <div class="d-flex flex-column gap-2">
-                                                            <div><label class="small text-muted d-block mb-1">Gráfica 1:</label><input type="url" id="link_len_g1" class="form-control form-control-sm" value="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=LenguaIndigena_Lengua_02_2fc3e39a-e279-413e-897d-6240bc5bf881&idrt=132&opc=t"></div>
-                                                            <div><label class="small text-muted d-block mb-1">Gráfica 2:</label><input type="url" id="link_len_g2" class="form-control form-control-sm" value="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=lenguaindigena_Lengua_09_613a9c34-5499-4906-ac3d-1dbc5fa75c50"></div>
-                                                            <div><label class="small text-muted d-block mb-1">Gráficas 3 y 4 (Excel):</label><input type="url" id="link_len_g3" class="form-control form-control-sm" value="https://www.inegi.org.mx/contenidos/programas/ccpv/2020/tabulados/ampliado/cpv2020_a_eum_05_etnicidad.xlsx"></div>
+                                                            <div><label class="small text-muted d-block mb-1">Gráfica 1:</label><input type="url" id="link_len_g1" class="form-control form-control-sm" value="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=LenguaIndigena_Lengua_02_2fc3e39a-e279-413e-897d-6240bc5bf881&idrt=132&opc=t" oninput="AdminDatosUI.sincronizarLinkOficial(this.id, this.value)"></div>
+                                                            <div><label class="small text-muted d-block mb-1">Gráfica 2:</label><input type="url" id="link_len_g2" class="form-control form-control-sm" value="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=lenguaindigena_Lengua_09_613a9c34-5499-4906-ac3d-1dbc5fa75c50" oninput="AdminDatosUI.sincronizarLinkOficial(this.id, this.value)"></div>
+                                                            <div><label class="small text-muted d-block mb-1">Gráficas 3 y 4 (Excel):</label><input type="url" id="link_len_g3" class="form-control form-control-sm" value="https://www.inegi.org.mx/contenidos/programas/ccpv/2020/tabulados/ampliado/cpv2020_a_eum_05_etnicidad.xlsx" oninput="AdminDatosUI.sincronizarLinkOficial(this.id, this.value)"></div>
                                                         </div>
                                                     </div>
 
@@ -4497,10 +4497,10 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                     <div class="mb-4">
                                                         <h6 class="fw-bold mb-2" style="color:#c2185b; font-size:0.85rem;"><i class="fa-solid fa-shield-heart me-1"></i> 6. Violencia</h6>
                                                         <div class="d-flex flex-column gap-2">
-                                                            <div><label class="small text-muted d-block mb-1">Gráfica 1:</label><input type="url" id="link_vio_g1" class="form-control form-control-sm" value="https://sc.inegi.org.mx/SIESVIM1/paginas/indicadores.jsf?t=24&s=50&c=50"></div>
-                                                            <div><label class="small text-muted d-block mb-1">Gráfica 2:</label><input type="url" id="link_vio_g2" class="form-control form-control-sm" value="https://sc.inegi.org.mx/SIESVIM1/paginas/contenido.jsf?t=24&s=231&c=231&i=725"></div>
-                                                            <div><label class="small text-muted d-block mb-1">Gráfica 3:</label><input type="url" id="link_vio_g3" class="form-control form-control-sm" value="https://sc.inegi.org.mx/SIESVIM1/paginas/indicadores.jsf?t=24&s=424&c=424"></div>
-                                                            <div><label class="small text-muted d-block mb-1">Gráfica 4:</label><input type="url" id="link_vio_g4" class="form-control form-control-sm" value="https://sc.inegi.org.mx/SIESVIM1/paginas/contenido.jsf?t=24&s=425&c=425&i=922"></div>
+                                                            <div><label class="small text-muted d-block mb-1">Gráfica 1:</label><input type="url" id="link_vio_g1" class="form-control form-control-sm" value="https://sc.inegi.org.mx/SIESVIM1/paginas/indicadores.jsf?t=24&s=50&c=50" oninput="AdminDatosUI.sincronizarLinkOficial(this.id, this.value)"></div>
+                                                            <div><label class="small text-muted d-block mb-1">Gráfica 2:</label><input type="url" id="link_vio_g2" class="form-control form-control-sm" value="https://sc.inegi.org.mx/SIESVIM1/paginas/contenido.jsf?t=24&s=231&c=231&i=725" oninput="AdminDatosUI.sincronizarLinkOficial(this.id, this.value)"></div>
+                                                            <div><label class="small text-muted d-block mb-1">Gráfica 3:</label><input type="url" id="link_vio_g3" class="form-control form-control-sm" value="https://sc.inegi.org.mx/SIESVIM1/paginas/indicadores.jsf?t=24&s=424&c=424" oninput="AdminDatosUI.sincronizarLinkOficial(this.id, this.value)"></div>
+                                                            <div><label class="small text-muted d-block mb-1">Gráfica 4:</label><input type="url" id="link_vio_g4" class="form-control form-control-sm" value="https://sc.inegi.org.mx/SIESVIM1/paginas/contenido.jsf?t=24&s=425&c=425&i=922" oninput="AdminDatosUI.sincronizarLinkOficial(this.id, this.value)"></div>
                                                         </div>
                                                     </div>
 
@@ -4508,10 +4508,10 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                     <div class="mb-3">
                                                         <h6 class="fw-bold mb-2" style="color:#d81b60; font-size:0.85rem;"><i class="fa-solid fa-laptop-code me-1"></i> 7. Ciberacoso</h6>
                                                         <div class="d-flex flex-column gap-2">
-                                                            <div><label class="small text-muted d-block mb-1">Gráfica 1:</label><input type="url" id="link_cib_g1" class="form-control form-control-sm" value="https://www.inegi.org.mx/app/tabulados/interactivos/?px=MOCIBA2025_pre-cib_es&bd=mociba"></div>
-                                                            <div><label class="small text-muted d-block mb-1">Gráfica 2 (Cuadro 1.27):</label><input type="url" id="link_cib_g2" class="form-control form-control-sm" value="https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fwww.inegi.org.mx%2Fcontenidos%2Fprogramas%2Fmociba%2F2025%2Ftabulados%2Fmociba2025_tabulados.xlsx&wdOrigin=BROWSELINK"></div>
-                                                            <div><label class="small text-muted d-block mb-1">Gráfica 3 (Cuadro 1.45):</label><input type="url" id="link_cib_g3" class="form-control form-control-sm" value="https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fwww.inegi.org.mx%2Fcontenidos%2Fprogramas%2Fmociba%2F2025%2Ftabulados%2Fmociba2025_tabulados.xlsx&wdOrigin=BROWSELINK"></div>
-                                                            <div><label class="small text-muted d-block mb-1">Gráfica 4 (Cuadro 1.46):</label><input type="url" id="link_cib_g4" class="form-control form-control-sm" value="https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fwww.inegi.org.mx%2Fcontenidos%2Fprogramas%2Fmociba%2F2025%2Ftabulados%2Fmociba2025_tabulados.xlsx&wdOrigin=BROWSELINK"></div>
+                                                            <div><label class="small text-muted d-block mb-1">Gráfica 1:</label><input type="url" id="link_cib_g1" class="form-control form-control-sm" value="https://www.inegi.org.mx/app/tabulados/interactivos/?px=MOCIBA2025_pre-cib_es&bd=mociba" oninput="AdminDatosUI.sincronizarLinkOficial(this.id, this.value)"></div>
+                                                            <div><label class="small text-muted d-block mb-1">Gráfica 2 (Cuadro 1.27):</label><input type="url" id="link_cib_g2" class="form-control form-control-sm" value="https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fwww.inegi.org.mx%2Fcontenidos%2Fprogramas%2Fmociba%2F2025%2Ftabulados%2Fmociba2025_tabulados.xlsx&wdOrigin=BROWSELINK" oninput="AdminDatosUI.sincronizarLinkOficial(this.id, this.value)"></div>
+                                                            <div><label class="small text-muted d-block mb-1">Gráfica 3 (Cuadro 1.45):</label><input type="url" id="link_cib_g3" class="form-control form-control-sm" value="https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fwww.inegi.org.mx%2Fcontenidos%2Fprogramas%2Fmociba%2F2025%2Ftabulados%2Fmociba2025_tabulados.xlsx&wdOrigin=BROWSELINK" oninput="AdminDatosUI.sincronizarLinkOficial(this.id, this.value)"></div>
+                                                            <div><label class="small text-muted d-block mb-1">Gráfica 4 (Cuadro 1.46):</label><input type="url" id="link_cib_g4" class="form-control form-control-sm" value="https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fwww.inegi.org.mx%2Fcontenidos%2Fprogramas%2Fmociba%2F2025%2Ftabulados%2Fmociba2025_tabulados.xlsx&wdOrigin=BROWSELINK" oninput="AdminDatosUI.sincronizarLinkOficial(this.id, this.value)"></div>
                                                         </div>
                                                     </div>
 
@@ -4837,6 +4837,8 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                 const kpiRow = document.getElementById('adminKpiCardsRow');
                 const recuadroWrap = document.getElementById('adminDetalleRecuadro')?.parentElement;
                 const quickActions = document.getElementById('adminQuickActionsGroup');
+                const confirmBanner = document.getElementById('adminConfirmBanner');
+                if (confirmBanner) confirmBanner.classList.add('d-none');
                 
                 // En INICIO y SEGURIDAD: ocultar KPIs y los botones Deshacer, Respaldar, Restablecer
                 if (kpiRow) kpiRow.classList.toggle('d-none', cat === 'inicio' || cat === 'seguridad');

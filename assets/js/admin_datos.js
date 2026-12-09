@@ -1021,7 +1021,7 @@
         },
 
         exportarCategoria: function() {
-            const cat = this.categoriaActiva;
+            const cat = this.categoriaActiva || window.AdminMenuDashboard?.categoriaActiva || '';
             if (!cat || cat === 'inicio') {
                 this.mostrarToast('Selecciona una categoría para generar el respaldo.');
                 return;
@@ -1093,10 +1093,10 @@
                             salud: {
                                 titulo: 'Salud',
                                 campos: [
-                                    ['Etiqueta 2025', 'badge2025', 'fuente_badge_salud_2025'],
-                                    ['Fuente debajo descripción 2025', 'desc2025', 'fuente_desc_salud_2025'],
-                                    ['Etiqueta 2024', 'badge2024', 'fuente_badge_salud_2024'],
-                                    ['Fuente debajo descripción 2024', 'desc2024', 'fuente_desc_salud_2024'],
+                                    ['Etiqueta 2025', 'badge_2025', 'fuente_badge_salud_2025'],
+                                    ['Fuente debajo descripción 2025', 'desc_2025', 'fuente_desc_salud_2025'],
+                                    ['Etiqueta 2024', 'badge_2024', 'fuente_badge_salud_2024'],
+                                    ['Fuente debajo descripción 2024', 'desc_2024', 'fuente_desc_salud_2024'],
                                     ['Cuadro oficial Línea 1', 'cuadro1', 'fuente_cuadro1_salud'],
                                     ['Cuadro oficial Línea 2', 'cuadro2', 'fuente_cuadro2_salud'],
                                     ['Derechos reservados', 'derechos', 'fuente_cuadro_derechos_salud']
@@ -1105,10 +1105,10 @@
                             educacion: {
                                 titulo: 'Educación',
                                 campos: [
-                                    ['Etiqueta 2025', 'badge2025', 'fuente_badge_educacion_2025'],
-                                    ['Fuente debajo descripción 2025', 'desc2025', 'fuente_desc_educacion_2025'],
-                                    ['Etiqueta 2024', 'badge2024', 'fuente_badge_educacion_2024'],
-                                    ['Fuente debajo descripción 2024', 'desc2024', 'fuente_desc_educacion_2024'],
+                                    ['Etiqueta 2025', 'badge_2025', 'fuente_badge_educacion_2025'],
+                                    ['Fuente debajo descripción 2025', 'desc_2025', 'fuente_desc_educacion_2025'],
+                                    ['Etiqueta 2024', 'badge_2024', 'fuente_badge_educacion_2024'],
+                                    ['Fuente debajo descripción 2024', 'desc_2024', 'fuente_desc_educacion_2024'],
                                     ['Cuadro oficial Línea 1', 'cuadro1', 'fuente_cuadro1_educacion'],
                                     ['Cuadro oficial Línea 2', 'cuadro2', 'fuente_cuadro2_educacion'],
                                     ['Derechos reservados', 'derechos', 'fuente_cuadro_derechos_educacion']
@@ -1131,7 +1131,6 @@
                                     ['Fuente debajo descripción', 'desc', 'fuente_desc_ingreso'],
                                     ['Cuadro oficial Línea 1', 'cuadro1', 'fuente_cuadro1_ingreso'],
                                     ['Cuadro oficial Línea 2', 'cuadro2', 'fuente_cuadro2_ingreso'],
-                                    ['Cuadro oficial Línea 3', 'cuadro3', 'fuente_cuadro3_ingreso'],
                                     ['Derechos reservados', 'derechos', 'fuente_cuadro_derechos_ingreso']
                                 ]
                             },
@@ -1142,8 +1141,6 @@
                                     ['Fuente debajo descripción', 'desc', 'fuente_desc_lenguas'],
                                     ['Cuadro oficial Línea 1', 'cuadro1', 'fuente_cuadro1_lenguas'],
                                     ['Cuadro oficial Línea 2', 'cuadro2', 'fuente_cuadro2_lenguas'],
-                                    ['Cuadro oficial Línea 3', 'cuadro3', 'fuente_cuadro3_lenguas'],
-                                    ['Cuadro oficial Línea 4', 'cuadro4', 'fuente_cuadro4_lenguas'],
                                     ['Derechos reservados', 'derechos', 'fuente_cuadro_derechos_lenguas']
                                 ]
                             },
@@ -1169,6 +1166,37 @@
                                     ['Cuadro oficial Línea 3', 'cuadro3', 'fuente_cuadro3_ciberacoso'],
                                     ['Cuadro oficial Línea 4', 'cuadro4', 'fuente_cuadro4_ciberacoso'],
                                     ['Derechos reservados', 'derechos', 'fuente_cuadro_derechos_ciberacoso']
+                                ]
+                            },
+                            links: {
+                                titulo: 'Links Oficiales',
+                                campos: [
+                                    ['Salud — Gráfica 1 y 6', 'link_salud_g1', 'link_salud_g1'],
+                                    ['Salud — Gráfica 2', 'link_salud_g2', 'link_salud_g2'],
+                                    ['Salud — Gráfica 3', 'link_salud_g3', 'link_salud_g3'],
+                                    ['Salud — Gráfica 4', 'link_salud_g4', 'link_salud_g4'],
+                                    ['Salud — Gráfica 5', 'link_salud_g5', 'link_salud_g5'],
+                                    ['Educación — Gráfica 1', 'link_edu_g1', 'link_edu_g1'],
+                                    ['Educación — Gráfica 2', 'link_edu_g2', 'link_edu_g2'],
+                                    ['Educación — Gráfica 3', 'link_edu_g3', 'link_edu_g3'],
+                                    ['Educación — Gráfica 4', 'link_edu_g4', 'link_edu_g4'],
+                                    ['Educación — Gráfica 5', 'link_edu_g5', 'link_edu_g5'],
+                                    ['Vivienda — Gráfica 1', 'link_viv_g1', 'link_viv_g1'],
+                                    ['Vivienda — Gráfica 2', 'link_viv_g2', 'link_viv_g2'],
+                                    ['Ingreso — Gráfica 1', 'link_ing_g1', 'link_ing_g1'],
+                                    ['Ingreso — Gráfica 2', 'link_ing_g2', 'link_ing_g2'],
+                                    ['Ingreso — Gráfica 3', 'link_ing_g3', 'link_ing_g3'],
+                                    ['Lenguas Indígenas — Gráfica 1', 'link_len_g1', 'link_len_g1'],
+                                    ['Lenguas Indígenas — Gráfica 2', 'link_len_g2', 'link_len_g2'],
+                                    ['Lenguas Indígenas — Gráficas 3 y 4 (Excel)', 'link_len_g3', 'link_len_g3'],
+                                    ['Violencia — Gráfica 1', 'link_vio_g1', 'link_vio_g1'],
+                                    ['Violencia — Gráfica 2', 'link_vio_g2', 'link_vio_g2'],
+                                    ['Violencia — Gráfica 3', 'link_vio_g3', 'link_vio_g3'],
+                                    ['Violencia — Gráfica 4', 'link_vio_g4', 'link_vio_g4'],
+                                    ['Ciberacoso — Gráfica 1', 'link_cib_g1', 'link_cib_g1'],
+                                    ['Ciberacoso — Gráfica 2 (Cuadro 1.27)', 'link_cib_g2', 'link_cib_g2'],
+                                    ['Ciberacoso — Gráfica 3 (Cuadro 1.45)', 'link_cib_g3', 'link_cib_g3'],
+                                    ['Ciberacoso — Gráfica 4 (Cuadro 1.46)', 'link_cib_g4', 'link_cib_g4']
                                 ]
                             }
                         };
@@ -1268,7 +1296,7 @@
             } else if (cat === 'ciberacoso' && typeof window.renderizarCiberacosoINEGI === 'function') {
                 window.renderizarCiberacosoINEGI();
             } else if (cat === 'fuentes') {
-                this.aplicarFuentesEnPlataforma();
+                this.aplicarFuentesEnPlataforma(true);
             }
         },
 
@@ -3958,6 +3986,34 @@
                     cuadro3: '3. INEGI. Módulo sobre Ciberacoso (MOCIBA) 2025. Tabulados básicos. Cuadro 1.45: Situaciones de ciberacoso según el medio digital más frecuente (Oaxaca · Estimaciones puntuales).',
                     cuadro4: '4. INEGI. Módulo sobre Ciberacoso (MOCIBA) 2025. Tabulados básicos. Cuadro 1.46: Situaciones de ciberacoso experimentadas según nivel de escolaridad (Oaxaca · Estimaciones puntuales).',
                     derechos: 'Derechos Reservados © INEGI'
+                },
+                links: {
+                    link_salud_g1: 'https://www.inegi.org.mx/sistemas/olap/consulta/general_ver4/MDXQueryDatos.asp?#Regreso&c=11144',
+                    link_salud_g2: 'https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Salud_Mental_07_2cc5c0fc-a84a-4905-90fa-5aa74491c824',
+                    link_salud_g3: 'https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=mortalidad_Mortalidad_05_31099426-f9d4-491e-bf34-214a85a7bc0f',
+                    link_salud_g4: 'https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=mortalidad_Mortalidad_04_1e3bddc9-7bd7-482b-aef6-77e9f55315e1',
+                    link_salud_g5: 'https://www.inegi.org.mx/sistemas/olap/consulta/general_ver4/MDXQueryDatos.asp?proy=mortgral_mg',
+                    link_edu_g1: 'https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=educacion_Educacion_01_72199959-16b9-47e6-8cfa-2a4d5fb27958',
+                    link_edu_g2: 'https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=educacion_Educacion_02_75e5d2bc-f8f5-43bb-b105-c40515ff8023',
+                    link_edu_g3: 'https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Educacion_Educacion_06_b2f874c8-0871-4ccf-8dd2-ca367cc21f7f',
+                    link_edu_g4: 'https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=educacion_Educacion_04_484be2f6-9811-4ab4-8310-0aa56305b50e',
+                    link_edu_g5: 'https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=educacion_Educacion_03_f7d23e0c-311b-4799-82d3-a3af566a1fbf',
+                    link_viv_g1: 'https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Vivienda_Vivienda_04_1fb94584-4816-4435-a1b7-4689b8d2ee81&idrt=56&opc=t',
+                    link_viv_g2: 'https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Vivienda_Vivienda_03_216bf423-3a75-4264-a709-f02295e98275&idrt=56&opc=t',
+                    link_ing_g1: 'https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=Hogares_Hogares_11_861f5732-c3db-4614-be03-741f649d605c&idrt=54&opc=t',
+                    link_ing_g2: 'https://www.inegi.org.mx/app/tabulados/default.html?nc=624&idrt=18&opc=t',
+                    link_ing_g3: 'https://sc.inegi.org.mx/SIESVIM1/paginas/contenido.jsf?t=24&s=52&c=52&i=738',
+                    link_len_g1: 'https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=LenguaIndigena_Lengua_02_2fc3e39a-e279-413e-897d-6240bc5bf881&idrt=132&opc=t',
+                    link_len_g2: 'https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=lenguaindigena_Lengua_09_613a9c34-5499-4906-ac3d-1dbc5fa75c50',
+                    link_len_g3: 'https://www.inegi.org.mx/contenidos/programas/ccpv/2020/tabulados/ampliado/cpv2020_a_eum_05_etnicidad.xlsx',
+                    link_vio_g1: 'https://sc.inegi.org.mx/SIESVIM1/paginas/indicadores.jsf?t=24&s=50&c=50',
+                    link_vio_g2: 'https://sc.inegi.org.mx/SIESVIM1/paginas/contenido.jsf?t=24&s=231&c=231&i=725',
+                    link_vio_g3: 'https://sc.inegi.org.mx/SIESVIM1/paginas/indicadores.jsf?t=24&s=424&c=424',
+                    link_vio_g4: 'https://sc.inegi.org.mx/SIESVIM1/paginas/contenido.jsf?t=24&s=425&c=425&i=922',
+                    link_cib_g1: 'https://www.inegi.org.mx/app/tabulados/interactivos/?px=MOCIBA2025_pre-cib_es&bd=mociba',
+                    link_cib_g2: 'https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fwww.inegi.org.mx%2Fcontenidos%2Fprogramas%2Fmociba%2F2025%2Ftabulados%2Fmociba2025_tabulados.xlsx&wdOrigin=BROWSELINK',
+                    link_cib_g3: 'https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fwww.inegi.org.mx%2Fcontenidos%2Fprogramas%2Fmociba%2F2025%2Ftabulados%2Fmociba2025_tabulados.xlsx&wdOrigin=BROWSELINK',
+                    link_cib_g4: 'https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fwww.inegi.org.mx%2Fcontenidos%2Fprogramas%2Fmociba%2F2025%2Ftabulados%2Fmociba2025_tabulados.xlsx&wdOrigin=BROWSELINK'
                 }
             };
         },
@@ -4055,6 +4111,41 @@
             }
         },
 
+        _validarUrlOficial: function(valor) {
+            const limpia = String(valor || '').trim();
+            if (!limpia) return null;
+            try {
+                const parsed = new URL(limpia);
+                if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+                    return null;
+                }
+                return parsed.href;
+            } catch (e) {
+                return null;
+            }
+        },
+
+        sincronizarLinkOficial: function(linkId, valor) {
+            if (!linkId) return;
+            const urlValida = this._validarUrlOficial(valor);
+            if (!urlValida) return;
+            document.querySelectorAll(`a[data-fuente-link="${linkId}"]`).forEach(enlace => {
+                enlace.href = urlValida;
+            });
+        },
+
+        aplicarLinksOficiales: function(linksData) {
+            const defaults = this.obtenerFuentesDefault().links || {};
+            const combinados = Object.assign({}, defaults, linksData || {});
+            Object.keys(defaults).forEach(linkId => {
+                const urlValida = this._validarUrlOficial(combinados[linkId]) || defaults[linkId];
+                if (!urlValida) return;
+                document.querySelectorAll(`a[data-fuente-link="${linkId}"]`).forEach(enlace => {
+                    enlace.href = urlValida;
+                });
+            });
+        },
+
         cargarFuentesEnFormulario: function() {
             try {
                 const defaults = this.obtenerFuentesDefault();
@@ -4127,6 +4218,15 @@
                     }
                     if (elDer && item.derechos !== undefined) elDer.value = item.derechos;
                 });
+
+                // Cargar URLs de Links Oficiales
+                const linksItem = Object.assign({}, defaults.links || {}, guardadas.links || {});
+                Object.keys(defaults.links || {}).forEach(linkId => {
+                    const elLink = document.getElementById(linkId);
+                    if (elLink) {
+                        elLink.value = linksItem[linkId] || defaults.links[linkId] || '';
+                    }
+                });
             } catch(e) {
                 console.error('Error al cargar fuentes en formulario:', e);
             }
@@ -4178,24 +4278,45 @@
                         cuadro2: cuadro2,
                         derechos: derechos
                     };
+                } else if (dim === 'links') {
+                    const linksDefaults = defaults.links || {};
+                    const nuevosLinks = {};
+                    for (const linkId of Object.keys(linksDefaults)) {
+                        const input = document.getElementById(linkId);
+                        const rawVal = input ? input.value : linksDefaults[linkId];
+                        const urlValida = this._validarUrlOficial(rawVal);
+                        if (!urlValida) {
+                            this.mostrarToast('Ingresa una URL válida (http:// o https://) en todos los enlaces antes de guardar.');
+                            if (input && typeof input.focus === 'function') input.focus();
+                            return;
+                        }
+                        nuevosLinks[linkId] = urlValida;
+                        if (input) input.value = urlValida;
+                    }
+                    todas.links = nuevosLinks;
+                    this._guardarCategoriaConHistorial('fuentes', todas);
+                    this.aplicarLinksOficiales(todas.links);
+                    this.mostrarToast('¡Links oficiales guardados y actualizados!');
+                    return;
                 } else {
                     const badge = document.getElementById('fuente_badge_' + dim)?.value || '';
                     const desc = document.getElementById('fuente_desc_' + dim)?.value || '';
                     const cuadro1 = document.getElementById('fuente_cuadro1_' + dim)?.value || '';
                     const cuadro2 = document.getElementById('fuente_cuadro2_' + dim)?.value || '';
-                    const cuadro3 = document.getElementById('fuente_cuadro3_' + dim)?.value || '';
-                    const cuadro4 = document.getElementById('fuente_cuadro4_' + dim)?.value || '';
+                    const elC3 = document.getElementById('fuente_cuadro3_' + dim);
+                    const elC4 = document.getElementById('fuente_cuadro4_' + dim);
                     const derechos = document.getElementById('fuente_cuadro_derechos_' + dim)?.value || '';
 
-                    todas[dim] = {
+                    const registro = {
                         badge: badge,
                         desc: desc,
                         cuadro1: cuadro1,
                         cuadro2: cuadro2,
-                        cuadro3: cuadro3,
-                        cuadro4: cuadro4,
                         derechos: derechos
                     };
+                    if (elC3) registro.cuadro3 = elC3.value || '';
+                    if (elC4) registro.cuadro4 = elC4.value || '';
+                    todas[dim] = registro;
                 }
 
                 this._guardarCategoriaConHistorial('fuentes', todas);
@@ -4208,6 +4329,42 @@
             } catch(e) {
                 console.error('Error al guardar fuentes:', e);
             }
+        },
+
+        _aplicarCuadroOficial: function(layout, data) {
+            if (!layout || !data) return;
+            const cuadro = layout.querySelector('[data-fuente-cuadro]') || layout.querySelector('.card.shadow-sm[style*="background-color: #6c757d"]');
+            if (!cuadro) return;
+
+            const actualizarLinea = (numero, txt, ocultarSiVacio) => {
+                if (txt === undefined) return;
+                const el = cuadro.querySelector(`[data-cuadro-linea="${numero}"]`) || cuadro.querySelectorAll('div[style*="font-size: 0.8rem"], div[style*="font-size: 0.78rem"]')[numero - 1];
+                if (!el) return;
+                const aTag = el.querySelector('a');
+                if (aTag) aTag.textContent = txt;
+                else el.textContent = txt;
+                if (ocultarSiVacio) {
+                    el.style.display = txt ? 'block' : 'none';
+                }
+            };
+
+            actualizarLinea(1, data.cuadro1, true);
+            actualizarLinea(2, data.cuadro2, true);
+            actualizarLinea(3, data.cuadro3, true);
+            actualizarLinea(4, data.cuadro4, true);
+
+            const der = cuadro.querySelector('[data-cuadro-derechos]') || cuadro.querySelector('.text-end');
+            if (der && data.derechos !== undefined) {
+                der.textContent = data.derechos;
+            }
+        },
+
+        sincronizarFuenteCuadro: function(dim, campo, valor) {
+            if (!dim || !campo) return;
+            const layoutId = 'layoutTematico' + dim.charAt(0).toUpperCase() + dim.slice(1);
+            const layout = document.getElementById(layoutId);
+            if (!layout) return;
+            this._aplicarCuadroOficial(layout, { [campo]: valor });
         },
 
         aplicarFuentesDimension: function(dim, data) {
@@ -4255,25 +4412,7 @@
                 }
 
                 // 3. Cuadro inferior oficial de fuentes
-                const cuadro = layout.querySelector('.card[style*="border-0 mt-3 mb-2 shadow-sm"]');
-                if (cuadro) {
-                    const divs = cuadro.querySelectorAll('div[style*="font-size: 0.8rem"]');
-                    const actDiv = (el, txt) => {
-                        if (!el || txt === undefined) return;
-                        const aTag = el.querySelector('a');
-                        if (aTag) aTag.textContent = txt;
-                        else el.textContent = txt;
-                    };
-                    if (divs.length >= 1 && data.cuadro1) actDiv(divs[0], data.cuadro1);
-                    if (divs.length >= 2 && data.cuadro2 !== undefined) {
-                        actDiv(divs[1], data.cuadro2);
-                        divs[1].style.display = data.cuadro2 ? 'block' : 'none';
-                    }
-                    const der = cuadro.querySelector('.text-end');
-                    if (der && data.derechos) {
-                        der.textContent = data.derechos;
-                    }
-                }
+                this._aplicarCuadroOficial(layout, data);
                 return;
             } else if (dim === 'educacion') {
                 const badge2025 = data.badge_2025 || data.badge;
@@ -4314,25 +4453,7 @@
                 }
 
                 // 3. Cuadro inferior oficial de fuentes
-                const cuadro = layout.querySelector('.card[style*="border-0 mt-3 mb-2 shadow-sm"]');
-                if (cuadro) {
-                    const divs = cuadro.querySelectorAll('div[style*="font-size: 0.8rem"]');
-                    const actDiv = (el, txt) => {
-                        if (!el || txt === undefined) return;
-                        const aTag = el.querySelector('a');
-                        if (aTag) aTag.textContent = txt;
-                        else el.textContent = txt;
-                    };
-                    if (divs.length >= 1 && data.cuadro1) actDiv(divs[0], data.cuadro1);
-                    if (divs.length >= 2 && data.cuadro2 !== undefined) {
-                        actDiv(divs[1], data.cuadro2);
-                        divs[1].style.display = data.cuadro2 ? 'block' : 'none';
-                    }
-                    const der = cuadro.querySelector('.text-end');
-                    if (der && data.derechos) {
-                        der.textContent = data.derechos;
-                    }
-                }
+                this._aplicarCuadroOficial(layout, data);
                 return;
             }
 
@@ -4358,51 +4479,22 @@
             }
 
             // 3. Actualizar Cuadro inferior oficial de fuentes 
-            const cuadro = layout.querySelector('.card[style*="border-0 mt-3 mb-2 shadow-sm"]');
-            if (cuadro) {
-                const divs = cuadro.querySelectorAll('div[style*="font-size: 0.8rem"]');
-                const actualizarDiv = (el, txt) => {
-                    if (!el || txt === undefined) return;
-                    const aTag = el.querySelector('a');
-                    if (aTag) {
-                        aTag.textContent = txt;
-                    } else {
-                        el.textContent = txt;
-                    }
-                };
-
-                if (divs.length >= 1 && data.cuadro1) {
-                    actualizarDiv(divs[0], data.cuadro1);
-                }
-                if (divs.length >= 2 && data.cuadro2 !== undefined) {
-                    actualizarDiv(divs[1], data.cuadro2);
-                    divs[1].style.display = data.cuadro2 ? 'block' : 'none';
-                }
-                if (divs.length >= 3 && data.cuadro3 !== undefined) {
-                    actualizarDiv(divs[2], data.cuadro3);
-                    divs[2].style.display = data.cuadro3 ? 'block' : 'none';
-                }
-                if (divs.length >= 4 && data.cuadro4 !== undefined) {
-                    actualizarDiv(divs[3], data.cuadro4);
-                    divs[3].style.display = data.cuadro4 ? 'block' : 'none';
-                }
-                const der = cuadro.querySelector('.text-end');
-                if (der && data.derechos) {
-                    der.textContent = data.derechos;
-                }
-            }
+            this._aplicarCuadroOficial(layout, data);
         },
 
-        aplicarFuentesEnPlataforma: function() {
+        aplicarFuentesEnPlataforma: function(forzarDefaults = false) {
             try {
                 const raw = localStorage.getItem('gesmujer_fuentes_datos');
-                if (!raw) return;
-                const todas = JSON.parse(raw);
+                if (!raw && !forzarDefaults) return;
+                const defaults = this.obtenerFuentesDefault();
+                const guardadas = raw ? JSON.parse(raw) : {};
+                const todas = Object.assign({}, defaults, guardadas);
                 ['salud', 'educacion', 'vivienda', 'ingreso', 'lenguas', 'violencia', 'ciberacoso'].forEach(dim => {
                     if (todas[dim]) {
-                        this.aplicarFuentesDimension(dim, todas[dim]);
+                        this.aplicarFuentesDimension(dim, Object.assign({}, defaults[dim], todas[dim]));
                     }
                 });
+                this.aplicarLinksOficiales(Object.assign({}, defaults.links, todas.links || {}));
             } catch(e) {
                 console.error('Error al aplicar fuentes en plataforma:', e);
             }
