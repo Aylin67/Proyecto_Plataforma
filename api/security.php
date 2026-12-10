@@ -638,20 +638,7 @@ function enviarCorreoCodigo2FA(string $destinatario, string $nombre, string $cod
     </div>";
 
     $cfg = defined('GESMUJER_MAIL_CONFIG') && is_array(GESMUJER_MAIL_CONFIG) ? GESMUJER_MAIL_CONFIG : [];
-    if (!empty($cfg['smtp_host']) && !empty($cfg['smtp_user']) && !empty($cfg['smtp_pass'])) {
-        return enviarViaSmtp($cfg, $destinatario, $asunto, $cuerpoHtml);
-    }
-
-    $ipCliente = obtenerIpCliente();
-    if (in_array($ipCliente, ['127.0.0.1', '::1'], true)) {
-        error_log("[GESMujer PRUEBA LOCAL 2FA CORREO] Para {$destinatario} | Código aleatorio de 6 dígitos (3 min, 3 intentos, 1 uso): {$codigo}");
-        return ['ok' => true, 'error' => '', 'modo_local' => true];
-    }
-
-    return [
-        'ok'    => false,
-        'error' => 'El servidor SMTP no está configurado en api/config.php para enviar códigos al correo.',
-    ];
+    return enviarCorreoConRespaldo($cfg, $destinatario, $asunto, $cuerpoHtml, $codigo);
 }
 
 function generarYEnviarCodigo2FACorreo(PDO $pdo, array $admin, string $ip): array
@@ -871,6 +858,7 @@ function enviarViaSmtp(array $cfg, string $para, string $asunto, string $cuerpoH
     stream_set_timeout($socket, 10);
     $saludo = leerRespuestaSmtp($socket);
     if ((int)substr($saludo, 0, 3) !== 220) {
+        error_log('SMTP saludo inesperado (' . $host . ':' . $port . '): ' . trim($saludo));
         fclose($socket);
         return ['ok' => false, 'error' => 'El servidor SMTP rechazó la conexión inicial.'];
     }
@@ -888,9 +876,7 @@ function enviarViaSmtp(array $cfg, string $para, string $asunto, string $cuerpoH
             fclose($socket);
             return ['ok' => false, 'error' => 'No se pudo iniciar cifrado STARTTLS.'];
         }
-        $metodoTls = defined('STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT')
-            ? (STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | (defined('STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT') ? STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT : 0))
-            : STREAM_CRYPTO_METHOD_TLS_CLIENT;
+        $metodoTls = STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT;
         $cryptoOk = @stream_socket_enable_crypto($socket, true, $metodoTls);
         if (!$cryptoOk) {
             fclose($socket);
@@ -960,6 +946,70 @@ function enviarViaSmtp(array $cfg, string $para, string $asunto, string $cuerpoH
     return ['ok' => true, 'error' => ''];
 }
 
+function resolverRemitenteLocalMail(array $cfg): array
+{
+    $configurado = str_replace(["\r", "\n"], '', trim((string)($cfg['mail_from'] ?? '')));
+    $fromName = str_replace(["\r", "\n"], '', (string)($cfg['mail_from_name'] ?? 'GESMujer Plataforma'));
+
+    $dominioHost = strtolower((string)($_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'] ?? 'gesmujer.org'));
+    $dominioHost = preg_replace('/:\d+$/', '', $dominioHost);
+    $dominioHost = preg_replace('/^www\./', '', (string)$dominioHost);
+    if (!preg_match('/^[a-z0-9.-]+\.[a-z]{2,}$/', (string)$dominioHost)) {
+        $dominioHost = 'gesmujer.org';
+    }
+
+    $esWebmailPublico = (bool)preg_match('/@(gmail|googlemail|hotmail|outlook|live|msn|yahoo)\./i', $configurado);
+    $from = ($configurado !== '' && filter_var($configurado, FILTER_VALIDATE_EMAIL) && !$esWebmailPublico)
+        ? $configurado
+        : 'no-reply@' . $dominioHost;
+    $replyTo = ($configurado !== '' && filter_var($configurado, FILTER_VALIDATE_EMAIL)) ? $configurado : $from;
+
+    return ['from' => $from, 'from_name' => $fromName, 'reply_to' => $replyTo];
+}
+
+function enviarCorreoConRespaldo(array $cfg, string $destinatario, string $asunto, string $cuerpoHtml, ?string $codigoLocal = null): array
+{
+    $ipCliente = obtenerIpCliente();
+    $esLocal = in_array($ipCliente, ['127.0.0.1', '::1'], true);
+    $errorSmtp = '';
+
+    if (!empty($cfg['smtp_host']) && (!empty($cfg['smtp_user']) || !empty($cfg['smtp_pass']) || (string)$cfg['smtp_host'] === 'localhost')) {
+        $resSmtp = enviarViaSmtp($cfg, $destinatario, $asunto, $cuerpoHtml);
+        if (!empty($resSmtp['ok'])) {
+            return $resSmtp;
+        }
+        $errorSmtp = (string)($resSmtp['error'] ?? 'Error SMTP desconocido');
+        error_log("Fallo SMTP ({$cfg['smtp_host']}:{$cfg['smtp_port']}), intentando mail() local: {$errorSmtp}");
+    } elseif ($esLocal && $codigoLocal !== null) {
+        error_log("[GESMujer PRUEBA LOCAL 2FA CORREO] Para {$destinatario} | Código aleatorio de 6 dígitos (3 min, 3 intentos, 1 uso): {$codigoLocal}");
+        return ['ok' => true, 'error' => '', 'modo_local' => true];
+    }
+
+    if ($esLocal && $errorSmtp !== '') {
+        return ['ok' => false, 'error' => $errorSmtp];
+    }
+
+    $rem = resolverRemitenteLocalMail($cfg);
+    $fromEncoded = '=?UTF-8?B?' . base64_encode($rem['from_name']) . "?= <{$rem['from']}>";
+    $headers = implode("\r\n", [
+        'MIME-Version: 1.0',
+        'Content-Type: text/html; charset=UTF-8',
+        "From: {$fromEncoded}",
+        "Reply-To: {$rem['reply_to']}",
+    ]);
+
+    $enviado = @mail($destinatario, '=?UTF-8?B?' . base64_encode($asunto) . '?=', $cuerpoHtml, $headers);
+    if (!$enviado) {
+        return [
+            'ok'    => false,
+            'error' => $errorSmtp !== ''
+                ? $errorSmtp . ' Además, el envío nativo del servidor tampoco estuvo disponible.'
+                : 'El servidor no pudo enviar el correo. Configura un correo @gesmujer.org en api/config.php.',
+        ];
+    }
+    return ['ok' => true, 'error' => ''];
+}
+
 function enviarCorreoCodigoRecuperacion(string $destinatario, string $nombre, string $codigo): array
 {
     $destinatario = str_replace(["\r", "\n"], '', trim($destinatario));
@@ -991,24 +1041,5 @@ function enviarCorreoCodigoRecuperacion(string $destinatario, string $nombre, st
         ? GESMUJER_MAIL_CONFIG
         : [];
 
-    if (!empty($cfg['smtp_host']) && !empty($cfg['smtp_user']) && !empty($cfg['smtp_pass'])) {
-        return enviarViaSmtp($cfg, $destinatario, $asunto, $cuerpoHtml);
-    }
-
-    $from = str_replace(["\r", "\n"], '', (string)($cfg['mail_from'] ?? 'no-reply@gesmujer.org'));
-    $fromName = str_replace(["\r", "\n"], '', (string)($cfg['mail_from_name'] ?? 'GESMujer Plataforma'));
-    $headers = implode("\r\n", [
-        'MIME-Version: 1.0',
-        'Content-type: text/html; charset=UTF-8',
-        "From: =?UTF-8?B?" . base64_encode($fromName) . "?= <{$from}>",
-    ]);
-
-    $enviado = @mail($destinatario, '=?UTF-8?B?' . base64_encode($asunto) . '?=', $cuerpoHtml, $headers);
-    if (!$enviado) {
-        return [
-            'ok'    => false,
-            'error' => 'El servidor local no tiene SMTP configurado para enviar correos. Configura smtp_host, smtp_user y smtp_pass en api/config.php.',
-        ];
-    }
-    return ['ok' => true, 'error' => ''];
+    return enviarCorreoConRespaldo($cfg, $destinatario, $asunto, $cuerpoHtml);
 }
