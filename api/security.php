@@ -842,10 +842,14 @@ function enviarViaSmtp(array $cfg, string $para, string $asunto, string $cuerpoH
     $host = (string)($cfg['smtp_host'] ?? '');
     $port = (int)($cfg['smtp_port'] ?? 587);
     $secure = strtolower((string)($cfg['smtp_secure'] ?? 'tls'));
-    $user = (string)($cfg['smtp_user'] ?? '');
+    $user = trim((string)($cfg['smtp_user'] ?? ''));
     $pass = (string)($cfg['smtp_pass'] ?? '');
+    // Las contraseñas de aplicación de Gmail tienen 16 letras y deben enviarse sin espacios
+    if (stripos($host, 'gmail.com') !== false) {
+        $pass = preg_replace('/\s+/', '', $pass);
+    }
     $from = str_replace(["\r", "\n"], '', (string)($cfg['mail_from'] ?: $user));
-    $fromName = str_replace(["\r", "\n"], '', (string)($cfg['mail_from_name'] ?? 'GESMujer Plataforma'));
+    $fromName = str_replace(["\r", "\n"], '', (string)($cfg['mail_from_name'] ?? 'Plataforma GESMujer'));
 
     $transport = ($secure === 'ssl') ? "ssl://{$host}:{$port}" : "tcp://{$host}:{$port}";
     $errno = 0;
@@ -902,6 +906,7 @@ function enviarViaSmtp(array $cfg, string $para, string $asunto, string $cuerpoH
         }
         $pResp = comandoSmtp($socket, base64_encode($pass), [235]);
         if (!$pResp['ok']) {
+            error_log('SMTP AUTH rechazado (' . $host . '): ' . ($pResp['error'] ?? ''));
             fclose($socket);
             return ['ok' => false, 'error' => 'Contraseña SMTP rechazada.'];
         }
@@ -927,8 +932,20 @@ function enviarViaSmtp(array $cfg, string $para, string $asunto, string $cuerpoH
 
     $asuntoCodificado = '=?UTF-8?B?' . base64_encode($asunto) . '?=';
     $fromNameCodificado = '=?UTF-8?B?' . base64_encode($fromName) . '?=';
+    $dominioMsgId = 'gesmujer.org';
+    if (strpos($from, '@') !== false) {
+        $parteDom = substr(strrchr($from, '@'), 1);
+        if ($parteDom !== '') {
+            $dominioMsgId = $parteDom;
+        }
+    }
+    $messageId = '<' . bin2hex(random_bytes(12)) . '.' . time() . '@' . $dominioMsgId . '>';
+    $fechaRfc = gmdate('D, d M Y H:i:s +0000');
     $headers = [
+        "Date: {$fechaRfc}",
+        "Message-ID: {$messageId}",
         "From: {$fromNameCodificado} <{$from}>",
+        "Reply-To: {$fromNameCodificado} <{$from}>",
         "To: <{$para}>",
         "Subject: {$asuntoCodificado}",
         'MIME-Version: 1.0',
@@ -949,7 +966,7 @@ function enviarViaSmtp(array $cfg, string $para, string $asunto, string $cuerpoH
 function resolverRemitenteLocalMail(array $cfg): array
 {
     $configurado = str_replace(["\r", "\n"], '', trim((string)($cfg['mail_from'] ?? '')));
-    $fromName = str_replace(["\r", "\n"], '', (string)($cfg['mail_from_name'] ?? 'GESMujer Plataforma'));
+    $fromName = str_replace(["\r", "\n"], '', (string)($cfg['mail_from_name'] ?? 'Plataforma GESMujer'));
 
     $dominioHost = strtolower((string)($_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'] ?? 'gesmujer.org'));
     $dominioHost = preg_replace('/:\d+$/', '', $dominioHost);
@@ -1034,6 +1051,76 @@ function enviarCorreoCodigoRecuperacion(string $destinatario, string $nombre, st
                 <span style='display: inline-block; font-size: 28px; font-weight: 800; letter-spacing: 6px; color: #4a154b; background: #fdf2f7; border: 1px dashed #c2185b; border-radius: 10px; padding: 12px 24px;'>{$codigoSeguro}</span>
             </div>
             <p style='font-size: 13px; color: #666;'>Si no solicitaste este cambio, puedes ignorar este mensaje. Tu contraseña actual seguirá intacta.</p>
+        </div>
+    </div>";
+
+    $cfg = defined('GESMUJER_MAIL_CONFIG') && is_array(GESMUJER_MAIL_CONFIG)
+        ? GESMUJER_MAIL_CONFIG
+        : [];
+
+    return enviarCorreoConRespaldo($cfg, $destinatario, $asunto, $cuerpoHtml);
+}
+
+function enviarCorreoNotificacionInicioSesion(
+    string $destinatario,
+    string $nombre,
+    string $ip,
+    string $dispositivoInfo,
+    bool $esDispositivoNuevo = false
+): array {
+    $destinatario = str_replace(["\r", "\n"], '', trim($destinatario));
+    if (!filter_var($destinatario, FILTER_VALIDATE_EMAIL)) {
+        return ['ok' => false, 'error' => 'La cuenta no tiene un correo electrónico válido configurado.'];
+    }
+
+    try {
+        $ahora = new DateTimeImmutable('now', new DateTimeZone('America/Mexico_City'));
+        $fechaTexto = $ahora->format('d/m/Y H:i:s') . ' (hora de Oaxaca / Centro)';
+    } catch (Exception $e) {
+        $fechaTexto = date('d/m/Y H:i:s');
+    }
+
+    $nombreSeguro = htmlspecialchars($nombre !== '' ? $nombre : 'Administradora', ENT_QUOTES, 'UTF-8');
+    $ipSegura = htmlspecialchars($ip !== '' ? $ip : 'No disponible', ENT_QUOTES, 'UTF-8');
+    $dispSeguro = htmlspecialchars($dispositivoInfo !== '' ? $dispositivoInfo : 'Navegador web', ENT_QUOTES, 'UTF-8');
+    $fechaSegura = htmlspecialchars($fechaTexto, ENT_QUOTES, 'UTF-8');
+    $tipoAcceso = $esDispositivoNuevo
+        ? 'Dispositivo nuevo autorizado por verificación de 6 dígitos (30 días)'
+        : 'Dispositivo confiable reconocido';
+
+    $asunto = $esDispositivoNuevo
+        ? 'Alerta de seguridad: Inicio de sesión en nuevo dispositivo | GESMujer'
+        : 'Notificación de inicio de sesión | Plataforma GESMujer';
+
+    $cuerpoHtml = "
+    <div style='font-family: Segoe UI, Arial, sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #ead8e8; border-radius: 14px; overflow: hidden; background: #ffffff;'>
+        <div style='background: linear-gradient(135deg, #3c0f4d, #521769 55%, #721896); padding: 24px 20px; color: #ffffff; text-align: center; border-bottom: 4px solid #23B8A9;'>
+            <h2 style='margin: 0; font-size: 20px; letter-spacing: 0.4px;'>GESMujer Rosario Castellanos</h2>
+            <p style='margin: 6px 0 0; font-size: 13px; opacity: 0.9;'>Notificación de inicio de sesión en la Plataforma</p>
+        </div>
+        <div style='padding: 26px 24px; color: #2a1127; background: #ffffff; line-height: 1.55;'>
+            <p style='margin-top: 0;'>Hola, <strong>{$nombreSeguro}</strong>:</p>
+            <p>Te notificamos que se ha iniciado sesión correctamente en el <strong>Panel Administrativo de la Plataforma GESMujer</strong> con tu cuenta.</p>
+            <table role='presentation' width='100%' cellpadding='0' cellspacing='0' style='margin: 18px 0; border-collapse: collapse; background: #fbf8fa; border: 1px solid #ead8e8; border-radius: 10px;'>
+                <tr>
+                    <td style='padding: 10px 14px; font-size: 13px; color: #682260; font-weight: 700; width: 38%; border-bottom: 1px solid #f0e3ef;'>Fecha y hora:</td>
+                    <td style='padding: 10px 14px; font-size: 13px; color: #2a1127; border-bottom: 1px solid #f0e3ef;'>{$fechaSegura}</td>
+                </tr>
+                <tr>
+                    <td style='padding: 10px 14px; font-size: 13px; color: #682260; font-weight: 700; border-bottom: 1px solid #f0e3ef;'>Dispositivo:</td>
+                    <td style='padding: 10px 14px; font-size: 13px; color: #2a1127; border-bottom: 1px solid #f0e3ef;'>{$dispSeguro}</td>
+                </tr>
+                <tr>
+                    <td style='padding: 10px 14px; font-size: 13px; color: #682260; font-weight: 700;'>Tipo de acceso:</td>
+                    <td style='padding: 10px 14px; font-size: 13px; color: #2a1127;'>{$tipoAcceso}</td>
+                </tr>
+            </table>
+            <div style='background: #fdf2f7; border-left: 4px solid #c2185b; padding: 12px 14px; border-radius: 6px; font-size: 13px; color: #4a154b;'>
+                <strong>¿No reconoces este acceso?</strong> Cambia tu contraseña inmediatamente.
+            </div>
+        </div>
+        <div style='background: #f4eaf3; padding: 14px 20px; text-align: center; font-size: 12px; color: #6b4a6e;'>
+            Plataforma Web de Transparencia e Indicadores Públicos · GESMujer Rosario Castellanos A.C.
         </div>
     </div>";
 

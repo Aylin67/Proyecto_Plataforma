@@ -256,8 +256,17 @@ analisis:"El acceso a la justicia no debería ser un privilegio. En GESMujer aco
         }
     }
 
-    // RENDERIZADO DEL MODAL TEMÁTICO
+    // RENDERIZADO DEL MODAL TEMÁTICO (6 DIMENSIONES INSTITUCIONALES: MENSUAL Y ANUAL)
     function renderizarModalTematico(nombreTema, data) {
+        if (window.GESMujerInstitucional && window.GESMujerInstitucional.esDimensionInstitucional(nombreTema)) {
+            window.GESMujerInstitucional.renderizarPublico(nombreTema);
+            window.GESMujerInstitucional.sincronizarDesdeServidor(false).then(() => {
+                if (window.temaActual === nombreTema) {
+                    window.GESMujerInstitucional.renderizarPublico(nombreTema);
+                }
+            }).catch(() => {});
+            return;
+        }
         aplicarDatosCisgesAdministrados(nombreTema, data);
 
         const labelTotal = document.getElementById('labelTematicaTotal');
@@ -3760,16 +3769,7 @@ function renderizarDesocupacionOaxaca() {
         } else if (esDimensionCISGES) {
             if (layoutStd) {
                 layoutStd.classList.remove("d-none");
-                aplicarDatosCisgesEnMemoria(nombreTema, data);
                 renderizarModalTematico(nombreTema, data);
-                obtenerDatosCisges(true).then(res => {
-                    if (res && res.status === 'success' && res.dimensiones && res.dimensiones[nombreTema]) {
-                        aplicarDimensionCisges(data, res.dimensiones[nombreTema]);
-                        if (window.temaActual === nombreTema) {
-                            renderizarModalTematico(nombreTema, data);
-                        }
-                    }
-                }).catch(() => {});
             }
         }
 
@@ -3806,6 +3806,8 @@ function renderizarDesocupacionOaxaca() {
                     renderizarEducacionINEGI();
                 } else if (nombreTema === 'salud' && typeof renderizarSaludINEGI === 'function') {
                     renderizarSaludINEGI();
+                } else if (esDimensionCISGES && window.GESMujerInstitucional) {
+                    window.GESMujerInstitucional.renderizarPublico(nombreTema);
                 }
             };
             if (esRecargaRapida) {
@@ -3850,72 +3852,10 @@ function renderizarDesocupacionOaxaca() {
         }
     }
 
-    const CISGES_CACHE_KEY = 'gesmujer_cisges_cache_v1';
-    let _cisgesPromise = null;
-    let _cisgesUltimoFetch = 0;
-
-    function aplicarDimensionCisges(data, info) {
-        if (!data || !info) return;
-        if (data.kpiTotal && info.kpiTotal !== undefined) {
-            data.kpiTotal.valor = String(info.kpiTotal);
-        }
-        if (data.graficaPrincipal && info.labels && info.data) {
-            data.graficaPrincipal.labels = info.labels;
-            data.graficaPrincipal.data   = info.data;
-        }
-    }
-
-    function aplicarDatosCisgesEnMemoria(nombreTema, data) {
-        try {
-            const raw = sessionStorage.getItem(CISGES_CACHE_KEY);
-            if (!raw) return;
-            const res = JSON.parse(raw);
-            if (res && res.dimensiones && res.dimensiones[nombreTema]) {
-                aplicarDimensionCisges(data, res.dimensiones[nombreTema]);
-            }
-        } catch(e) {}
-    }
-
-    function obtenerDatosCisges(forzar = false) {
-        const ahora = Date.now();
-        if (_cisgesPromise && (!forzar || (ahora - _cisgesUltimoFetch) < 2000)) {
-            return _cisgesPromise;
-        }
-        _cisgesUltimoFetch = ahora;
-        _cisgesPromise = fetch('api/datos_cisges.php', { cache: 'no-store' })
-            .then(r => r.json())
-            .then(res => {
-                if (res && res.status === 'success' && res.dimensiones) {
-                    try {
-                        sessionStorage.setItem(CISGES_CACHE_KEY, JSON.stringify(res));
-                    } catch(e) {}
-                    for (const [tema, info] of Object.entries(res.dimensiones)) {
-                        if (datosTematicos[tema]) {
-                            aplicarDimensionCisges(datosTematicos[tema], info);
-                        }
-                    }
-                }
-                return res;
-            })
-            .catch(() => null);
-        return _cisgesPromise;
-    }
-
-    // Precarga automática en vivo de las dimensiones de CISGES aplicando caché al instante si existe
+    // Limpiar cualquier caché previa de sincronización externa obsoleta
     try {
-        const rawCache = sessionStorage.getItem(CISGES_CACHE_KEY);
-        if (rawCache) {
-            const cached = JSON.parse(rawCache);
-            if (cached && cached.dimensiones) {
-                for (const [tema, info] of Object.entries(cached.dimensiones)) {
-                    if (datosTematicos[tema]) {
-                        aplicarDimensionCisges(datosTematicos[tema], info);
-                    }
-                }
-            }
-        }
+        sessionStorage.removeItem('gesmujer_cisges_cache_v1');
     } catch(e) {}
-    obtenerDatosCisges();
 
     window.datosTematicos = datosTematicos;
     window.abrirModalTematico = abrirModalTematico;

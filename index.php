@@ -20,6 +20,7 @@ $adminSesionInicial = [
 ];
 $verTarjetas = @filemtime(__DIR__ . '/assets/js/tarjetas.js') ?: '1';
 $verAdminDatos = @filemtime(__DIR__ . '/assets/js/admin_datos.js') ?: '1';
+$verInstitucionales = @filemtime(__DIR__ . '/assets/js/institucionales.js') ?: '1';
 $verEstilos = @filemtime(__DIR__ . '/assets/css/estilos.css') ?: '20261202_ui_v4';
 ?>
 <!DOCTYPE html>
@@ -57,6 +58,7 @@ $verEstilos = @filemtime(__DIR__ . '/assets/css/estilos.css') ?: '20261202_ui_v4
     <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script defer src="assets/js/mexico_estados.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script defer src="assets/js/institucionales.js?v=<?= $verInstitucionales ?>"></script>
     <script defer src="assets/js/tarjetas.js?v=<?= $verTarjetas ?>"></script>
     <script defer src="assets/js/admin_datos.js?v=<?= $verAdminDatos ?>"></script>
     <link rel="stylesheet" href="assets/css/estilos.css?v=<?= $verEstilos ?>">
@@ -607,33 +609,74 @@ $verEstilos = @filemtime(__DIR__ . '/assets/css/estilos.css') ?: '20261202_ui_v4
 
                 <div class="modal-body modal-nacional-body">
 
-                    <!-- LAYOUT ESTÁNDAR DIMENSIONES CISGES -->
-                    <div id="layoutTematicoEstandar" class="row g-4 align-items-stretch">
-                        
-                        <div class="col-12 col-xl-7 col-lg-6">
-                            <div class="card modal-nacional-card">
-                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <h6 class="modal-nacional-titulo-seccion" id="modalTematicoGraficaTitulo">
-                                        <i class="fa-solid fa-chart-column me-1"></i> Comparativa Estratégica
-                                    </h6>
-                                    <span class="badge bg-light text-secondary border px-2 py-1" id="modalTematicoFuenteCorta">INEGI / SSA / ENOE</span>
-                                </div>
-                                <p class="small text-muted mb-3" id="modalTematicoGraficaDesc"></p>
-                                <div class="grafica-barras-contenedor mb-3" style="height: 350px;">
-                                    <canvas id="canvasTematicoPrincipal"></canvas>
-                                </div>
+                    <!-- LAYOUT DE 2 GRÁFICAS (POR MES Y POR AÑO) — MISMA ESTRUCTURA QUE LAS DEMÁS CATEGORÍAS -->
+                    <div id="layoutTematicoEstandar">
 
-                                <div class="border-top pt-3 mt-2" id="modalTematicoBloqueDetalle">
+                        <!-- 1. GRÁFICA 1: VISTA POR MES -->
+                        <div class="row g-4 align-items-stretch mb-4">
+                            <!-- DIVISIÓN 1: GRÁFICA -->
+                            <div class="col-12 col-xl-7 col-lg-6">
+                                <div class="card modal-nacional-card h-100">
+                                    <div class="d-flex justify-content-between align-items-start mb-2 flex-wrap gap-2">
+                                        <div>
+                                            <h6 class="modal-nacional-titulo-seccion mb-1" id="modalTematicoGraficaTitulo" style="color: #4a154b; font-weight: 700;">
+                                                <i class="fa-solid fa-chart-column me-2" style="color: #c2185b;"></i>
+                                                Indicadores por Mes
+                                            </h6>
+                                        </div>
+                                        <div class="d-flex align-items-center flex-wrap gap-2">
+                                            <select id="selectPublicoAnioMensual" class="form-select form-select-sm fw-semibold" style="width: auto; font-size: 0.78rem; border-color: #dee2e6; color: #4a154b;" aria-label="Seleccionar año"></select>
+                                            <span class="badge bg-light text-secondary border px-2 py-1 flex-shrink-0" id="modalTematicoFuenteCorta">CISGES</span>
+                                        </div>
+                                    </div>
+                                    <div id="leyendaInstitucionalMensual" class="d-flex flex-wrap justify-content-center align-items-center gap-3 pt-1 pb-2"></div>
+                                    <div class="grafica-barras-contenedor mb-2 mt-1" style="height: 335px; overflow-x: auto; overflow-y: hidden;">
+                                        <div id="wrapCanvasTematicoPrincipal" style="height: 320px; width: 100%; min-width: 960px; position: relative;">
+                                            <canvas id="canvasTematicoPrincipal"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- DIVISIÓN 2: LECTURA DE DATOS -->
+                            <div class="col-12 col-xl-5 col-lg-6">
+                                <div class="card modal-nacional-card h-100">
+                                    <div class="mt-2" id="modalTematicoAnalisisCard"></div>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="col-12 col-xl-5 col-lg-6">
-                            <div class="card modal-nacional-card">
-                                
-                                <div id="modalTematicoAnalisisCard" class="mt-2"></div>
+                        <!-- 2. GRÁFICA 2: VISTA POR AÑO -->
+                        <div class="row g-4 align-items-stretch mb-4">
+                            <!-- DIVISIÓN 1: GRÁFICA -->
+                            <div class="col-12 col-xl-7 col-lg-6">
+                                <div class="card modal-nacional-card h-100">
+                                    <div class="d-flex justify-content-between align-items-start mb-2 flex-wrap gap-2">
+                                        <div>
+                                            <h6 class="modal-nacional-titulo-seccion mb-1" id="modalTematicoAnualTitulo" style="color: #4a154b; font-weight: 700;">
+                                                <i class="fa-solid fa-chart-column me-2" style="color: #7b1fa2;"></i>
+                                                Comparativa por Año
+                                            </h6>
+                                        </div>
+                                        <div class="d-flex align-items-center flex-wrap gap-2">
+                                            <select id="selectPublicoFiltroAnual" class="form-select form-select-sm fw-semibold" style="width: auto; font-size: 0.78rem; border-color: #dee2e6; color: #4a154b;" aria-label="Seleccionar años a visualizar"></select>
+                                            <span class="badge bg-light text-secondary border px-2 py-1 flex-shrink-0">CISGES</span>
+                                        </div>
+                                    </div>
+                                    <div class="grafica-barras-contenedor mb-2 mt-2" style="height: 350px;">
+                                        <canvas id="canvasTematicoAnual"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- DIVISIÓN 2: LECTURA DE DATOS -->
+                            <div class="col-12 col-xl-5 col-lg-6">
+                                <div class="card modal-nacional-card h-100">
+                                    <div class="mt-2" id="modalTematicoAnalisisAnualCard"></div>
+                                </div>
                             </div>
                         </div>
+
                     </div>
 
                     <!-- LAYOUT EXCLUSIVO PARA SALUD -->
@@ -2112,203 +2155,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
         </div> <!-- modal-dialog -->
     </div> 
     <!-- modalTematico -->
-    <!-- MODAL ACCESO ADMINISTRADORA (PIN / LOGIN CON CONTRASEÑA)  -->
-
-    <div class="modal" id="modalAdminPin" tabindex="-1" aria-labelledby="modalAdminPinLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered" style="max-width: 400px;">
-            <div class="modal-content border-0 shadow-lg admin-pin-card">
-                <div class="modal-header modal-admin-header py-3 px-4">
-                    <h6 class="modal-title fw-bold text-white mb-0" id="modalAdminPinLabel">
-                        <i class="fa-solid fa-shield-halved me-2"></i> Acceso Administradora
-                    </h6>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" onclick="AdminDatosUI.cerrarModalPin()" aria-label="Cerrar"></button>
-                </div>
-                <div class="modal-body p-4 text-center">
-                    
-                    <!-- 1. VISTA DE INICIO DE SESIÓN -->
-                    <div id="adminPinLoginView">
-                        <div class="mb-3">
-                            <div style="width: 58px; height: 58px; background: #fdf2f7; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #c2185b; font-size: 1.5rem; box-shadow: 0 4px 12px rgba(194,24,91,0.12);">
-                                <i class="fa-solid fa-lock"></i>
-                            </div>
-                        </div>
-                        <h6 class="fw-bold mb-1" style="color: #4a154b;">Plataforma GESMujer</h6>
-                        <p class="small text-muted mb-3">
-                            Acceso seguro verificado
-                        </p>
-                        <div style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;" aria-hidden="true">
-                            <label for="inputAdminWebsite">Sitio web</label>
-                            <input type="text" id="inputAdminWebsite" name="website" tabindex="-1" autocomplete="off">
-                        </div>
-                        <form id="formAdminLogin" action="api/admin_auth.php" method="post" autocomplete="on" onsubmit="return AdminDatosUI.verificarPin(event);">
-                            <div class="mb-2 text-start">
-                                <label for="inputAdminUsername" class="form-label small fw-bold text-muted mb-1">Correo electrónico o usuario:</label>
-                                <div class="input-group">
-                                    <span class="input-group-text bg-white" style="border-right: none; color: #682260;">
-                                        <i class="fa-solid fa-envelope"></i>
-                                    </span>
-                                    <input type="text" name="username" id="inputAdminUsername" class="form-control" style="border-left: none;" placeholder="correo@ejemplo.com" autocomplete="username" inputmode="email" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" required autofocus>
-                                </div>
-                            </div>
-                            <div class="mb-3 text-start">
-                                <label for="inputAdminPin" class="form-label small fw-bold text-muted mb-1">Contraseña:</label>
-                                <div class="input-group">
-                                    <span class="input-group-text bg-white" style="border-right: none; color: #682260;">
-                                        <i class="fa-solid fa-key"></i>
-                                    </span>
-                                    <input type="password" name="password" id="inputAdminPin" class="form-control" style="border-left: none; border-right: none;" placeholder="Ingresa tu contraseña" autocomplete="current-password" enterkeyhint="done" required>
-                                    <button type="button" id="btnToggleAdminPin" class="btn input-group-text admin-password-toggle" aria-pressed="false" aria-label="Mostrar u ocultar contraseña" onclick="AdminDatosUI.alternarVisibilidadPassword('inputAdminPin', 'togglePasswordIcon', this)" title="Mostrar u ocultar contraseña">
-                                        <i class="fa-solid fa-eye" id="togglePasswordIcon"></i>
-                                    </button>
-                                </div>
-                                <div id="adminPinError" class="text-danger small mt-2 d-none fw-semibold">
-                                    <i class="fa-solid fa-circle-exclamation me-1"></i> Credenciales incorrectas. Inténtalo nuevamente.
-                                </div>
-                            </div>
-                            <div class="d-grid gap-2">
-                                <button type="submit" id="btnAdminLoginSubmit" class="btn text-white fw-bold py-2 shadow-sm" style="background: linear-gradient(135deg, #4a154b, #c2185b); border-radius: 8px;">
-                                    Ingresar al Panel <i class="fa-solid fa-arrow-right ms-1"></i>
-                                </button>
-                            </div>
-                        </form>
-                        <div class="mt-3 text-center">
-                            <a href="javascript:void(0)" onclick="AdminDatosUI.mostrarVistaRestablecer()" class="small text-decoration-none" style="color: #c2185b; font-weight: 600;">
-                                <i class="fa-solid fa-unlock-keyhole me-1"></i> ¿Olvidaste tu contraseña?
-                            </a>
-                        </div>
-                    </div>
-
-                    <!-- 2. VISTA DE RESTABLECIMIENTO DE CONTRASEÑA POR CORREO -->
-                    <div id="adminPinResetView" class="d-none text-start">
-                        <div class="text-center mb-3">
-                            <div style="width: 54px; height: 54px; background: #e0f2f1; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #00897b; font-size: 1.4rem; box-shadow: 0 4px 12px rgba(0,137,123,0.15);">
-                                <i class="fa-solid fa-envelope-circle-check"></i>
-                            </div>
-                            <h6 class="fw-bold mb-1 mt-2" style="color: #4a154b;">Recuperar Contraseña por Correo</h6>
-                            <p class="small text-muted mb-0" style="font-size: 0.78rem;">
-                                Te enviaremos un código de verificación seguro a tu correo administrativo (válido por <strong>5 minutos</strong>).
-                            </p>
-                        </div>
-
-                        <form id="formAdminReset" action="javascript:void(0)" autocomplete="off" onsubmit="return AdminDatosUI.procesarRestablecerModal(event);">
-                            <div style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;" aria-hidden="true">
-                                <input type="text" id="inputModalResetWebsite" name="website" tabindex="-1" autocomplete="off">
-                            </div>
-                            <div class="mb-2">
-                                <label for="inputModalResetUsuario" class="form-label small fw-bold text-muted mb-1">Correo electrónico administrativo:</label>
-                                <div class="input-group input-group-sm">
-                                    <input type="email" id="inputModalResetUsuario" class="form-control" placeholder="correo@ejemplo.com" autocomplete="email" required>
-                                    <button type="button" id="btnEnviarCodigoCorreo" class="btn btn-outline-primary fw-semibold" onclick="AdminDatosUI.solicitarCodigoResetCorreo()">
-                                        <i class="fa-solid fa-paper-plane me-1"></i> Enviar código
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div id="modalResetInfoCorreo" class="alert alert-info py-1 px-2 small mb-2 d-none" style="font-size: 0.75rem;"></div>
-
-                            <div id="bloqueResetCodigoYPass" class="d-none">
-                                <div class="mb-2">
-                                    <label for="inputModalResetCodigo" class="form-label small fw-bold text-muted mb-1">Código recibido en tu correo:</label>
-                                    <input type="text" id="inputModalResetCodigo" inputmode="numeric" maxlength="6" class="form-control form-control-sm text-center fw-bold" style="letter-spacing: 0.25em;" placeholder="000000" autocomplete="one-time-code" required>
-                                </div>
-                                <div class="mb-2">
-                                    <label for="inputModalResetNuevaPass" class="form-label small fw-bold text-muted mb-1">
-                                        <i class="fa-solid fa-lock me-1" style="color: #c2185b;"></i> Nueva contraseña:
-                                    </label>
-                                    <div class="input-group input-group-sm">
-                                        <input type="password" id="inputModalResetNuevaPass" class="form-control" placeholder="Mínimo 10 caracteres" oninput="AdminDatosUI.validarRequisitosModal(this.value); AdminDatosUI.validarCoincidenciaModal();" autocomplete="new-password" required>
-                                        <button type="button" class="btn btn-outline-secondary" onclick="AdminDatosUI.alternarVisibilidadPassword('inputModalResetNuevaPass', 'toggleModalResetNewIcon')">
-                                            <i class="fa-solid fa-eye" id="toggleModalResetNewIcon"></i>
-                                        </button>
-                                    </div>
-                                </div>
-
-                                <!-- Indicadores de requisitos de contraseña -->
-                                <div class="p-2 rounded-2 mb-2" style="background: #fdf8fb; border: 1px solid #f2e1ed; font-size: 0.72rem;">
-                                    <div class="fw-bold text-muted mb-1">Requisitos de seguridad:</div>
-                                    <div id="modalReqMin" class="text-muted mb-1"><i class="fa-solid fa-circle-xmark me-1 text-danger"></i> Mínimo 10 caracteres</div>
-                                    <div id="modalReqMayus" class="text-muted mb-1"><i class="fa-solid fa-circle-xmark me-1 text-danger"></i> Al menos una letra mayúscula (A-Z)</div>
-                                    <div id="modalReqMinus" class="text-muted mb-1"><i class="fa-solid fa-circle-xmark me-1 text-danger"></i> Al menos una letra minúscula (a-z)</div>
-                                    <div id="modalReqNum" class="text-muted mb-1"><i class="fa-solid fa-circle-xmark me-1 text-danger"></i> Al menos un número (0-9)</div>
-                                    <div id="modalReqSimbolo" class="text-muted"><i class="fa-solid fa-circle-xmark me-1 text-danger"></i> Al menos un símbolo o carácter especial (!@#$%...)</div>
-                                </div>
-
-                                <div class="mb-3">
-                                    <label for="inputModalResetConfirmPass" class="form-label small fw-bold text-muted mb-1 d-flex justify-content-between align-items-center">
-                                        <span><i class="fa-solid fa-shield-halved me-1 text-secondary"></i> Confirmar nueva contraseña:</span>
-                                        <span id="modalBadgeCoincidencia" class="badge bg-light text-muted border d-none" style="font-size: 0.70rem;"></span>
-                                    </label>
-                                    <div class="input-group input-group-sm">
-                                        <input type="password" id="inputModalResetConfirmPass" class="form-control" placeholder="Repite tu nueva contraseña" oninput="AdminDatosUI.validarCoincidenciaModal()" autocomplete="new-password" required>
-                                        <button type="button" class="btn btn-outline-secondary" onclick="AdminDatosUI.alternarVisibilidadPassword('inputModalResetConfirmPass', 'toggleModalResetConfirmIcon')">
-                                            <i class="fa-solid fa-eye" id="toggleModalResetConfirmIcon"></i>
-                                        </button>
-                                    </div>
-                                    <div id="modalMsgCoincidencia" class="small mt-1 d-none" style="font-size: 0.74rem;"></div>
-                                </div>
-                            </div>
-
-                            <div id="modalResetError" class="alert alert-danger py-1 px-2 small mb-2 d-none" style="font-size: 0.76rem;"></div>
-                            <div id="modalResetSuccess" class="alert alert-success py-1 px-2 small mb-2 d-none" style="font-size: 0.76rem;"></div>
-
-                            <div id="bloqueBtnModalReset" class="d-grid gap-2 mb-2 d-none">
-                                <button type="submit" id="btnModalResetSubmit" class="btn text-white fw-bold py-2 shadow-sm" style="background: linear-gradient(135deg, #00897b, #00695c); border-radius: 8px;">
-                                    <i class="fa-solid fa-floppy-disk me-1"></i> Guardar Nueva Contraseña
-                                </button>
-                            </div>
-
-                            <div class="text-center pt-1">
-                                <a href="javascript:void(0)" onclick="AdminDatosUI.mostrarVistaLogin()" class="small text-decoration-none text-muted" style="font-size: 0.78rem;">
-                                    <i class="fa-solid fa-arrow-left me-1"></i> Volver al inicio de sesión
-                                </a>
-                            </div>
-                        </form>
-                    </div>
-
-                    <!-- 3. VISTA DE VERIFICACIÓN POR CORREO (DISPOSITIVO DESCONOCIDO) -->
-                    <div id="adminPin2faView" class="d-none text-start">
-                        <div class="text-center mb-3">
-                            <div style="width: 54px; height: 54px; background: #f3e5f5; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #7b1fa2; font-size: 1.4rem; box-shadow: 0 4px 12px rgba(123,31,162,0.15);">
-                                <i class="fa-solid fa-envelope-open-text"></i>
-                            </div>
-                            <h6 class="fw-bold mb-1 mt-2" style="color: #4a154b;">Verificación de Seguridad</h6>
-                            <p class="small text-muted mb-0" style="font-size: 0.78rem;">
-                                Dispositivo nuevo detectado. Ingresa el código aleatorio de <strong>6 dígitos</strong> enviado a <strong id="admin2faCorreoMask">tu correo registrado</strong> (válido <strong>3 minutos</strong> · máx. <strong>3 intentos</strong>).
-                            </p>
-                        </div>
-
-                        <form id="formAdmin2fa" action="javascript:void(0)" autocomplete="off" onsubmit="return AdminDatosUI.verificarCodigo2faModal(event);">
-                            <div style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;" aria-hidden="true">
-                                <input type="text" id="inputAdmin2faWebsite" name="website" tabindex="-1" autocomplete="off">
-                            </div>
-                            <div class="mb-3">
-                                <label for="inputAdmin2faCodigo" class="form-label small fw-bold text-muted mb-1">Código de 6 dígitos:</label>
-                                <input type="text" id="inputAdmin2faCodigo" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" class="form-control text-center fw-bold fs-4" style="letter-spacing: 0.35em;" placeholder="000000" autocomplete="one-time-code" required>
-                            </div>
-
-                            <div id="admin2faInfo" class="alert alert-info py-1 px-2 small mb-2 d-none" style="font-size: 0.76rem;"></div>
-                            <div id="admin2faError" class="alert alert-danger py-1 px-2 small mb-2 d-none" style="font-size: 0.76rem;"></div>
-
-                            <div class="d-grid gap-2 mb-2">
-                                <button type="submit" id="btnAdmin2faSubmit" class="btn text-white fw-bold py-2 shadow-sm" style="background: linear-gradient(135deg, #4a154b, #c2185b); border-radius: 8px;">
-                                    <i class="fa-solid fa-shield-check me-1"></i> Verificar y Autorizar (30 días)
-                                </button>
-                            </div>
-
-                            <div class="d-flex justify-content-between align-items-center pt-1">
-                                <a href="javascript:void(0)" onclick="AdminDatosUI.reenviarCodigo2faModal()" id="linkReenviar2faModal" class="small text-decoration-none fw-semibold" style="color: #c2185b; font-size: 0.78rem;">
-                                    <i class="fa-solid fa-rotate-right me-1"></i> Reenviar código
-                                </a>
-                                <a href="javascript:void(0)" onclick="AdminDatosUI.mostrarVistaLogin()" class="small text-decoration-none text-muted" style="font-size: 0.78rem;">
-                                    <i class="fa-solid fa-arrow-left me-1"></i> Cancelar
-                                </a>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+    <!-- El acceso administrativo (login, 2FA y recuperación) reside en login.php -->
 
 
     <!-- MODAL PRINCIPAL: PANEL DE CONTROL Y ADMINISTRADOR SAAS  -->
@@ -2378,7 +2225,62 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                         <i class="fa-solid fa-chevron-right menu-chevron"></i>
                                     </button>
                                 </li>
-                                <!-- LAS 5 ÚLTIMAS TARJETAS: SALUD, EDUCACIÓN, VIVIENDA, INGRESO, LENGUAS -->
+                                <!-- LAS 6 CATEGORÍAS INSTITUCIONALES (MENSUAL Y ANUAL) -->
+                                <li class="admin-menu-item">
+                                    <button type="button" class="admin-menu-btn" data-cat="atendidas" onclick="AdminMenuDashboard.seleccionar('atendidas')">
+                                        <div class="admin-btn-left">
+                                            <i class="fa-solid fa-people-group menu-icon"></i>
+                                            <span class="menu-label">Atendidas</span>
+                                        </div>
+                                        <i class="fa-solid fa-chevron-right menu-chevron"></i>
+                                    </button>
+                                </li>
+                                <li class="admin-menu-item">
+                                    <button type="button" class="admin-menu-btn" data-cat="psicologia" onclick="AdminMenuDashboard.seleccionar('psicologia')">
+                                        <div class="admin-btn-left">
+                                            <i class="fa-solid fa-hand-holding-heart menu-icon"></i>
+                                            <span class="menu-label">Psicología</span>
+                                        </div>
+                                        <i class="fa-solid fa-chevron-right menu-chevron"></i>
+                                    </button>
+                                </li>
+                                <li class="admin-menu-item">
+                                    <button type="button" class="admin-menu-btn" data-cat="juicios" onclick="AdminMenuDashboard.seleccionar('juicios')">
+                                        <div class="admin-btn-left">
+                                            <i class="fa-solid fa-scale-balanced menu-icon"></i>
+                                            <span class="menu-label">Juicios y Asesoría Legal</span>
+                                        </div>
+                                        <i class="fa-solid fa-chevron-right menu-chevron"></i>
+                                    </button>
+                                </li>
+                                <li class="admin-menu-item">
+                                    <button type="button" class="admin-menu-btn" data-cat="feminicidios" onclick="AdminMenuDashboard.seleccionar('feminicidios')">
+                                        <div class="admin-btn-left">
+                                            <i class="fa-solid fa-ribbon menu-icon"></i>
+                                            <span class="menu-label">Feminicidios</span>
+                                        </div>
+                                        <i class="fa-solid fa-chevron-right menu-chevron"></i>
+                                    </button>
+                                </li>
+                                <li class="admin-menu-item">
+                                    <button type="button" class="admin-menu-btn" data-cat="talleres" onclick="AdminMenuDashboard.seleccionar('talleres')">
+                                        <div class="admin-btn-left">
+                                            <i class="fa-solid fa-chalkboard-user menu-icon"></i>
+                                            <span class="menu-label">Talleres y Capacitación</span>
+                                        </div>
+                                        <i class="fa-solid fa-chevron-right menu-chevron"></i>
+                                    </button>
+                                </li>
+                                <li class="admin-menu-item">
+                                    <button type="button" class="admin-menu-btn" data-cat="proyectos" onclick="AdminMenuDashboard.seleccionar('proyectos')">
+                                        <div class="admin-btn-left">
+                                            <i class="fa-solid fa-diagram-project menu-icon"></i>
+                                            <span class="menu-label">Proyectos</span>
+                                        </div>
+                                        <i class="fa-solid fa-chevron-right menu-chevron"></i>
+                                    </button>
+                                </li>
+                                <!-- DIMENSIONES ESTADÍSTICAS INEGI -->
                                 <li class="admin-menu-item">
                                     <button type="button" class="admin-menu-btn" data-cat="salud" onclick="AdminMenuDashboard.seleccionar('salud')">
                                         <div class="admin-btn-left">
@@ -2639,92 +2541,29 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                     </div>
                                 </div>
 
-                                <!-- VISTA: USUARIAS ATENDIDAS -->
+                                <!-- VISTAS DE LAS 6 CATEGORÍAS INSTITUCIONALES (REGISTRO MENSUAL Y ANUAL) -->
                                 <div id="adminView_atendidas" class="admin-form-box d-none">
-                                    <div class="p-4 bg-white rounded-3 shadow-sm border mb-4">
-                                        <div class="d-flex justify-content-between align-items-center mb-3">
-                                            <h5 class="fw-bold mb-0" style="color: #4a154b;">
-                                                <i class="fa-solid fa-people-group me-2" style="color: #00838f;"></i> Usuarias Atendidas
-                                            </h5>
-                                            <span class="badge bg-light text-secondary border px-3 py-1">Datos CISGES</span>
-                                        </div>
-                                        <div class="row g-3 mb-4">
-                                            <div class="col-12 col-md-6">
-                                                <label class="form-label small fw-bold text-muted mb-1" for="atendidas_mujeres_adultas">Mujeres adultas</label>
-                                                <input type="number" min="0" step="1" id="atendidas_mujeres_adultas" class="form-control form-control-sm fw-semibold" value="4">
-                                            </div>
-                                            <div class="col-12 col-md-6">
-                                                <label class="form-label small fw-bold text-muted mb-1" for="atendidas_adolescentes">Adolescentes</label>
-                                                <input type="number" min="0" step="1" id="atendidas_adolescentes" class="form-control form-control-sm fw-semibold" value="2">
-                                            </div>
-                                            <div class="col-12 col-md-6">
-                                                <label class="form-label small fw-bold text-muted mb-1" for="atendidas_madres_tutoras">Madres tutoras</label>
-                                                <input type="number" min="0" step="1" id="atendidas_madres_tutoras" class="form-control form-control-sm fw-semibold" value="2">
-                                            </div>
-                                            <div class="col-12 col-md-6">
-                                                <label class="form-label small fw-bold text-muted mb-1" for="atendidas_ninas_ninos">Niñas y niños</label>
-                                                <input type="number" min="0" step="1" id="atendidas_ninas_ninos" class="form-control form-control-sm fw-semibold" value="27">
-                                            </div>
-                                        </div>
-                                        <div class="d-flex justify-content-end">
-                                            <button type="button" class="btn text-white fw-bold px-4 py-2" style="background: linear-gradient(135deg, #00897b, #00695c); border-radius: 8px;" onclick="AdminDatosUI.guardarAtendidas()">
-                                                <i class="fa-solid fa-floppy-disk me-1"></i> Guardar
-                                            </button>
-                                        </div>
-                                    </div>
+                                    <div id="adminInstContainer_atendidas"></div>
                                 </div>
 
-                                <!-- VISTAS DE INDICADORES CISGES -->
                                 <div id="adminView_psicologia" class="admin-form-box d-none">
-                                    <div class="p-4 bg-white rounded-3 shadow-sm border mb-4">
-                                        <h5 class="fw-bold mb-3" style="color: #4a154b;"><i class="fa-solid fa-hand-holding-heart me-2" style="color: #7b1fa2;"></i>Atención psicológica</h5>
-                                        <div class="row g-3">
-                                            <div class="col-12 col-md-6"><label class="form-label small fw-bold text-muted" for="psicologia_asesoria_inicial">Asesoría inicial</label><input id="psicologia_asesoria_inicial" type="number" min="0" step="1" value="0" class="form-control"></div>
-                                            <div class="col-12 col-md-6"><label class="form-label small fw-bold text-muted" for="psicologia_terapia_continua">Terapia continua</label><input id="psicologia_terapia_continua" type="number" min="0" step="1" value="0" class="form-control"></div>
-                                            <div class="col-12 col-md-6"><label class="form-label small fw-bold text-muted" for="psicologia_contencion_crisis">Contención en crisis</label><input id="psicologia_contencion_crisis" type="number" min="0" step="1" value="0" class="form-control"></div>
-                                            <div class="col-12 col-md-6"><label class="form-label small fw-bold text-muted" for="psicologia_canalizacion_clinica">Canalización clínica</label><input id="psicologia_canalizacion_clinica" type="number" min="0" step="1" value="0" class="form-control"></div>
-                                        </div>
-                                        <div class="d-flex justify-content-end mt-3"><button type="button" class="btn text-white fw-bold px-4" style="background: #00695c;" onclick="AdminDatosUI.guardarDatosCisges('psicologia')"><i class="fa-solid fa-floppy-disk me-1"></i> Guardar</button></div>
-                                    </div>
+                                    <div id="adminInstContainer_psicologia"></div>
                                 </div>
 
                                 <div id="adminView_juicios" class="admin-form-box d-none">
-                                    <div class="p-4 bg-white rounded-3 shadow-sm border mb-4">
-                                        <h5 class="fw-bold mb-3" style="color: #4a154b;"><i class="fa-solid fa-scale-balanced me-2" style="color: #283593;"></i>Juicios y asesoría legal</h5>
-                                        <div class="row g-3">
-                                            <div class="col-12 col-md-6"><label class="form-label small fw-bold text-muted" for="juicios_asesoria_legal">Asesoría legal</label><input id="juicios_asesoria_legal" type="number" min="0" step="1" value="0" class="form-control"></div>
-                                            <div class="col-12 col-md-6"><label class="form-label small fw-bold text-muted" for="juicios_pension_alimenticia">Pensión alimenticia</label><input id="juicios_pension_alimenticia" type="number" min="0" step="1" value="0" class="form-control"></div>
-                                            <div class="col-12 col-md-6"><label class="form-label small fw-bold text-muted" for="juicios_guarda_custodia">Guarda y custodia</label><input id="juicios_guarda_custodia" type="number" min="0" step="1" value="0" class="form-control"></div>
-                                            <div class="col-12 col-md-6"><label class="form-label small fw-bold text-muted" for="juicios_divorcio_incausado">Divorcio incausado</label><input id="juicios_divorcio_incausado" type="number" min="0" step="1" value="0" class="form-control"></div>
-                                            <div class="col-12 col-md-6"><label class="form-label small fw-bold text-muted" for="juicios_ordenes_proteccion">Órdenes de protección</label><input id="juicios_ordenes_proteccion" type="number" min="0" step="1" value="0" class="form-control"></div>
-                                        </div>
-                                        <div class="d-flex justify-content-end mt-3"><button type="button" class="btn text-white fw-bold px-4" style="background: #00695c;" onclick="AdminDatosUI.guardarDatosCisges('juicios')"><i class="fa-solid fa-floppy-disk me-1"></i> Guardar</button></div>
-                                    </div>
+                                    <div id="adminInstContainer_juicios"></div>
+                                </div>
+
+                                <div id="adminView_feminicidios" class="admin-form-box d-none">
+                                    <div id="adminInstContainer_feminicidios"></div>
                                 </div>
 
                                 <div id="adminView_talleres" class="admin-form-box d-none">
-                                    <div class="p-4 bg-white rounded-3 shadow-sm border mb-4">
-                                        <h5 class="fw-bold mb-3" style="color: #4a154b;"><i class="fa-solid fa-chalkboard-user me-2" style="color: #e65100;"></i>Talleres y capacitación</h5>
-                                        <div class="row g-3">
-                                            <div class="col-12 col-md-6"><label class="form-label small fw-bold text-muted" for="talleres_comunitarios">Talleres comunitarios</label><input id="talleres_comunitarios" type="number" min="0" step="1" value="0" class="form-control"></div>
-                                            <div class="col-12 col-md-6"><label class="form-label small fw-bold text-muted" for="talleres_diplomados">Diplomados</label><input id="talleres_diplomados" type="number" min="0" step="1" value="0" class="form-control"></div>
-                                            <div class="col-12 col-md-6"><label class="form-label small fw-bold text-muted" for="talleres_seminarios">Seminarios</label><input id="talleres_seminarios" type="number" min="0" step="1" value="0" class="form-control"></div>
-                                            <div class="col-12 col-md-6"><label class="form-label small fw-bold text-muted" for="talleres_modulos">Módulos</label><input id="talleres_modulos" type="number" min="0" step="1" value="0" class="form-control"></div>
-                                        </div>
-                                        <div class="d-flex justify-content-end mt-3"><button type="button" class="btn text-white fw-bold px-4" style="background: #00695c;" onclick="AdminDatosUI.guardarDatosCisges('talleres')"><i class="fa-solid fa-floppy-disk me-1"></i> Guardar</button></div>
-                                    </div>
+                                    <div id="adminInstContainer_talleres"></div>
                                 </div>
 
                                 <div id="adminView_proyectos" class="admin-form-box d-none">
-                                    <div class="p-4 bg-white rounded-3 shadow-sm border mb-4">
-                                        <h5 class="fw-bold mb-3" style="color: #4a154b;"><i class="fa-solid fa-diagram-project me-2" style="color: #00695c;"></i>Proyectos institucionales</h5>
-                                        <div class="row g-3">
-                                            <div class="col-12 col-md-6"><label class="form-label small fw-bold text-muted" for="proyectos_activos">Activos</label><input id="proyectos_activos" type="number" min="0" step="1" value="0" class="form-control"></div>
-                                            <div class="col-12 col-md-6"><label class="form-label small fw-bold text-muted" for="proyectos_concluidos">Concluidos</label><input id="proyectos_concluidos" type="number" min="0" step="1" value="0" class="form-control"></div>
-                                            <div class="col-12 col-md-6"><label class="form-label small fw-bold text-muted" for="proyectos_en_gestion">En gestión</label><input id="proyectos_en_gestion" type="number" min="0" step="1" value="0" class="form-control"></div>
-                                        </div>
-                                        <div class="d-flex justify-content-end mt-3"><button type="button" class="btn text-white fw-bold px-4" style="background: #00695c;" onclick="AdminDatosUI.guardarDatosCisges('proyectos')"><i class="fa-solid fa-floppy-disk me-1"></i> Guardar</button></div>
-                                    </div>
+                                    <div id="adminInstContainer_proyectos"></div>
                                 </div>
 
                                 <!-- 4. VISTA: SALUD  -->
@@ -4724,6 +4563,14 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                     kpi2: { label: 'Asesoría legal', sub: 'Primer indicador' },
                     kpi3: { label: 'Pensión alimenticia', sub: 'Segundo indicador' }
                 },
+                feminicidios: {
+                    label: '<i class="fa-solid fa-ribbon me-2"></i>REGISTRO DE FEMINICIDIOS',
+                    clase: 'recuadro-salud',
+                    titulo: 'Registro Hemerográfico de Feminicidios',
+                    kpi1: { label: 'Casos registrados', sub: '8 regiones de Oaxaca' },
+                    kpi2: { label: 'Registro mensual', sub: 'Mes seleccionado' },
+                    kpi3: { label: 'Acumulado anual', sub: 'Año seleccionado' }
+                },
                 talleres: {
                     label: '<i class="fa-solid fa-chalkboard-user me-2"></i>TALLERES Y CAPACITACIÓN',
                     clase: 'recuadro-estatal',
@@ -4828,7 +4675,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                     btn.classList.toggle('active', btn.dataset.cat === cat);
                 });
 
-                const vistas = ['inicio', 'nacional', 'estatal', 'atendidas', 'psicologia', 'juicios', 'talleres', 'proyectos', 'salud', 'educacion', 'vivienda', 'ingreso', 'lenguas', 'violencia', 'ciberacoso', 'fuentes', 'seguridad'];
+                const vistas = ['inicio', 'nacional', 'estatal', 'atendidas', 'psicologia', 'juicios', 'feminicidios', 'talleres', 'proyectos', 'salud', 'educacion', 'vivienda', 'ingreso', 'lenguas', 'violencia', 'ciberacoso', 'fuentes', 'seguridad'];
                 vistas.forEach(v => {
                     const el = document.getElementById('adminView_' + v);
                    if (el) el.classList.toggle('d-none', v !== cat);

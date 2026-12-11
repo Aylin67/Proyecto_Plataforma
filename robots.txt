@@ -1,6 +1,7 @@
 User-agent: *
 Disallow: /admin/
 Disallow: /api/
+Disallow: /login.php
 
 # Bloqueo explícito de bots y rastreadores de chatbots / IA
 User-agent: GPTBot

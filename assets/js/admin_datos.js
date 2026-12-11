@@ -1465,7 +1465,7 @@
                     if (autenticado) {
                         this.abrirModalAdmin();
                     } else {
-                        try { history.replaceState(null, document.title, window.location.pathname + window.location.search); } catch(e) {}
+                        this.abrirModalPin();
                     }
                 }
             };
@@ -1477,28 +1477,28 @@
                 ? true
                 : (window.__ADMIN_SESION_INICIAL && !forzarLogin ? this._sesionServidorActiva : await this.verificarSesionServidor());
 
-            // Cerrar cualquier modal público abierto para evitar superposiciones o pantallas oscuras
-            ['modalNacional', 'modalEstatal', 'modalTematico'].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) {
-                    if (window.bootstrap && bootstrap.Modal) {
-                        const inst = bootstrap.Modal.getInstance(el);
-                        if (inst) {
-                            try { inst.hide(); } catch(err) {}
-                        }
-                    }
-                    el.classList.remove('show');
-                    el.style.display = 'none';
-                    el.setAttribute('aria-hidden', 'true');
-                }
-            });
-
-            document.querySelectorAll('.modal-backdrop').forEach(b => b.remove());
-            document.body.classList.remove('modal-open');
-            document.body.style.removeProperty('overflow');
-            document.body.style.removeProperty('padding-right');
-
             if (sesionActiva && !forzarLogin) {
+                // Cerrar cualquier modal público abierto para evitar superposiciones o pantallas oscuras
+                ['modalNacional', 'modalEstatal', 'modalTematico'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) {
+                        if (window.bootstrap && bootstrap.Modal) {
+                            const inst = bootstrap.Modal.getInstance(el);
+                            if (inst) {
+                                try { inst.hide(); } catch(err) {}
+                            }
+                        }
+                        el.classList.remove('show');
+                        el.style.display = 'none';
+                        el.setAttribute('aria-hidden', 'true');
+                    }
+                });
+
+                document.querySelectorAll('.modal-backdrop').forEach(b => b.remove());
+                document.body.classList.remove('modal-open');
+                document.body.style.removeProperty('overflow');
+                document.body.style.removeProperty('padding-right');
+
                 this.abrirModalAdmin();
             } else {
                 this.abrirModalPin();
@@ -1506,78 +1506,11 @@
         },
 
         abrirModalPin: function() {
-            const pinModalEl = document.getElementById('modalAdminPin');
-            if (!pinModalEl) return;
-
-            ['modalNacional', 'modalEstatal', 'modalTematico', 'modalAdmin'].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) {
-                    if (window.bootstrap && bootstrap.Modal) {
-                        const inst = bootstrap.Modal.getInstance(el);
-                        if (inst) {
-                            try { inst.hide(); } catch(err) {}
-                        }
-                    }
-                    el.classList.remove('show');
-                    el.style.display = 'none';
-                    el.setAttribute('aria-hidden', 'true');
-                }
-            });
-
-            document.querySelectorAll('.modal-backdrop').forEach(b => b.remove());
-            document.body.classList.remove('modal-open');
-
-            this.mostrarVistaLogin();
-            const pinInput = document.getElementById('inputAdminPin');
-            const userInput = document.getElementById('inputAdminUsername');
-            const hpInput = document.getElementById('inputAdminWebsite');
-            const pinError = document.getElementById('adminPinError');
-
-            if (pinInput) {
-                pinInput.type = 'password';
-            }
-            if (hpInput) hpInput.value = '';
-            if (pinError) pinError.classList.add('d-none');
-
-            if (!this._csrfToken) {
-                this.verificarSesionServidor();
-            }
-
-            if (window.bootstrap && bootstrap.Modal) {
-                this.modalPinBootstrap = bootstrap.Modal.getOrCreateInstance(pinModalEl, {
-                    backdrop: false,
-                    keyboard: true
-                });
-                this.modalPinBootstrap.show();
-            }
-
-            pinModalEl.classList.add('show');
-            pinModalEl.style.display = 'block';
-            pinModalEl.removeAttribute('aria-hidden');
-            document.body.classList.add('modal-open');
-
-            setTimeout(() => {
-                if (userInput) userInput.focus();
-            }, 100);
+            window.location.href = 'login.php';
         },
 
         cerrarModalPin: function() {
-            const pinModalEl = document.getElementById('modalAdminPin');
-            if (pinModalEl) {
-                if (window.bootstrap && bootstrap.Modal) {
-                    const inst = bootstrap.Modal.getInstance(pinModalEl);
-                    if (inst) {
-                        try { inst.hide(); } catch(err) {}
-                    }
-                }
-                pinModalEl.classList.remove('show');
-                pinModalEl.style.display = 'none';
-                pinModalEl.setAttribute('aria-hidden', 'true');
-            }
-            document.querySelectorAll('.modal-backdrop').forEach(b => b.remove());
-            document.body.classList.remove('modal-open');
-            document.body.style.removeProperty('overflow');
-            document.body.style.removeProperty('padding-right');
+            // El acceso ahora se gestiona desde el archivo dedicado login.php
         },
 
         alternarVisibilidadPassword: function(inputId = 'inputAdminPin', iconId = 'togglePasswordIcon', btnEl = null) {
@@ -3898,10 +3831,13 @@
                 }
             } else if (cat === 'estatal') {
                 this.cargarEstatalEnFormulario();
-            } else if (cat === 'atendidas') {
-                this.cargarAtendidasEnFormulario();
-            } else if (this._camposCisges[cat]) {
-                this.cargarDatosCisges(cat);
+            } else if (window.GESMujerInstitucional && window.GESMujerInstitucional.esDimensionInstitucional(cat)) {
+                window.GESMujerInstitucional.renderizarAdmin(cat);
+                window.GESMujerInstitucional.sincronizarDesdeServidor(true).then(() => {
+                    if (this.categoriaActiva === cat) {
+                        window.GESMujerInstitucional.renderizarAdmin(cat);
+                    }
+                }).catch(() => {});
             } else if (cat === 'salud') {
                 this.cargarSaludEnFormulario();
             } else if (cat === 'educacion') {

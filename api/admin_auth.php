@@ -143,14 +143,33 @@ if ($action === 'login') {
         if ($dispositivo !== null) {
             limpiarIntentosFallidos($pdo, $clavesRate);
             completarLoginSesion($pdo, $admin, (int)$dispositivo['id_dispositivo']);
-            registrarLogSeguridad($pdo, $adminId, 'LOGIN_OK', "Acceso permitido en dispositivo reconocido ({$dispositivo['dispositivo_info']}).");
+            $infoDisp = (string)($dispositivo['dispositivo_info'] ?? resumirDispositivo(obtenerUserAgentCliente()));
+            registrarLogSeguridad($pdo, $adminId, 'LOGIN_OK', "Acceso permitido en dispositivo reconocido ({$infoDisp}).");
+
+            $notificacionEnviada = false;
+            if (!empty($admin['correo'])) {
+                $notif = enviarCorreoNotificacionInicioSesion(
+                    (string)$admin['correo'],
+                    (string)($admin['nombre_completo'] ?? ''),
+                    $ip,
+                    $infoDisp,
+                    false
+                );
+                if (!empty($notif['ok'])) {
+                    $notificacionEnviada = true;
+                    registrarLogSeguridad($pdo, $adminId, 'NOTIFICACION_LOGIN', 'Notificación de inicio de sesión enviada al correo registrado.');
+                } else {
+                    error_log('No se pudo enviar notificación de inicio de sesión: ' . ($notif['error'] ?? 'Error desconocido'));
+                }
+            }
 
             responderJson(200, [
-                'status'     => 'success',
-                'usuario'    => $admin['usuario'],
-                'correo'     => $admin['correo'] ?? '',
-                'nombre'     => $admin['nombre_completo'],
-                'csrf_token' => obtenerCsrfToken(),
+                'status'              => 'success',
+                'usuario'             => $admin['usuario'],
+                'correo'              => $admin['correo'] ?? '',
+                'nombre'              => $admin['nombre_completo'],
+                'notificacion_correo' => $notificacionEnviada,
+                'csrf_token'          => obtenerCsrfToken(),
             ]);
         }
 
@@ -237,15 +256,34 @@ if ($action === 'verify_2fa') {
     $dispositivoId = autorizarDispositivoActual($pdo, $adminId, 30);
     completarLoginSesion($pdo, $admin, $dispositivoId);
 
-    registrarLogSeguridad($pdo, $adminId, 'DISPOSITIVO_AUTORIZADO', 'Dispositivo verificado por correo y autorizado durante 30 días (' . resumirDispositivo(obtenerUserAgentCliente()) . ').');
+    $infoDispNuevo = resumirDispositivo(obtenerUserAgentCliente());
+    registrarLogSeguridad($pdo, $adminId, 'DISPOSITIVO_AUTORIZADO', 'Dispositivo verificado por correo y autorizado durante 30 días (' . $infoDispNuevo . ').');
     registrarLogSeguridad($pdo, $adminId, 'LOGIN_OK', 'Inicio de sesión completado tras verificación por correo.');
 
+    $notificacionEnviada = false;
+    if (!empty($admin['correo'])) {
+        $notif = enviarCorreoNotificacionInicioSesion(
+            (string)$admin['correo'],
+            (string)($admin['nombre_completo'] ?? ''),
+            $ip,
+            $infoDispNuevo,
+            true
+        );
+        if (!empty($notif['ok'])) {
+            $notificacionEnviada = true;
+            registrarLogSeguridad($pdo, $adminId, 'NOTIFICACION_LOGIN', 'Notificación de inicio de sesión en nuevo dispositivo enviada al correo registrado.');
+        } else {
+            error_log('No se pudo enviar notificación de inicio de sesión (2FA): ' . ($notif['error'] ?? 'Error desconocido'));
+        }
+    }
+
     responderJson(200, [
-        'status'     => 'success',
-        'usuario'    => $admin['usuario'],
-        'correo'     => $admin['correo'] ?? '',
-        'nombre'     => $admin['nombre_completo'],
-        'csrf_token' => obtenerCsrfToken(),
+        'status'              => 'success',
+        'usuario'             => $admin['usuario'],
+        'correo'              => $admin['correo'] ?? '',
+        'nombre'              => $admin['nombre_completo'],
+        'notificacion_correo' => $notificacionEnviada,
+        'csrf_token'          => obtenerCsrfToken(),
     ]);
 }
 

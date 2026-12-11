@@ -2,7 +2,7 @@
 Options -Indexes
 
 # Proteger archivos sensibles de configuración, esquema y control de versiones
-<FilesMatch "^(config\.php|conexion\.php|security\.php|crear_admin\.php|schema\.sql|\.gitignore)$">
+<FilesMatch "^(config\.php|conexion\.php|security\.php|crear_admin\.php|\.gitignore)|\.sql$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>
