@@ -3,10 +3,25 @@
 
 function esConexionHttps(): bool
 {
-    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+    if (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off') {
         return true;
     }
-    if (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https') {
+    if (!empty($_SERVER['REQUEST_SCHEME']) && strtolower((string)$_SERVER['REQUEST_SCHEME']) === 'https') {
+        return true;
+    }
+    if (!empty($_SERVER['HTTP_X_FORWARDED_PROTO'])) {
+        $proto = strtolower(trim(explode(',', (string)$_SERVER['HTTP_X_FORWARDED_PROTO'])[0]));
+        if ($proto === 'https') {
+            return true;
+        }
+    }
+    if (!empty($_SERVER['HTTP_X_FORWARDED_SSL']) && strtolower((string)$_SERVER['HTTP_X_FORWARDED_SSL']) === 'on') {
+        return true;
+    }
+    if (!empty($_SERVER['HTTP_CF_VISITOR']) && stripos((string)$_SERVER['HTTP_CF_VISITOR'], '"https"') !== false) {
+        return true;
+    }
+    if ((int)($_SERVER['SERVER_PORT'] ?? 0) === 443) {
         return true;
     }
     return false;
@@ -218,7 +233,7 @@ function asegurarEsquemaSeguridad(PDO $pdo): void
     }
     $verificado = true;
 
-    if (session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['gesmujer_schema_v5_ok'])) {
+    if (session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['gesmujer_schema_v7_ok'])) {
         return;
     }
 
@@ -293,6 +308,9 @@ function asegurarEsquemaSeguridad(PDO $pdo): void
         'correo'             => "ALTER TABLE `administradores` ADD COLUMN `correo` VARCHAR(150) NULL AFTER `usuario`",
         'foto_perfil'        => "ALTER TABLE `administradores` ADD COLUMN `foto_perfil` MEDIUMTEXT NULL AFTER `nombre_completo`",
         'login_logo'         => "ALTER TABLE `administradores` ADD COLUMN `login_logo` MEDIUMTEXT NULL AFTER `foto_perfil`",
+        'rol'                   => "ALTER TABLE `administradores` ADD COLUMN `rol` VARCHAR(20) NOT NULL DEFAULT 'usuario' AFTER `activo`",
+        'creado_por'            => "ALTER TABLE `administradores` ADD COLUMN `creado_por` INT NULL AFTER `rol`",
+        'debe_cambiar_password' => "ALTER TABLE `administradores` ADD COLUMN `debe_cambiar_password` TINYINT(1) NOT NULL DEFAULT 0 AFTER `creado_por`",
         'reset_token_hash'   => "ALTER TABLE `administradores` ADD COLUMN `reset_token_hash` VARCHAR(64) NULL AFTER `activo`",
         'reset_token_expira' => "ALTER TABLE `administradores` ADD COLUMN `reset_token_expira` DATETIME NULL AFTER `reset_token_hash`",
         'ultimo_login'       => "ALTER TABLE `administradores` ADD COLUMN `ultimo_login` DATETIME NULL AFTER `reset_token_expira`",
@@ -316,6 +334,19 @@ function asegurarEsquemaSeguridad(PDO $pdo): void
             } catch (Exception $e) {}
         }
 
+        // Garantizar que siempre exista una administradora principal (la cuenta original más antigua)
+        try {
+            $hayPrincipal = (int)$pdo->query("SELECT COUNT(*) FROM `administradores` WHERE `rol` = 'admin'")->fetchColumn();
+            if ($hayPrincipal === 0) {
+                $stmtPrimero = $pdo->query("SELECT id_admin FROM `administradores` ORDER BY id_admin ASC LIMIT 1");
+                $idPrimero = $stmtPrimero ? $stmtPrimero->fetchColumn() : false;
+                if ($idPrimero) {
+                    $pdo->prepare("UPDATE `administradores` SET `rol` = 'admin' WHERE id_admin = :id")
+                        ->execute([':id' => (int)$idPrimero]);
+                }
+            }
+        } catch (Exception $e) {}
+
         // Migrar si existía tabla temporal plataforma_config y eliminarla para no generar tablas extra
         try {
             $stmtChk = $pdo->query("SHOW TABLES LIKE 'plataforma_config'");
@@ -331,7 +362,7 @@ function asegurarEsquemaSeguridad(PDO $pdo): void
         } catch (Exception $e) {}
 
         if (session_status() === PHP_SESSION_ACTIVE) {
-            $_SESSION['gesmujer_schema_v5_ok'] = true;
+            $_SESSION['gesmujer_schema_v7_ok'] = true;
         }
     } catch (Exception $e) {
         error_log('Error asegurando esquema de seguridad en administradores: ' . $e->getMessage());
@@ -378,9 +409,12 @@ function obtenerLogoLoginAdmin(PDO $pdo, ?int $adminId = null): ?string
         if ($adminId !== null && $adminId > 0) {
             $stmt = $pdo->prepare("SELECT login_logo FROM administradores WHERE id_admin = :id LIMIT 1");
             $stmt->execute([':id' => $adminId]);
-        } else {
-            $stmt = $pdo->query("SELECT login_logo FROM administradores WHERE activo = 1 AND login_logo IS NOT NULL AND login_logo <> '' ORDER BY id_admin ASC LIMIT 1");
+            $val = $stmt ? $stmt->fetchColumn() : false;
+            if (is_string($val) && $val !== '') {
+                return $val;
+            }
         }
+        $stmt = $pdo->query("SELECT login_logo FROM administradores WHERE activo = 1 AND login_logo IS NOT NULL AND login_logo <> '' ORDER BY (rol = 'admin') DESC, id_admin ASC LIMIT 1");
         $val = $stmt ? $stmt->fetchColumn() : false;
         return (is_string($val) && $val !== '') ? $val : null;
     } catch (Exception $e) {
@@ -460,7 +494,7 @@ function buscarAdminPorIdentificador(PDO $pdo, string $identificador): ?array
         return null;
     }
     $stmt = $pdo->prepare("
-        SELECT id_admin, usuario, correo, password_hash, nombre_completo, activo, reset_token_hash, reset_token_expira
+        SELECT id_admin, usuario, correo, password_hash, nombre_completo, activo, rol, debe_cambiar_password, reset_token_hash, reset_token_expira
         FROM administradores
         WHERE LOWER(usuario) = LOWER(:id1) OR LOWER(correo) = LOWER(:id2)
         ORDER BY id_admin ASC
@@ -469,6 +503,59 @@ function buscarAdminPorIdentificador(PDO $pdo, string $identificador): ?array
     $stmt->execute([':id1' => $limpio, ':id2' => $limpio]);
     $fila = $stmt->fetch(PDO::FETCH_ASSOC);
     return is_array($fila) ? $fila : null;
+}
+
+function obtenerAdminPrincipalInfo(PDO $pdo, int $adminId): ?array
+{
+    asegurarEsquemaSeguridad($pdo);
+    try {
+        $stmt = $pdo->prepare("
+            SELECT id_admin, usuario, correo, nombre_completo, activo, rol
+            FROM administradores
+            WHERE id_admin = :id AND activo = 1 AND rol = 'admin'
+            LIMIT 1
+        ");
+        $stmt->execute([':id' => $adminId]);
+        $fila = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($fila)) {
+            return null;
+        }
+        $correo = trim((string)($fila['correo'] ?? ''));
+        if ($correo === '' || !filter_var($correo, FILTER_VALIDATE_EMAIL)) {
+            return null;
+        }
+        return $fila;
+    } catch (Exception $e) {
+        return null;
+    }
+}
+
+function esAdminPrincipal(PDO $pdo, int $adminId): bool
+{
+    return obtenerAdminPrincipalInfo($pdo, $adminId) !== null;
+}
+
+function generarUsuarioUnicoDesdeCorreo(PDO $pdo, string $correo): string
+{
+    $parteLocal = explode('@', strtolower(trim($correo)))[0] ?? 'usuario';
+    $base = preg_replace('/[^a-z0-9._-]/', '', $parteLocal);
+    if ($base === '') {
+        $base = 'usuario';
+    }
+    $base = substr($base, 0, 42);
+    $candidato = $base;
+    $intento = 1;
+
+    $stmt = $pdo->prepare("SELECT id_admin FROM administradores WHERE LOWER(usuario) = LOWER(:u) LIMIT 1");
+    while (true) {
+        $stmt->execute([':u' => $candidato]);
+        if (!$stmt->fetch()) {
+            return $candidato;
+        }
+        $intento++;
+        $sufijo = '_' . $intento;
+        $candidato = substr($base, 0, 50 - strlen($sufijo)) . $sufijo;
+    }
 }
 
 function enmascararCorreo(string $correo): string
@@ -516,7 +603,9 @@ function leerCookieDispositivo(): ?array
 
 function establecerCookieDispositivo(string $selector, string $validator, int $dias = 30): void
 {
-    setcookie('ges_dev', $selector . ':' . $validator, [
+    $valor = $selector . ':' . $validator;
+    $_COOKIE['ges_dev'] = $valor;
+    setcookie('ges_dev', $valor, [
         'expires'  => time() + ($dias * 86400),
         'path'     => '/',
         'domain'   => '',
@@ -528,6 +617,7 @@ function establecerCookieDispositivo(string $selector, string $validator, int $d
 
 function limpiarCookieDispositivo(): void
 {
+    unset($_COOKIE['ges_dev']);
     setcookie('ges_dev', '', [
         'expires'  => time() - 42000,
         'path'     => '/',
@@ -538,37 +628,93 @@ function limpiarCookieDispositivo(): void
     ]);
 }
 
-function verificarDispositivoConfiable(PDO $pdo, int $adminId): ?array
+function coincideDispositivoNavegador(array $row, string $uaActual): bool
+{
+    $hashUaActual = hash('sha256', $uaActual);
+    if (!empty($row['user_agent_hash']) && hash_equals((string)$row['user_agent_hash'], $hashUaActual)) {
+        return true;
+    }
+
+    // Permitir actualizaciones automáticas menores del mismo navegador y sistema operativo
+    // (por ejemplo Chrome/Edge al cambiar de versión), manteniendo la validación del token criptográfico de 256 bits.
+    $infoGuardada = trim((string)($row['dispositivo_info'] ?? ''));
+    $infoActual = resumirDispositivo($uaActual);
+    if (
+        $infoGuardada !== '' &&
+        $infoActual === $infoGuardada &&
+        $infoActual !== 'Navegador desconocido en Sistema desconocido'
+    ) {
+        return true;
+    }
+
+    return false;
+}
+
+function verificarDispositivoConfiable(PDO $pdo, int $adminId, ?string &$motivoFallo = null): ?array
 {
     asegurarEsquemaSeguridad($pdo);
+    $motivoFallo = null;
     $cookie = leerCookieDispositivo();
     if ($cookie === null) {
+        $motivoFallo = 'sin cookie de dispositivo confiable en este navegador';
         return null;
     }
 
     $stmt = $pdo->prepare("
-        SELECT id_dispositivo, id_admin, selector, token_hash, user_agent_hash, dispositivo_info, autorizado_en, expira_en, revocado
+        SELECT id_dispositivo, id_admin, selector, token_hash, user_agent_hash, dispositivo_info, autorizado_en, expira_en, revocado,
+               (expira_en > NOW()) AS vigente
         FROM admin_dispositivos
-        WHERE selector = :sel AND id_admin = :id_admin AND revocado = 0 AND expira_en > NOW()
+        WHERE selector = :sel AND id_admin = :id_admin
         LIMIT 1
     ");
     $stmt->execute([':sel' => $cookie['selector'], ':id_admin' => $adminId]);
     $row = $stmt->fetch(PDO::FETCH_ASSOC);
     if (!$row) {
+        $motivoFallo = 'dispositivo no registrado para esta cuenta';
+        return null;
+    }
+
+    if ((int)$row['revocado'] === 1) {
+        $motivoFallo = 'dispositivo revocado previamente';
+        return null;
+    }
+
+    if (empty($row['vigente'])) {
+        $motivoFallo = 'autorización de 30 días expirada';
         return null;
     }
 
     $hashValidador = hash('sha256', $cookie['validator']);
-    $hashUaActual = hash('sha256', obtenerUserAgentCliente());
-
-    if (!hash_equals((string)$row['token_hash'], $hashValidador) || !hash_equals((string)$row['user_agent_hash'], $hashUaActual)) {
+    if (!hash_equals((string)$row['token_hash'], $hashValidador)) {
+        $motivoFallo = 'token de dispositivo no coincide';
         return null;
     }
 
+    $uaActual = obtenerUserAgentCliente();
+    if (!coincideDispositivoNavegador($row, $uaActual)) {
+        $motivoFallo = 'navegador o sistema distinto al autorizado';
+        return null;
+    }
+
+    $hashUaActual = hash('sha256', $uaActual);
     try {
-        $upd = $pdo->prepare("UPDATE admin_dispositivos SET ultimo_uso = NOW(), ip_ultimo = :ip WHERE id_dispositivo = :id");
-        $upd->execute([':ip' => obtenerIpCliente(), ':id' => (int)$row['id_dispositivo']]);
+        $upd = $pdo->prepare("
+            UPDATE admin_dispositivos
+            SET ultimo_uso = NOW(),
+                ip_ultimo = :ip,
+                user_agent_hash = :ua_hash,
+                expira_en = DATE_ADD(NOW(), INTERVAL 30 DAY)
+            WHERE id_dispositivo = :id
+        ");
+        $upd->execute([
+            ':ip'      => obtenerIpCliente(),
+            ':ua_hash' => $hashUaActual,
+            ':id'      => (int)$row['id_dispositivo'],
+        ]);
     } catch (Exception $e) {}
+
+    // Renovar cookie de dispositivo confiable por 30 días más en cada acceso exitoso
+    establecerCookieDispositivo($cookie['selector'], $cookie['validator'], 30);
 
     return $row;
 }
@@ -576,6 +722,7 @@ function verificarDispositivoConfiable(PDO $pdo, int $adminId): ?array
 function autorizarDispositivoActual(PDO $pdo, int $adminId, int $dias = 30): int
 {
     asegurarEsquemaSeguridad($pdo);
+    $diasSeguro = max(1, min(365, $dias));
     $selector = bin2hex(random_bytes(12));
     $validator = bin2hex(random_bytes(32));
     $tokenHash = hash('sha256', $validator);
@@ -585,7 +732,7 @@ function autorizarDispositivoActual(PDO $pdo, int $adminId, int $dias = 30): int
 
     $stmt = $pdo->prepare("
         INSERT INTO admin_dispositivos (id_admin, selector, token_hash, user_agent_hash, dispositivo_info, ip_ultimo, autorizado_en, expira_en, ultimo_uso, revocado)
-        VALUES (:id_admin, :selector, :token_hash, :ua_hash, :info, :ip, NOW(), DATE_ADD(NOW(), INTERVAL :dias DAY), NOW(), 0)
+        VALUES (:id_admin, :selector, :token_hash, :ua_hash, :info, :ip, NOW(), DATE_ADD(NOW(), INTERVAL {$diasSeguro} DAY), NOW(), 0)
     ");
     $stmt->bindValue(':id_admin', $adminId, PDO::PARAM_INT);
     $stmt->bindValue(':selector', $selector, PDO::PARAM_STR);
@@ -593,11 +740,10 @@ function autorizarDispositivoActual(PDO $pdo, int $adminId, int $dias = 30): int
     $stmt->bindValue(':ua_hash', $uaHash, PDO::PARAM_STR);
     $stmt->bindValue(':info', $info, PDO::PARAM_STR);
     $stmt->bindValue(':ip', obtenerIpCliente(), PDO::PARAM_STR);
-    $stmt->bindValue(':dias', $dias, PDO::PARAM_INT);
     $stmt->execute();
 
     $dispositivoId = (int)$pdo->lastInsertId();
-    establecerCookieDispositivo($selector, $validator, $dias);
+    establecerCookieDispositivo($selector, $validator, $diasSeguro);
     return $dispositivoId;
 }
 
@@ -615,13 +761,12 @@ function validarSesionYDispositivoActivo(PDO $pdo): bool
     if ($devId <= 0 || $cookie === null) {
         registrarLogSeguridad($pdo, $adminId, 'ACCESO_DENEGADO', 'Sesión sin identificador de dispositivo confiable.');
         cerrarSesionCompleta();
-        limpiarCookieDispositivo();
         return false;
     }
 
     try {
         asegurarEsquemaSeguridad($pdo);
-        $stmtA = $pdo->prepare("SELECT usuario, correo, nombre_completo, activo FROM administradores WHERE id_admin = :id LIMIT 1");
+        $stmtA = $pdo->prepare("SELECT usuario, correo, nombre_completo, activo, rol FROM administradores WHERE id_admin = :id LIMIT 1");
         $stmtA->execute([':id' => $adminId]);
         $admin = $stmtA->fetch(PDO::FETCH_ASSOC);
         if (!$admin || (int)$admin['activo'] !== 1) {
@@ -631,7 +776,7 @@ function validarSesionYDispositivoActivo(PDO $pdo): bool
         }
 
         $stmtD = $pdo->prepare("
-            SELECT id_dispositivo, selector, token_hash, user_agent_hash
+            SELECT id_dispositivo, selector, token_hash, user_agent_hash, dispositivo_info
             FROM admin_dispositivos
             WHERE id_dispositivo = :dev_id AND id_admin = :admin_id AND revocado = 0 AND expira_en > NOW()
             LIMIT 1
@@ -639,21 +784,45 @@ function validarSesionYDispositivoActivo(PDO $pdo): bool
         $stmtD->execute([':dev_id' => $devId, ':admin_id' => $adminId]);
         $dev = $stmtD->fetch(PDO::FETCH_ASSOC);
 
-        if (
-            !$dev ||
-            !hash_equals((string)$dev['selector'], $cookie['selector']) ||
-            !hash_equals((string)$dev['token_hash'], hash('sha256', $cookie['validator'])) ||
-            !hash_equals((string)$dev['user_agent_hash'], hash('sha256', obtenerUserAgentCliente()))
-        ) {
+        $uaActual = obtenerUserAgentCliente();
+        $devValido = (
+            $dev &&
+            hash_equals((string)$dev['selector'], $cookie['selector']) &&
+            hash_equals((string)$dev['token_hash'], hash('sha256', $cookie['validator'])) &&
+            coincideDispositivoNavegador($dev, $uaActual)
+        );
+
+        if (!$devValido) {
+            // Verificar si la cookie actual corresponde a otro dispositivo confiable vigente de esta misma cuenta
+            // antes de invalidar la sesión o borrar la cookie (evita borrar cookies válidas por desfases de pestaña).
+            $dispCookieValido = verificarDispositivoConfiable($pdo, $adminId);
+            if ($dispCookieValido !== null) {
+                $_SESSION['admin_dispositivo_id'] = (int)$dispCookieValido['id_dispositivo'];
+                $_SESSION['admin_usuario'] = $admin['usuario'];
+                $_SESSION['admin_correo'] = $admin['correo'] ?? '';
+                $_SESSION['admin_nombre'] = $admin['nombre_completo'];
+                $_SESSION['admin_rol'] = (string)($admin['rol'] ?? 'usuario');
+                return true;
+            }
+
             registrarLogSeguridad($pdo, $adminId, 'SESION_REVOCADA', 'El dispositivo fue revocado, expiró o no coincide.');
             cerrarSesionCompleta();
             limpiarCookieDispositivo();
             return false;
         }
 
+        $hashUaActual = hash('sha256', $uaActual);
+        if (!hash_equals((string)$dev['user_agent_hash'], $hashUaActual)) {
+            try {
+                $pdo->prepare("UPDATE admin_dispositivos SET user_agent_hash = :ua_hash, ultimo_uso = NOW() WHERE id_dispositivo = :id")
+                    ->execute([':ua_hash' => $hashUaActual, ':id' => (int)$dev['id_dispositivo']]);
+            } catch (Exception $e) {}
+        }
+
         $_SESSION['admin_usuario'] = $admin['usuario'];
         $_SESSION['admin_correo'] = $admin['correo'] ?? '';
         $_SESSION['admin_nombre'] = $admin['nombre_completo'];
+        $_SESSION['admin_rol'] = (string)($admin['rol'] ?? 'usuario');
         return true;
     } catch (Exception $e) {
         error_log('Error validando dispositivo en sesión: ' . $e->getMessage());
@@ -711,6 +880,39 @@ function revocarTodosLosDispositivos(PDO $pdo, int $adminId): int
     return $stmt->rowCount();
 }
 
+function generarReferenciaUnicaCorreo(): string
+{
+    try {
+        $ahora = new DateTimeImmutable('now', new DateTimeZone('America/Mexico_City'));
+        $fecha = $ahora->format('d/m/Y H:i:s');
+    } catch (Exception $e) {
+        $fecha = date('d/m/Y H:i:s');
+    }
+    $folio = strtoupper(bin2hex(random_bytes(2)));
+    return "{$fecha} · Ref. {$folio}";
+}
+
+function construirPlantillaCorreoGesmujer(string $subtitulo, string $contenidoHtml, string $referencia = ''): string
+{
+    $subtituloSeguro = htmlspecialchars($subtitulo, ENT_QUOTES, 'UTF-8');
+    $refFinal = $referencia !== '' ? $referencia : generarReferenciaUnicaCorreo();
+    $refSegura = htmlspecialchars($refFinal, ENT_QUOTES, 'UTF-8');
+
+    return "
+    <div style='font-family: Segoe UI, Arial, sans-serif; max-width: 540px; margin: 0 auto; border: 1px solid #ead8e8; border-radius: 12px; overflow: hidden; background: #ffffff;'>
+        <div style='background: #4a154b; padding: 20px; color: #ffffff; text-align: center; border-bottom: 4px solid #7c3aed;'>
+            <h2 style='margin: 0; font-size: 19px; letter-spacing: 0.3px;'>GESMujer Rosario Castellanos</h2>
+            <p style='margin: 5px 0 0; font-size: 13px; opacity: 0.92;'>{$subtituloSeguro}</p>
+        </div>
+        <div style='padding: 22px 24px; color: #2a1127; background: #ffffff; line-height: 1.55; font-size: 14px;'>
+            {$contenidoHtml}
+        </div>
+        <div style='background: #f4eaf3; padding: 12px 20px; text-align: center; font-size: 12px; color: #6b4a6e;'>
+            Plataforma GESMujer · {$refSegura}
+        </div>
+    </div>";
+}
+
 function enviarCorreoCodigo2FA(string $destinatario, string $nombre, string $codigo): array
 {
     $destinatario = str_replace(["\r", "\n"], '', trim($destinatario));
@@ -718,28 +920,30 @@ function enviarCorreoCodigo2FA(string $destinatario, string $nombre, string $cod
         return ['ok' => false, 'error' => 'La cuenta no tiene un correo electrónico válido configurado.'];
     }
 
-    $nombreSeguro = htmlspecialchars($nombre !== '' ? $nombre : 'Administradora', ENT_QUOTES, 'UTF-8');
+    $nombreTexto = $nombre !== '' ? $nombre : 'Usuaria';
+    $nombreSeguro = htmlspecialchars($nombreTexto, ENT_QUOTES, 'UTF-8');
     $codigoSeguro = htmlspecialchars($codigo, ENT_QUOTES, 'UTF-8');
-    $asunto = 'Código de verificación de acceso (6 dígitos) | GESMujer';
+    $refCorreo = generarReferenciaUnicaCorreo();
+    $asunto = 'Tu código de verificación · Plataforma GESMujer';
 
-    $cuerpoHtml = "
-    <div style='font-family: Segoe UI, Arial, sans-serif; max-width: 520px; margin: 0 auto; border: 1px solid #ead8e8; border-radius: 12px; overflow: hidden;'>
-        <div style='background: linear-gradient(135deg, #4a154b, #701d57); padding: 20px; color: #ffffff; text-align: center;'>
-            <h2 style='margin: 0; font-size: 18px;'>GESMujer Plataforma</h2>
-            <p style='margin: 4px 0 0; font-size: 13px; opacity: 0.85;'>Verificación de dispositivo nuevo</p>
-        </div>
-        <div style='padding: 24px; color: #2b2b2b; background: #ffffff;'>
+    $contenidoHtml = "
             <p style='margin-top: 0;'>Hola, <strong>{$nombreSeguro}</strong>:</p>
-            <p>Detectamos un inicio de sesión desde un dispositivo nuevo o no autorizado. Usa este código de verificación de <strong>un solo uso</strong> (caduca en <strong>3 minutos</strong>):</p>
-            <div style='text-align: center; margin: 22px 0;'>
-                <span style='display: inline-block; font-size: 30px; font-weight: 800; letter-spacing: 6px; color: #4a154b; background: #fdf2f7; border: 1px dashed #c2185b; border-radius: 10px; padding: 12px 24px;'>{$codigoSeguro}</span>
+            <p>Usa el siguiente código de verificación de <strong>un solo uso</strong> para confirmar tu navegador (válido por <strong>3 minutos</strong>):</p>
+            <div style='text-align: center; margin: 20px 0;'>
+                <span style='display: inline-block; font-size: 28px; font-weight: 800; letter-spacing: 6px; color: #4a154b; background: #f6effc; border: 1px dashed #7c3aed; border-radius: 10px; padding: 12px 24px;'>{$codigoSeguro}</span>
             </div>
-            <p style='font-size: 13px; color: #666;'>Tienes un máximo de 3 intentos. Si no intentaste iniciar sesión, cambia tu contraseña de inmediato.</p>
-        </div>
-    </div>";
+            <p style='margin-bottom: 0; font-size: 13px; color: #666;'>Tienes un máximo de 3 intentos. Si no solicitaste este acceso, cambia tu contraseña.</p>";
+
+    $cuerpoHtml = construirPlantillaCorreoGesmujer('Verificación de acceso', $contenidoHtml, $refCorreo);
+
+    $cuerpoTexto = "Hola, {$nombreTexto}:\n\n"
+        . "Usa el siguiente código de verificación de un solo uso para confirmar tu navegador en la Plataforma GESMujer (válido por 3 minutos):\n\n"
+        . "Código: {$codigo}\n\n"
+        . "Tienes un máximo de 3 intentos. Si no solicitaste este acceso, cambia tu contraseña.\n\n"
+        . "Plataforma GESMujer · {$refCorreo}";
 
     $cfg = defined('GESMUJER_MAIL_CONFIG') && is_array(GESMUJER_MAIL_CONFIG) ? GESMUJER_MAIL_CONFIG : [];
-    return enviarCorreoConRespaldo($cfg, $destinatario, $asunto, $cuerpoHtml, $codigo);
+    return enviarCorreoConRespaldo($cfg, $destinatario, $asunto, $cuerpoHtml, $codigo, $cuerpoTexto);
 }
 
 function generarYEnviarCodigo2FACorreo(PDO $pdo, array $admin, string $ip): array
@@ -938,7 +1142,51 @@ function comandoSmtp($socket, string $comando, array $codigosEsperados): array
     return ['ok' => true, 'respuesta' => $resp];
 }
 
-function enviarViaSmtp(array $cfg, string $para, string $asunto, string $cuerpoHtml): array
+function construirDocumentoHtmlCorreo(string $asunto, string $cuerpoHtml): string
+{
+    if (stripos($cuerpoHtml, '<html') !== false) {
+        return $cuerpoHtml;
+    }
+    $asuntoSeguro = htmlspecialchars($asunto, ENT_QUOTES, 'UTF-8');
+    return "<!DOCTYPE html>\r\n<html lang=\"es\">\r\n<head>\r\n<meta charset=\"UTF-8\">\r\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\r\n<title>{$asuntoSeguro}</title>\r\n</head>\r\n<body style=\"margin:0;padding:16px;background-color:#f8f5f9;font-family:Segoe UI,Arial,sans-serif;color:#2a1127;\">\r\n{$cuerpoHtml}\r\n</body>\r\n</html>";
+}
+
+function generarTextoPlanoDesdeHtml(string $cuerpoHtml): string
+{
+    $texto = preg_replace('/<(br|\/p|\/div|\/tr|\/h[1-6]|\/li)\b[^>]*>/i', "\n", $cuerpoHtml);
+    $texto = strip_tags((string)$texto);
+    $texto = html_entity_decode($texto, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $texto = preg_replace("/[ \t]+/", ' ', $texto);
+    $texto = preg_replace("/\n{3,}/", "\n\n", (string)$texto);
+    return trim((string)$texto);
+}
+
+function construirCuerpoMultipartCorreo(string $asunto, string $cuerpoHtml, string $cuerpoTexto = ''): array
+{
+    $boundary = 'gesmujer_alt_' . bin2hex(random_bytes(12));
+    $htmlCompleto = construirDocumentoHtmlCorreo($asunto, $cuerpoHtml);
+    $textoPlano = trim($cuerpoTexto) !== '' ? trim($cuerpoTexto) : generarTextoPlanoDesdeHtml($cuerpoHtml);
+
+    $parteTexto = quoted_printable_encode(str_replace(["\r\n", "\r"], "\n", $textoPlano));
+    $parteTexto = str_replace("\n", "\r\n", $parteTexto);
+
+    $parteHtml = quoted_printable_encode(str_replace(["\r\n", "\r"], "\n", $htmlCompleto));
+    $parteHtml = str_replace("\n", "\r\n", $parteHtml);
+
+    $body = "--{$boundary}\r\n"
+        . "Content-Type: text/plain; charset=UTF-8\r\n"
+        . "Content-Transfer-Encoding: quoted-printable\r\n\r\n"
+        . $parteTexto . "\r\n\r\n"
+        . "--{$boundary}\r\n"
+        . "Content-Type: text/html; charset=UTF-8\r\n"
+        . "Content-Transfer-Encoding: quoted-printable\r\n\r\n"
+        . $parteHtml . "\r\n\r\n"
+        . "--{$boundary}--";
+
+    return ['boundary' => $boundary, 'body' => $body];
+}
+
+function enviarViaSmtp(array $cfg, string $para, string $asunto, string $cuerpoHtml, string $cuerpoTexto = ''): array
 {
     $host = (string)($cfg['smtp_host'] ?? '');
     $port = (int)($cfg['smtp_port'] ?? 587);
@@ -1041,19 +1289,25 @@ function enviarViaSmtp(array $cfg, string $para, string $asunto, string $cuerpoH
         }
     }
     $messageId = '<' . bin2hex(random_bytes(12)) . '.' . time() . '@' . $dominioMsgId . '>';
+    $entityRefId = bin2hex(random_bytes(10)) . '.' . time();
     $fechaRfc = gmdate('D, d M Y H:i:s +0000');
+    $multipart = construirCuerpoMultipartCorreo($asunto, $cuerpoHtml, $cuerpoTexto);
     $headers = [
         "Date: {$fechaRfc}",
         "Message-ID: {$messageId}",
+        "X-Entity-Ref-ID: {$entityRefId}",
         "From: {$fromNameCodificado} <{$from}>",
         "Reply-To: {$fromNameCodificado} <{$from}>",
         "To: <{$para}>",
         "Subject: {$asuntoCodificado}",
         'MIME-Version: 1.0',
-        'Content-Type: text/html; charset=UTF-8',
-        'Content-Transfer-Encoding: base64',
+        'Auto-Submitted: auto-generated',
+        'X-Auto-Response-Suppress: OOF, AutoReply',
+        "Content-Type: multipart/alternative; boundary=\"{$multipart['boundary']}\"",
     ];
-    $mensajeCompleto = implode("\r\n", $headers) . "\r\n\r\n" . chunk_split(base64_encode($cuerpoHtml)) . "\r\n.";
+    // Dot-stuffing RFC 5321 para evitar cortes prematuros en SMTP
+    $bodySeguro = preg_replace('/^\./m', '..', $multipart['body']);
+    $mensajeCompleto = implode("\r\n", $headers) . "\r\n\r\n" . $bodySeguro . "\r\n.";
     $envio = comandoSmtp($socket, $mensajeCompleto, [250]);
     comandoSmtp($socket, 'QUIT', [221, 250]);
     fclose($socket);
@@ -1085,14 +1339,14 @@ function resolverRemitenteLocalMail(array $cfg): array
     return ['from' => $from, 'from_name' => $fromName, 'reply_to' => $replyTo];
 }
 
-function enviarCorreoConRespaldo(array $cfg, string $destinatario, string $asunto, string $cuerpoHtml, ?string $codigoLocal = null): array
+function enviarCorreoConRespaldo(array $cfg, string $destinatario, string $asunto, string $cuerpoHtml, ?string $codigoLocal = null, string $cuerpoTexto = ''): array
 {
     $ipCliente = obtenerIpCliente();
     $esLocal = in_array($ipCliente, ['127.0.0.1', '::1'], true);
     $errorSmtp = '';
 
     if (!empty($cfg['smtp_host']) && (!empty($cfg['smtp_user']) || !empty($cfg['smtp_pass']) || (string)$cfg['smtp_host'] === 'localhost')) {
-        $resSmtp = enviarViaSmtp($cfg, $destinatario, $asunto, $cuerpoHtml);
+        $resSmtp = enviarViaSmtp($cfg, $destinatario, $asunto, $cuerpoHtml, $cuerpoTexto);
         if (!empty($resSmtp['ok'])) {
             return $resSmtp;
         }
@@ -1109,14 +1363,31 @@ function enviarCorreoConRespaldo(array $cfg, string $destinatario, string $asunt
 
     $rem = resolverRemitenteLocalMail($cfg);
     $fromEncoded = '=?UTF-8?B?' . base64_encode($rem['from_name']) . "?= <{$rem['from']}>";
+    $dominioMsgId = 'gesmujer.org';
+    if (strpos($rem['from'], '@') !== false) {
+        $parteDom = substr(strrchr($rem['from'], '@'), 1);
+        if ($parteDom !== '') {
+            $dominioMsgId = $parteDom;
+        }
+    }
+    $messageId = '<' . bin2hex(random_bytes(12)) . '.' . time() . '@' . $dominioMsgId . '>';
+    $entityRefId = bin2hex(random_bytes(10)) . '.' . time();
+    $multipart = construirCuerpoMultipartCorreo($asunto, $cuerpoHtml, $cuerpoTexto);
     $headers = implode("\r\n", [
         'MIME-Version: 1.0',
-        'Content-Type: text/html; charset=UTF-8',
+        "Message-ID: {$messageId}",
+        "X-Entity-Ref-ID: {$entityRefId}",
         "From: {$fromEncoded}",
         "Reply-To: {$rem['reply_to']}",
+        'Auto-Submitted: auto-generated',
+        'X-Auto-Response-Suppress: OOF, AutoReply',
+        "Content-Type: multipart/alternative; boundary=\"{$multipart['boundary']}\"",
     ]);
 
-    $enviado = @mail($destinatario, '=?UTF-8?B?' . base64_encode($asunto) . '?=', $cuerpoHtml, $headers);
+    $paramEnvelope = filter_var($rem['from'], FILTER_VALIDATE_EMAIL) ? ('-f' . $rem['from']) : '';
+    $enviado = $paramEnvelope !== ''
+        ? @mail($destinatario, '=?UTF-8?B?' . base64_encode($asunto) . '?=', $multipart['body'], $headers, $paramEnvelope)
+        : @mail($destinatario, '=?UTF-8?B?' . base64_encode($asunto) . '?=', $multipart['body'], $headers);
     if (!$enviado) {
         return [
             'ok'    => false,
@@ -1135,31 +1406,33 @@ function enviarCorreoCodigoRecuperacion(string $destinatario, string $nombre, st
         return ['ok' => false, 'error' => 'La cuenta no tiene un correo electrónico válido configurado.'];
     }
 
-    $nombreSeguro = htmlspecialchars($nombre !== '' ? $nombre : 'Administradora', ENT_QUOTES, 'UTF-8');
+    $nombreTexto = $nombre !== '' ? $nombre : 'Usuaria';
+    $nombreSeguro = htmlspecialchars($nombreTexto, ENT_QUOTES, 'UTF-8');
     $codigoSeguro = htmlspecialchars($codigo, ENT_QUOTES, 'UTF-8');
-    $asunto = 'Código de recuperación de contraseña | GESMujer';
+    $refCorreo = generarReferenciaUnicaCorreo();
+    $asunto = 'Código de recuperación de contraseña · Plataforma GESMujer';
 
-    $cuerpoHtml = "
-    <div style='font-family: Segoe UI, Arial, sans-serif; max-width: 520px; margin: 0 auto; border: 1px solid #ead8e8; border-radius: 12px; overflow: hidden;'>
-        <div style='background: linear-gradient(135deg, #4a154b, #701d57); padding: 20px; color: #ffffff; text-align: center;'>
-            <h2 style='margin: 0; font-size: 18px;'>GESMujer Plataforma</h2>
-            <p style='margin: 4px 0 0; font-size: 13px; opacity: 0.85;'>Recuperación segura de contraseña</p>
-        </div>
-        <div style='padding: 24px; color: #2b2b2b; background: #ffffff;'>
+    $contenidoHtml = "
             <p style='margin-top: 0;'>Hola, <strong>{$nombreSeguro}</strong>:</p>
-            <p>Recibimos una solicitud para restablecer tu contraseña de acceso administrativo. Usa el siguiente código de verificación (válido por <strong>5 minutos</strong>):</p>
-            <div style='text-align: center; margin: 22px 0;'>
-                <span style='display: inline-block; font-size: 28px; font-weight: 800; letter-spacing: 6px; color: #4a154b; background: #fdf2f7; border: 1px dashed #c2185b; border-radius: 10px; padding: 12px 24px;'>{$codigoSeguro}</span>
+            <p>Recibimos una solicitud para restablecer la contraseña de tu cuenta en la <strong>Plataforma GESMujer</strong>. Usa el siguiente código de verificación (válido por <strong>5 minutos</strong>):</p>
+            <div style='text-align: center; margin: 20px 0;'>
+                <span style='display: inline-block; font-size: 28px; font-weight: 800; letter-spacing: 6px; color: #4a154b; background: #f6effc; border: 1px dashed #7c3aed; border-radius: 10px; padding: 12px 24px;'>{$codigoSeguro}</span>
             </div>
-            <p style='font-size: 13px; color: #666;'>Si no solicitaste este cambio, puedes ignorar este mensaje. Tu contraseña actual seguirá intacta.</p>
-        </div>
-    </div>";
+            <p style='margin-bottom: 0; font-size: 13px; color: #666;'>Si no solicitaste este cambio, puedes ignorar este mensaje. Tu contraseña actual seguirá intacta.</p>";
+
+    $cuerpoHtml = construirPlantillaCorreoGesmujer('Recuperación de contraseña', $contenidoHtml, $refCorreo);
+
+    $cuerpoTexto = "Hola, {$nombreTexto}:\n\n"
+        . "Recibimos una solicitud para restablecer la contraseña de tu cuenta en la Plataforma GESMujer (válido por 5 minutos):\n\n"
+        . "Código: {$codigo}\n\n"
+        . "Si no solicitaste este cambio, puedes ignorar este mensaje.\n\n"
+        . "Plataforma GESMujer · {$refCorreo}";
 
     $cfg = defined('GESMUJER_MAIL_CONFIG') && is_array(GESMUJER_MAIL_CONFIG)
         ? GESMUJER_MAIL_CONFIG
         : [];
 
-    return enviarCorreoConRespaldo($cfg, $destinatario, $asunto, $cuerpoHtml);
+    return enviarCorreoConRespaldo($cfg, $destinatario, $asunto, $cuerpoHtml, null, $cuerpoTexto);
 }
 
 function enviarCorreoNotificacionInicioSesion(
@@ -1181,28 +1454,26 @@ function enviarCorreoNotificacionInicioSesion(
         $fechaTexto = date('d/m/Y H:i:s');
     }
 
-    $nombreSeguro = htmlspecialchars($nombre !== '' ? $nombre : 'Administradora', ENT_QUOTES, 'UTF-8');
-    $ipSegura = htmlspecialchars($ip !== '' ? $ip : 'No disponible', ENT_QUOTES, 'UTF-8');
+    $nombreTexto = $nombre !== '' ? $nombre : 'Usuaria';
+    $nombreSeguro = htmlspecialchars($nombreTexto, ENT_QUOTES, 'UTF-8');
     $dispSeguro = htmlspecialchars($dispositivoInfo !== '' ? $dispositivoInfo : 'Navegador web', ENT_QUOTES, 'UTF-8');
     $fechaSegura = htmlspecialchars($fechaTexto, ENT_QUOTES, 'UTF-8');
+    $refCorreo = generarReferenciaUnicaCorreo();
     $tipoAcceso = $esDispositivoNuevo
-        ? 'Dispositivo nuevo autorizado por verificación de 6 dígitos (30 días)'
+        ? 'Dispositivo nuevo autorizado por código de 6 dígitos (30 días)'
         : 'Dispositivo confiable reconocido';
 
     $asunto = $esDispositivoNuevo
-        ? 'Alerta de seguridad: Inicio de sesión en nuevo dispositivo | GESMujer'
-        : 'Notificación de inicio de sesión | Plataforma GESMujer';
+        ? 'Aviso de inicio de sesión en nuevo dispositivo · Plataforma GESMujer'
+        : 'Notificación de inicio de sesión · Plataforma GESMujer';
+    $subtitulo = $esDispositivoNuevo
+        ? 'Inicio de sesión en nuevo dispositivo'
+        : 'Notificación de inicio de sesión';
 
-    $cuerpoHtml = "
-    <div style='font-family: Segoe UI, Arial, sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #ead8e8; border-radius: 14px; overflow: hidden; background: #ffffff;'>
-        <div style='background: linear-gradient(135deg, #3c0f4d, #521769 55%, #721896); padding: 24px 20px; color: #ffffff; text-align: center; border-bottom: 4px solid #23B8A9;'>
-            <h2 style='margin: 0; font-size: 20px; letter-spacing: 0.4px;'>GESMujer Rosario Castellanos</h2>
-            <p style='margin: 6px 0 0; font-size: 13px; opacity: 0.9;'>Notificación de inicio de sesión en la Plataforma</p>
-        </div>
-        <div style='padding: 26px 24px; color: #2a1127; background: #ffffff; line-height: 1.55;'>
+    $contenidoHtml = "
             <p style='margin-top: 0;'>Hola, <strong>{$nombreSeguro}</strong>:</p>
-            <p>Te notificamos que se ha iniciado sesión correctamente en el <strong>Panel Administrativo de la Plataforma GESMujer</strong> con tu cuenta.</p>
-            <table role='presentation' width='100%' cellpadding='0' cellspacing='0' style='margin: 18px 0; border-collapse: collapse; background: #fbf8fa; border: 1px solid #ead8e8; border-radius: 10px;'>
+            <p>Te notificamos que se inició sesión correctamente en la <strong>Plataforma GESMujer</strong> con tu cuenta.</p>
+            <table role='presentation' width='100%' cellpadding='0' cellspacing='0' style='margin: 16px 0; border-collapse: collapse; background: #fbf8fa; border: 1px solid #ead8e8; border-radius: 10px;'>
                 <tr>
                     <td style='padding: 10px 14px; font-size: 13px; color: #682260; font-weight: 700; width: 38%; border-bottom: 1px solid #f0e3ef;'>Fecha y hora:</td>
                     <td style='padding: 10px 14px; font-size: 13px; color: #2a1127; border-bottom: 1px solid #f0e3ef;'>{$fechaSegura}</td>
@@ -1216,18 +1487,133 @@ function enviarCorreoNotificacionInicioSesion(
                     <td style='padding: 10px 14px; font-size: 13px; color: #2a1127;'>{$tipoAcceso}</td>
                 </tr>
             </table>
-            <div style='background: #fdf2f7; border-left: 4px solid #c2185b; padding: 12px 14px; border-radius: 6px; font-size: 13px; color: #4a154b;'>
+            <div style='background: #fdf2f7; border-left: 4px solid #c2185b; padding: 11px 14px; border-radius: 6px; font-size: 13px; color: #4a154b;'>
                 <strong>¿No reconoces este acceso?</strong> Cambia tu contraseña inmediatamente.
-            </div>
-        </div>
-        <div style='background: #f4eaf3; padding: 14px 20px; text-align: center; font-size: 12px; color: #6b4a6e;'>
-            Plataforma Web de Transparencia e Indicadores Públicos · GESMujer Rosario Castellanos A.C.
-        </div>
-    </div>";
+            </div>";
+
+    $cuerpoHtml = construirPlantillaCorreoGesmujer($subtitulo, $contenidoHtml, $refCorreo);
+
+    $cuerpoTexto = "Hola, {$nombreTexto}:\n\n"
+        . "Te notificamos que se inició sesión en la Plataforma GESMujer con tu cuenta.\n\n"
+        . "Fecha y hora: {$fechaTexto}\n"
+        . "Dispositivo: " . ($dispositivoInfo !== '' ? $dispositivoInfo : 'Navegador web') . "\n"
+        . "Tipo de acceso: {$tipoAcceso}\n\n"
+        . "Si no reconoces este acceso, cambia tu contraseña inmediatamente.\n\n"
+        . "Plataforma GESMujer · {$refCorreo}";
 
     $cfg = defined('GESMUJER_MAIL_CONFIG') && is_array(GESMUJER_MAIL_CONFIG)
         ? GESMUJER_MAIL_CONFIG
         : [];
 
-    return enviarCorreoConRespaldo($cfg, $destinatario, $asunto, $cuerpoHtml);
+    return enviarCorreoConRespaldo($cfg, $destinatario, $asunto, $cuerpoHtml, null, $cuerpoTexto);
+}
+
+function construirUrlLoginPlataforma(): string
+{
+    $esHttps = esConexionHttps();
+    $esquema = $esHttps ? 'https' : 'http';
+    $host = (string)($_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'] ?? '');
+    if ($host === '') {
+        return '';
+    }
+    $scriptDir = dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/api/admin_auth.php'));
+    $basePath = preg_replace('#/api/?$#', '', str_replace('\\', '/', $scriptDir));
+    $basePath = rtrim((string)$basePath, '/');
+    return "{$esquema}://{$host}{$basePath}/login.php";
+}
+
+function enviarCorreoBienvenidaUsuario(
+    string $destinatario,
+    string $nombre,
+    string $passwordTemporal = ''
+): array {
+    $destinatario = str_replace(["\r", "\n"], '', trim($destinatario));
+    if (!filter_var($destinatario, FILTER_VALIDATE_EMAIL)) {
+        return ['ok' => false, 'error' => 'Correo electrónico del usuario no válido.'];
+    }
+
+    $nombreTexto = $nombre !== '' ? $nombre : 'Usuaria';
+    $nombreSeguro = htmlspecialchars($nombreTexto, ENT_QUOTES, 'UTF-8');
+    $correoUsuarioSeguro = htmlspecialchars($destinatario, ENT_QUOTES, 'UTF-8');
+    $passSeguro = htmlspecialchars($passwordTemporal, ENT_QUOTES, 'UTF-8');
+    $refCorreo = generarReferenciaUnicaCorreo();
+
+    $asunto = 'Bienvenida a la Plataforma GESMujer';
+
+    $bloquePassHtml = $passwordTemporal !== ''
+        ? "<div style='text-align: center; margin: 18px 0;'>
+                <div style='font-size: 12px; color: #682260; font-weight: 700; margin-bottom: 6px;'>Contraseña temporal</div>
+                <span style='display: inline-block; font-size: 24px; font-weight: 800; letter-spacing: 5px; color: #4a154b; background: #f6effc; border: 1px dashed #7c3aed; border-radius: 10px; padding: 10px 22px;'>{$passSeguro}</span>
+           </div>"
+        : '';
+
+    $contenidoHtml = "
+            <p style='margin-top: 0;'>Hola, <strong>{$nombreSeguro}</strong>:</p>
+            <p>Tu cuenta ha sido registrada con el correo <strong>{$correoUsuarioSeguro}</strong>.</p>
+            {$bloquePassHtml}
+            <p style='margin-bottom: 0;'>Al iniciar sesión recibirás un código de verificación de 6 dígitos (3 minutos) y podrás cambiar tu contraseña por una personal.</p>";
+
+    $cuerpoHtml = construirPlantillaCorreoGesmujer('Bienvenida a la Plataforma', $contenidoHtml, $refCorreo);
+
+    $cuerpoTexto = "Hola, {$nombreTexto}:\n\n"
+        . "Tu cuenta en la Plataforma GESMujer ha sido registrada con el correo {$destinatario}.\n"
+        . ($passwordTemporal !== '' ? "\nContraseña temporal: {$passwordTemporal}\n" : '')
+        . "\nAl iniciar sesión recibirás un código de verificación de 6 dígitos (3 minutos) y podrás cambiar tu contraseña por una personal.\n\n"
+        . "Plataforma GESMujer · {$refCorreo}";
+
+    $cfg = defined('GESMUJER_MAIL_CONFIG') && is_array(GESMUJER_MAIL_CONFIG)
+        ? GESMUJER_MAIL_CONFIG
+        : [];
+
+    return enviarCorreoConRespaldo($cfg, $destinatario, $asunto, $cuerpoHtml, null, $cuerpoTexto);
+}
+
+function clavesDatosPlataformaPermitidas(): array
+{
+    return [
+        'gesmujer_plataforma_admin_datos_v2',
+        'gesmujer_salud_datos',
+        'gesmujer_educacion_datos',
+        'gesmujer_vivienda_datos',
+        'gesmujer_ingreso_datos',
+        'gesmujer_lenguas_datos',
+        'gesmujer_violencia_datos',
+        'gesmujer_ciberacoso_datos',
+        'gesmujer_fuentes_datos',
+    ];
+}
+
+function asegurarTablaDatosPlataforma(PDO $pdo): void
+{
+    static $creada = false;
+    if ($creada) {
+        return;
+    }
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS plataforma_datos_categorias (
+            clave VARCHAR(80) NOT NULL PRIMARY KEY,
+            datos_json LONGTEXT NOT NULL,
+            actualizado_por INT NULL,
+            actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+    $creada = true;
+}
+
+function obtenerDatosPlataformaServidor(PDO $pdo): array
+{
+    asegurarTablaDatosPlataforma($pdo);
+    $permitidas = clavesDatosPlataformaPermitidas();
+    $placeholders = implode(',', array_fill(0, count($permitidas), '?'));
+    $stmt = $pdo->prepare("SELECT clave, datos_json FROM plataforma_datos_categorias WHERE clave IN ({$placeholders})");
+    $stmt->execute($permitidas);
+    $mapa = [];
+    while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+        $clave = (string)($row['clave'] ?? '');
+        $json = (string)($row['datos_json'] ?? '');
+        if ($clave !== '' && $json !== '') {
+            $mapa[$clave] = $json;
+        }
+    }
+    return $mapa;
 }

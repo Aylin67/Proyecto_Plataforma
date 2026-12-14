@@ -234,6 +234,11 @@ body.login-page {
     outline: none;
 }
 
+.field-input.is-pass-masked {
+    -webkit-text-security: disc;
+    text-security: disc;
+}
+
 .password-toggle-btn {
     width: 36px;
     border: none;

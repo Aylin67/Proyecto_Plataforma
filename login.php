@@ -80,7 +80,7 @@ $verLoginJs  = @filemtime(__DIR__ . '/assets/js/login.js') ?: '3';
 
                 <form id="formLoginMain" action="api/admin_auth.php" method="post" autocomplete="on" novalidate>
                     <div class="honeypot-field" aria-hidden="true">
-                        <input type="text" id="inputLoginWebsite" name="hp_check" tabindex="-1" autocomplete="new-password" readonly data-lpignore="true" data-1p-ignore="true">
+                        <input type="text" id="inputLoginWebsite" name="hp_check" tabindex="-1" autocomplete="off" readonly data-lpignore="true" data-1p-ignore="true">
                     </div>
 
                     <div class="field-group">
@@ -164,7 +164,7 @@ $verLoginJs  = @filemtime(__DIR__ . '/assets/js/login.js') ?: '3';
 
                 <form id="formLogin2fa" action="javascript:void(0)" autocomplete="off" novalidate>
                     <div class="honeypot-field" aria-hidden="true">
-                        <input type="text" id="input2faWebsite" name="hp_check_2fa" tabindex="-1" autocomplete="new-password" readonly data-lpignore="true" data-1p-ignore="true">
+                        <input type="text" id="input2faWebsite" name="hp_check_2fa" tabindex="-1" autocomplete="off" readonly data-lpignore="true" data-1p-ignore="true">
                     </div>
 
                     <div class="field-group">
@@ -212,7 +212,7 @@ $verLoginJs  = @filemtime(__DIR__ . '/assets/js/login.js') ?: '3';
 
                 <form id="formLoginReset" action="javascript:void(0)" autocomplete="off" novalidate>
                     <div class="honeypot-field" aria-hidden="true">
-                        <input type="text" id="inputResetWebsite" name="hp_check_reset" tabindex="-1" autocomplete="new-password" readonly data-lpignore="true" data-1p-ignore="true">
+                        <input type="text" id="inputResetWebsite" name="hp_check_reset" tabindex="-1" autocomplete="off" readonly data-lpignore="true" data-1p-ignore="true">
                     </div>
 
                     <div class="field-group">
@@ -263,11 +263,17 @@ $verLoginJs  = @filemtime(__DIR__ . '/assets/js/login.js') ?: '3';
                                     <i class="fa-solid fa-lock"></i>
                                 </span>
                                 <input
-                                    type="password"
+                                    type="text"
                                     id="inputResetNewPass"
-                                    class="field-input"
+                                    class="field-input is-pass-masked"
+                                    data-masked-pass="true"
                                     placeholder="Nueva contraseña (mín. 10)"
-                                    autocomplete="new-password"
+                                    autocomplete="off"
+                                    autocorrect="off"
+                                    autocapitalize="none"
+                                    spellcheck="false"
+                                    data-lpignore="true"
+                                    data-1p-ignore="true"
                                     required
                                 >
                                 <button
@@ -299,11 +305,17 @@ $verLoginJs  = @filemtime(__DIR__ . '/assets/js/login.js') ?: '3';
                                     <i class="fa-solid fa-shield-halved"></i>
                                 </span>
                                 <input
-                                    type="password"
+                                    type="text"
                                     id="inputResetConfirmPass"
-                                    class="field-input"
+                                    class="field-input is-pass-masked"
+                                    data-masked-pass="true"
                                     placeholder="Confirmar contraseña"
-                                    autocomplete="new-password"
+                                    autocomplete="off"
+                                    autocorrect="off"
+                                    autocapitalize="none"
+                                    spellcheck="false"
+                                    data-lpignore="true"
+                                    data-1p-ignore="true"
                                     required
                                 >
                                 <button
@@ -331,6 +343,105 @@ $verLoginJs  = @filemtime(__DIR__ . '/assets/js/login.js') ?: '3';
                     <div class="options-row options-row-center">
                         <button type="button" id="btnBackToLogin" class="option-link">
                             <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver al inicio de sesión
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- 4. VISTA DE CAMBIO DE CONTRASEÑA TEMPORAL (PRIMER ACCESO DE NUEVA USUARIA) -->
+            <div id="loginFirstPassView" class="auth-view is-hidden">
+                <h2 class="view-title">Contraseña personal</h2>
+                <p class="view-subtitle">
+                    Ingresaste con una contraseña temporal. Cambia tu contraseña ahora o continúa con la actual.
+                </p>
+
+                <form id="formLoginFirstPass" action="javascript:void(0)" autocomplete="off" novalidate>
+                    <div class="field-group">
+                        <label for="inputFirstNewPass" class="sr-only">Nueva contraseña</label>
+                        <div class="input-bar">
+                            <span class="input-icon-box" aria-hidden="true">
+                                <i class="fa-solid fa-lock"></i>
+                            </span>
+                            <input
+                                type="text"
+                                id="inputFirstNewPass"
+                                class="field-input is-pass-masked"
+                                data-masked-pass="true"
+                                placeholder="Nueva contraseña (mín. 10)"
+                                autocomplete="off"
+                                autocorrect="off"
+                                autocapitalize="none"
+                                spellcheck="false"
+                                data-lpignore="true"
+                                data-1p-ignore="true"
+                                required
+                            >
+                            <button
+                                type="button"
+                                id="btnToggleFirstNew"
+                                class="password-toggle-btn"
+                                aria-pressed="false"
+                                aria-label="Mostrar u ocultar nueva contraseña"
+                            >
+                                <i class="fa-regular fa-eye" id="iconToggleFirstNew" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="password-rules-box" aria-live="polite">
+                        <ul class="rules-list">
+                            <li id="firstRuleMin" class="rule-item"><i class="fa-solid fa-circle-xmark"></i> Mínimo 10 caracteres</li>
+                            <li id="firstRuleUpper" class="rule-item"><i class="fa-solid fa-circle-xmark"></i> Una mayúscula (A-Z)</li>
+                            <li id="firstRuleLower" class="rule-item"><i class="fa-solid fa-circle-xmark"></i> Una minúscula (a-z)</li>
+                            <li id="firstRuleNum" class="rule-item"><i class="fa-solid fa-circle-xmark"></i> Un número (0-9)</li>
+                            <li id="firstRuleSym" class="rule-item"><i class="fa-solid fa-circle-xmark"></i> Un símbolo (!@#$%...)</li>
+                        </ul>
+                    </div>
+
+                    <div class="field-group">
+                        <label for="inputFirstConfirmPass" class="sr-only">Confirmar nueva contraseña</label>
+                        <div class="input-bar">
+                            <span class="input-icon-box" aria-hidden="true">
+                                <i class="fa-solid fa-shield-halved"></i>
+                            </span>
+                            <input
+                                type="text"
+                                id="inputFirstConfirmPass"
+                                class="field-input is-pass-masked"
+                                data-masked-pass="true"
+                                placeholder="Confirmar nueva contraseña"
+                                autocomplete="off"
+                                autocorrect="off"
+                                autocapitalize="none"
+                                spellcheck="false"
+                                data-lpignore="true"
+                                data-1p-ignore="true"
+                                required
+                            >
+                            <button
+                                type="button"
+                                id="btnToggleFirstConfirm"
+                                class="password-toggle-btn"
+                                aria-pressed="false"
+                                aria-label="Mostrar u ocultar confirmación"
+                            >
+                                <i class="fa-regular fa-eye" id="iconToggleFirstConfirm" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <span id="firstMatchBadge" class="match-badge is-hidden"></span>
+                        <div id="firstMatchMsg" class="match-msg is-hidden" aria-live="polite"></div>
+                    </div>
+
+                    <div id="firstPassError" class="status-alert alert-error is-hidden" role="alert" aria-live="polite"></div>
+                    <div id="firstPassSuccess" class="status-alert alert-success is-hidden" role="status" aria-live="polite"></div>
+
+                    <button type="submit" id="btnFirstPassSubmit" class="btn-login-ges">
+                        GUARDAR CONTRASEÑA
+                    </button>
+
+                    <div class="options-row options-row-center">
+                        <button type="button" id="btnKeepTempPass" class="option-link">
+                            Mantener contraseña actual y continuar
                         </button>
                     </div>
                 </form>

@@ -257,8 +257,8 @@ if ($action === 'save_month') {
     if ($anio < 2000 || $anio > 2100) {
         responderInstJson(400, ['status' => 'error', 'mensaje' => 'Ingresa un año válido (entre 2000 y 2100).']);
     }
-    if ($mes < 0 || $mes > 12) {
-        responderInstJson(400, ['status' => 'error', 'mensaje' => 'Selecciona un mes válido (1 a 12, o 0 para acumulado anual).']);
+    if ($mes < 1 || $mes > 12) {
+        responderInstJson(400, ['status' => 'error', 'mensaje' => 'Selecciona un mes válido (1 a 12). El acumulado anual se calcula automáticamente desde los meses.']);
     }
     if (!is_array($valores)) {
         responderInstJson(400, ['status' => 'error', 'mensaje' => 'Formato de valores inválido.']);
@@ -290,6 +290,16 @@ if ($action === 'save_month') {
                 ':admin' => $adminId,
             ]);
         }
+
+        // Eliminar cualquier registro manual anual heredado (mes = 0) de ese año para evitar doble conteo
+        $stmtCleanAnual = $pdo->prepare("
+            DELETE FROM indicadores_mensuales
+            WHERE dimension_id = :dim AND anio = :anio AND mes = 0
+        ");
+        $stmtCleanAnual->execute([
+            ':dim'  => $dimensionId,
+            ':anio' => $anio,
+        ]);
 
         $pdo->commit();
         registrarLogSeguridad($pdo, $adminId, 'INDICADOR_ACTUALIZADO', "Se actualizó {$dimension} ({$anio}-M{$mes}).");

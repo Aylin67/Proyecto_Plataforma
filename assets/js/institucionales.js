@@ -239,9 +239,9 @@
     }
 
     function ordenarAniosParaVistaPublica(anios) {
-        const actual = String(ANIO_ACTUAL);
-        const otros = anios.filter(a => a !== actual).sort((a, b) => Number(b) - Number(a));
-        return [actual, ...otros];
+        return Array.from(new Set((anios || []).map(a => String(a))))
+            .filter(a => /^\d{4}$/.test(a))
+            .sort((a, b) => Number(b) - Number(a));
     }
 
     function obtenerAniosDisponibles(dimKey) {
@@ -264,36 +264,47 @@
         return cero;
     }
 
-    function obtenerMesesConDatos(dimKey, anio) {
+    function obtenerMesesConDatos(dimKey, anio, overrideMes = null) {
         const lista = [];
+        const anioStr = String(anio);
+        const tieneOverride = Boolean(overrideMes && String(overrideMes.anio) === anioStr);
         for (let m = 1; m <= 12; m++) {
-            const vals = obtenerValoresMes(dimKey, anio, m);
+            const vals = (tieneOverride && Number(overrideMes.mes) === m)
+                ? overrideMes.valores
+                : obtenerValoresMes(dimKey, anioStr, m);
             if (sumarObjeto(vals) > 0) lista.push(m);
         }
         return lista;
     }
 
-    function obtenerAcumuladoAnual(dimKey, anio) {
+    function obtenerAcumuladoAnual(dimKey, anio, overrideMes = null) {
         const meta = CATALOGO[dimKey];
         const suma = crearRegistroCero(dimKey);
-        let hayMensuales = false;
+        const anioStr = String(anio);
+        const tieneOverride = Boolean(overrideMes && String(overrideMes.anio) === anioStr);
+        let tieneRegistroMensual = false;
 
         for (let m = 1; m <= 12; m++) {
-            const regsMes = _store?.[dimKey]?.registros?.[String(anio)]?.[String(m)];
+            if (tieneOverride && Number(overrideMes.mes) === m) {
+                tieneRegistroMensual = true;
+                const vals = overrideMes.valores || {};
+                meta.subcategorias.forEach(s => { suma[s.key] += Math.max(0, Number(vals[s.key]) || 0); });
+                continue;
+            }
+            const regsMes = _store?.[dimKey]?.registros?.[anioStr]?.[String(m)];
             if (regsMes && typeof regsMes === 'object') {
-                const vals = obtenerValoresMes(dimKey, anio, m);
-                if (sumarObjeto(vals) > 0) hayMensuales = true;
+                tieneRegistroMensual = true;
+                const vals = obtenerValoresMes(dimKey, anioStr, m);
                 meta.subcategorias.forEach(s => { suma[s.key] += vals[s.key]; });
             }
         }
 
-        const regCero = _store?.[dimKey]?.registros?.[String(anio)]?.['0'];
-        if (regCero && typeof regCero === 'object') {
-            const valsCero = obtenerValoresMes(dimKey, anio, 0);
-            if (!hayMensuales) {
+        // Respaldo únicamente para años históricos previos sin desglose mensual (nunca suma doble)
+        if (!tieneRegistroMensual) {
+            const regCero = _store?.[dimKey]?.registros?.[anioStr]?.['0'];
+            if (regCero && typeof regCero === 'object') {
+                const valsCero = obtenerValoresMes(dimKey, anioStr, 0);
                 meta.subcategorias.forEach(s => { suma[s.key] = valsCero[s.key]; });
-            } else {
-                meta.subcategorias.forEach(s => { suma[s.key] += valsCero[s.key]; });
             }
         }
 
@@ -579,15 +590,15 @@
 
         const anios = obtenerAniosDisponibles(dimKey);
         const aniosOrdenPublico = ordenarAniosParaVistaPublica(anios);
-        const anioCurso = String(ANIO_ACTUAL);
+        const anioPredeterminado = aniosOrdenPublico[0] || String(ANIO_ACTUAL);
 
         if (_publicoEstado.dimension !== dimKey || !mantenerSeleccion) {
             _publicoEstado.dimension = dimKey;
-            _publicoEstado.anioMensual = anioCurso;
-            _publicoEstado.anioAnual = anioCurso;
+            _publicoEstado.anioMensual = anioPredeterminado;
+            _publicoEstado.anioAnual = anioPredeterminado;
         } else {
-            if (!anios.includes(_publicoEstado.anioMensual)) _publicoEstado.anioMensual = anioCurso;
-            if (!anios.includes(_publicoEstado.anioAnual)) _publicoEstado.anioAnual = anioCurso;
+            if (!aniosOrdenPublico.includes(_publicoEstado.anioMensual)) _publicoEstado.anioMensual = anioPredeterminado;
+            if (!aniosOrdenPublico.includes(_publicoEstado.anioAnual)) _publicoEstado.anioAnual = anioPredeterminado;
         }
 
         const opcionesSoloAnios = aniosOrdenPublico.map(a => `<option value="${escapeHtml(a)}">Año ${escapeHtml(a)}</option>`).join('');
@@ -631,14 +642,48 @@
         return _adminEstado[dimKey];
     }
 
-    function construirHtmlTarjetasAniosAdmin(dimKey) {
+    function obtenerOverrideMesDesdeDom(dimKey) {
         const meta = CATALOGO[dimKey];
-        const aniosOrdenados = obtenerAniosDisponibles(dimKey).slice().reverse();
+        if (!meta) return null;
+        const est = obtenerEstadoAdmin(dimKey);
+        const inpAnio = document.getElementById('instSelAnio_' + dimKey);
+        const selMes = document.getElementById('instSelMes_' + dimKey);
+
+        const rawAnio = inpAnio ? inpAnio.value.replace(/\D+/g, '').slice(0, 4) : est.anio;
+        const anioNum = parseInt(rawAnio, 10);
+        const mesNum = parseInt(selMes ? selMes.value : est.mes, 10);
+
+        if (isNaN(anioNum) || anioNum < 2000 || anioNum > 2100 || isNaN(mesNum) || mesNum < 1 || mesNum > 12) {
+            return null;
+        }
+
+        const valores = {};
+        meta.subcategorias.forEach(s => {
+            const inp = document.getElementById(`inst_${dimKey}_${s.key}`);
+            const limpio = inp ? inp.value.replace(/\D+/g, '') : '';
+            const num = limpio === '' ? 0 : parseInt(limpio, 10);
+            valores[s.key] = Number.isSafeInteger(num) && num >= 0 ? num : 0;
+        });
+
+        return { anio: String(anioNum), mes: mesNum, valores };
+    }
+
+    function obtenerAniosConHistorialParaAdmin(dimKey, overrideMes = null) {
+        const set = new Set(obtenerAniosDisponibles(dimKey));
+        if (overrideMes && /^\d{4}$/.test(overrideMes.anio) && sumarObjeto(overrideMes.valores) > 0) {
+            set.add(overrideMes.anio);
+        }
+        return Array.from(set).sort((a, b) => Number(b) - Number(a));
+    }
+
+    function construirHtmlTarjetasAniosAdmin(dimKey, overrideMes = null) {
+        const meta = CATALOGO[dimKey];
+        const aniosOrdenados = obtenerAniosConHistorialParaAdmin(dimKey, overrideMes);
         const aniosVisibles = aniosOrdenados.slice(0, MAX_ANIOS_ADMIN);
         const colCls = 'col-6 col-md-3';
 
         return aniosVisibles.map(anio => {
-            const acum = obtenerAcumuladoAnual(dimKey, anio);
+            const acum = obtenerAcumuladoAnual(dimKey, anio, overrideMes);
             return `
                 <div class="p-2 rounded-2 bg-white border mb-2">
                     <div class="d-flex justify-content-between align-items-center mb-2">
@@ -649,7 +694,7 @@
                         ${meta.subcategorias.map(s => `
                             <div class="${colCls}">
                                 <label class="form-label mb-0 text-muted" style="font-size: 0.72rem;">${escapeHtml(s.label)}:</label>
-                                <input type="text" class="form-control form-control-sm fw-semibold bg-light" value="${Number(acum[s.key]) || 0}" readonly title="Se calcula automáticamente con los meses o acumulado anual de ${escapeHtml(anio)}">
+                                <input type="text" class="form-control form-control-sm fw-semibold bg-light" value="${Number(acum[s.key]) || 0}" readonly title="Calculado automáticamente sumando los meses de ${escapeHtml(anio)}">
                             </div>
                         `).join('')}
                     </div>
@@ -658,37 +703,23 @@
         }).join('');
     }
 
-    function actualizarResumenAniosAdmin(dimKey) {
-        const anios = obtenerAniosDisponibles(dimKey);
-        const aniosOrdenados = anios.slice().reverse();
-        const aniosVisibles = aniosOrdenados.slice(0, MAX_ANIOS_ADMIN);
+    function actualizarResumenAniosAdmin(dimKey, usarVistaPreviaDom = false) {
+        const overrideMes = usarVistaPreviaDom ? obtenerOverrideMesDesdeDom(dimKey) : null;
+        const aniosOrdenados = obtenerAniosConHistorialParaAdmin(dimKey, overrideMes);
 
         const listaEl = document.getElementById('instBloqueAnios_' + dimKey);
         if (listaEl) {
-            listaEl.innerHTML = construirHtmlTarjetasAniosAdmin(dimKey);
+            listaEl.innerHTML = construirHtmlTarjetasAniosAdmin(dimKey, overrideMes);
         }
-
-        ['instBadgeMeses_' + dimKey, 'instBadgeAnios_' + dimKey].forEach(badgeId => {
-            const badgeEl = document.getElementById(badgeId);
-            if (!badgeEl) return;
-            if (aniosOrdenados.length > MAX_ANIOS_ADMIN) {
-                badgeEl.textContent = `Últimos ${MAX_ANIOS_ADMIN} de ${aniosOrdenados.length} años (todos en BD)`;
-                badgeEl.classList.remove('d-none');
-            } else {
-                badgeEl.classList.add('d-none');
-            }
-        });
 
         const datalistEl = document.getElementById('instListaAnios_' + dimKey);
         if (datalistEl) {
-            datalistEl.innerHTML = aniosVisibles.map(a => `<option value="${escapeHtml(a)}"></option>`).join('');
+            datalistEl.innerHTML = aniosOrdenados.map(a => `<option value="${escapeHtml(a)}"></option>`).join('');
         }
+    }
 
-        const inpNuevoAnio = document.getElementById('inst_nuevo_anio_' + dimKey);
-        if (inpNuevoAnio && anios.length > 0) {
-            const prox = Number(anios[anios.length - 1]) + 1;
-            inpNuevoAnio.placeholder = `Ej. ${prox}`;
-        }
+    function actualizarVistaPreviaAdmin(dimKey) {
+        actualizarResumenAniosAdmin(dimKey, true);
     }
 
     function sincronizarInputsMesEnDom(dimKey) {
@@ -701,6 +732,8 @@
             const v = Number(valsMes[s.key]) || 0;
             if (inp) inp.value = v > 0 ? String(v) : '';
         });
+
+        actualizarResumenAniosAdmin(dimKey, false);
     }
 
     function renderizarAdmin(dimKey) {
@@ -714,7 +747,6 @@
         const est = obtenerEstadoAdmin(dimKey);
         const anios = obtenerAniosDisponibles(dimKey);
         const aniosOrdenados = anios.slice().reverse();
-        const aniosVisibles = aniosOrdenados.slice(0, MAX_ANIOS_ADMIN);
         const proximoAnio = anios.length > 0 ? Number(anios[anios.length - 1]) + 1 : ANIO_ACTUAL + 1;
         const valsMes = obtenerValoresMes(dimKey, est.anio, Number(est.mes));
 
@@ -728,17 +760,12 @@
                     </h5>
                 </div>
 
-                <!-- BLOQUE 1: GRÁFICA 1 POR MES (MÁX. 3 AÑOS EN PANEL, EL 4.º OCUPA EL 1.º; TODOS EN BD Y VISTAS) -->
+                <!-- BLOQUE 1: GRÁFICA 1 POR MES (AL GUARDAR CADA MES SE SUMA EN AUTOMÁTICO AL AÑO) -->
                 <div class="p-3 rounded-3 mb-4 bg-light border">
                     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
                         <h6 class="fw-bold mb-0 text-dark">
                             <span class="badge me-2" style="background-color: #c2185b;">1</span> Gráfica 1: Registro por Mes
                         </h6>
-                        <div class="d-flex align-items-center gap-2 flex-wrap">
-                            <span id="instBadgeMeses_${dimKey}" class="badge bg-white text-muted border px-2 py-1 small ${aniosOrdenados.length > MAX_ANIOS_ADMIN ? '' : 'd-none'}" title="En el panel se muestran los 3 años más recientes; todos los años se conservan en la base de datos y en las gráficas públicas">
-                                Últimos ${MAX_ANIOS_ADMIN} de ${aniosOrdenados.length} años (todos en BD)
-                            </span>
-                        </div>
                     </div>
 
                     <div class="p-3 rounded-2 bg-white border">
@@ -747,7 +774,7 @@
                                 <label class="form-label small fw-bold text-muted mb-1" for="instSelAnio_${dimKey}">Año:</label>
                                 <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" data-solo-enteros="true" list="instListaAnios_${dimKey}" id="instSelAnio_${dimKey}" class="form-control form-control-sm fw-bold" value="${escapeHtml(est.anio)}" placeholder="Ej. ${proximoAnio}" onchange="GESMujerInstitucional.cambiarAnioInputAdmin('${dimKey}', this)" onkeydown="if(event.key==='Enter'){event.preventDefault(); this.blur();}">
                                 <datalist id="instListaAnios_${dimKey}">
-                                    ${aniosVisibles.map(a => `<option value="${escapeHtml(a)}"></option>`).join('')}
+                                    ${aniosOrdenados.map(a => `<option value="${escapeHtml(a)}"></option>`).join('')}
                                 </datalist>
                             </div>
                             <div class="col-6 col-md-5">
@@ -764,7 +791,7 @@
                                 return `
                                     <div class="${colCls}">
                                         <label class="form-label small text-muted mb-1" for="inst_${dimKey}_${s.key}">${escapeHtml(s.label)}:</label>
-                                        <input type="text" inputmode="numeric" pattern="[0-9]*" data-solo-enteros="true" id="inst_${dimKey}_${s.key}" class="form-control form-control-sm fw-semibold" value="${v > 0 ? v : ''}" placeholder="Ej. 10">
+                                        <input type="text" inputmode="numeric" pattern="[0-9]*" data-solo-enteros="true" id="inst_${dimKey}_${s.key}" class="form-control form-control-sm fw-semibold" value="${v > 0 ? v : ''}" placeholder="Ej. 10" oninput="GESMujerInstitucional.actualizarVistaPreviaAdmin('${dimKey}')">
                                     </div>
                                 `;
                             }).join('')}
@@ -772,45 +799,19 @@
                     </div>
                 </div>
 
-                <!-- BLOQUE 2: GRÁFICA 2 POR AÑO (MÁX. 3 AÑOS VISIBLES, EL MÁS RECIENTE PRIMERO; TODOS EN BD) -->
+                <!-- BLOQUE 2: GRÁFICA 2 POR AÑO (AUTOMÁTICO DESDE LOS MESES; SE MUESTRAN LOS 3 MÁS RECIENTES) -->
                 <div class="p-3 rounded-3 mb-4 bg-light border">
-                    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                    <div class="mb-2">
                         <h6 class="fw-bold mb-0 text-dark">
-                            <span class="badge me-2" style="background-color: #7b1fa2;">2</span> Gráfica 2: Comparativa por Año
+                            <span class="badge me-2" style="background-color: #7b1fa2;">2</span> Gráfica 2: Acumulado Automático por Año
                         </h6>
-                        <div class="d-flex align-items-center gap-2 flex-wrap">
-                            <span id="instBadgeAnios_${dimKey}" class="badge bg-white text-muted border px-2 py-1 small ${aniosOrdenados.length > MAX_ANIOS_ADMIN ? '' : 'd-none'}" title="Todos los años permanecen guardados en la base de datos y disponibles en el selector de año de las gráficas">
-                                Últimos ${MAX_ANIOS_ADMIN} de ${aniosOrdenados.length} años (todos en BD)
-                            </span>
+                        <div class="text-muted mt-1" style="font-size: 0.74rem;">
+                            Se calcula automáticamente con los registros mensuales; aquí se muestran los 3 años más recientes y todos se conservan en la base de datos.
                         </div>
                     </div>
 
                     <div id="instBloqueAnios_${dimKey}">
                         ${construirHtmlTarjetasAniosAdmin(dimKey)}
-                    </div>
-
-                    <!-- REGISTRAR PRÓXIMO AÑO -->
-                    <div class="p-3 rounded-2 border mt-2 bg-white">
-                        <div class="fw-bold small mb-2" style="color: #00897b;">
-                            <i class="fa-solid fa-plus-circle me-1"></i> Registrar Próximo Año:
-                        </div>
-                        <div class="row g-2 align-items-end">
-                            <div class="col-6 col-md-2">
-                                <label class="form-label mb-1 text-muted" style="font-size: 0.72rem;" for="inst_nuevo_anio_${dimKey}">Año:</label>
-                                <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" data-solo-enteros="true" id="inst_nuevo_anio_${dimKey}" class="form-control form-control-sm" placeholder="Ej. ${proximoAnio}">
-                            </div>
-                            ${meta.subcategorias.map(s => `
-                                <div class="col-6 col-md-2">
-                                    <label class="form-label mb-1 text-muted text-truncate d-block" style="font-size: 0.72rem;" for="inst_nuevo_${dimKey}_${s.key}" title="${escapeHtml(s.label)}">${escapeHtml(s.label)}:</label>
-                                    <input type="text" inputmode="numeric" pattern="[0-9]*" data-solo-enteros="true" id="inst_nuevo_${dimKey}_${s.key}" class="form-control form-control-sm" placeholder="Ej. 10">
-                                </div>
-                            `).join('')}
-                            <div class="col-12 col-md-2">
-                                <button type="button" class="btn btn-sm btn-outline-success w-100 fw-bold" onclick="GESMujerInstitucional.agregarAnioCompletoAdmin('${dimKey}')" title="Agregar Año">
-                                    + Agregar Año
-                                </button>
-                            </div>
-                        </div>
                     </div>
                 </div>
 
@@ -864,10 +865,12 @@
             if (json && json.csrf_token && window.AdminDatosUI) window.AdminDatosUI._csrfToken = json.csrf_token;
             if (res.ok && json && json.status === 'success') {
                 if (json.dimensiones) fusionarDesdeServidor(json.dimensiones, reemplazarVacios);
-                return true;
+                return { ok: true, mensaje: json.mensaje || '' };
             }
-        } catch (e) {}
-        return false;
+            return { ok: false, status: res.status, mensaje: (json && json.mensaje) || '' };
+        } catch (e) {
+            return { ok: false, status: 0, mensaje: '' };
+        }
     }
 
     async function enviarMesAServidor(dimKey, anioNum, mesNum, valores) {
@@ -919,16 +922,26 @@
         guardarSnapshotDimension(dimKey);
         if (!_store[dimKey].registros[est.anio]) _store[dimKey].registros[est.anio] = {};
         _store[dimKey].registros[est.anio][est.mes] = valores;
+        // Limpiar cualquier registro manual anual heredado (mes 0) para que el año se calcule únicamente con los meses
+        if (Object.prototype.hasOwnProperty.call(_store[dimKey].registros[est.anio], '0')) {
+            delete _store[dimKey].registros[est.anio]['0'];
+        }
         guardarLocalStore();
 
-        actualizarResumenAniosAdmin(dimKey);
-        await enviarMesAServidor(dimKey, Number(est.anio), Number(est.mes), valores);
-        actualizarResumenAniosAdmin(dimKey);
+        actualizarResumenAniosAdmin(dimKey, false);
+        const respSrv = await enviarMesAServidor(dimKey, Number(est.anio), Number(est.mes), valores);
+        actualizarResumenAniosAdmin(dimKey, false);
 
         if (_publicoEstado.dimension === dimKey && document.getElementById('modalTematico')?.classList.contains('show')) {
             renderizarPublico(dimKey, true);
         }
-        window.AdminDatosUI?.mostrarToast?.('Guardado con éxito.');
+
+        if (respSrv && !respSrv.ok && (respSrv.status === 401 || respSrv.status === 403 || respSrv.status === 400)) {
+            window.AdminDatosUI?.mostrarToast?.(respSrv.mensaje || 'No se pudo guardar en el servidor. Verifica tu sesión.');
+            return false;
+        }
+
+        window.AdminDatosUI?.mostrarToast?.('Mes guardado. El acumulado anual se actualizó automáticamente.');
         return true;
     }
 
@@ -936,62 +949,10 @@
         const btn = document.getElementById('btnGuardarInst_' + dimKey);
         if (btn) btn.disabled = true;
         try {
-            const okMes = await guardarMesAdmin(dimKey);
-            if (!okMes) return;
-
-            const inpNuevoAnio = document.getElementById('inst_nuevo_anio_' + dimKey);
-            if (inpNuevoAnio && inpNuevoAnio.value.trim() !== '') {
-                await agregarAnioCompletoAdmin(dimKey);
-            }
+            await guardarMesAdmin(dimKey);
         } finally {
             if (btn) btn.disabled = false;
         }
-    }
-
-    async function agregarAnioCompletoAdmin(dimKey) {
-        const meta = CATALOGO[dimKey];
-        const inpAnio = document.getElementById('inst_nuevo_anio_' + dimKey);
-        const limpioAnio = (inpAnio?.value || '').replace(/\D+/g, '').slice(0, 4);
-        const anioNum = parseInt(limpioAnio, 10);
-        if (isNaN(anioNum) || anioNum < 2000 || anioNum > 2100) {
-            window.AdminDatosUI?.mostrarToast?.('Ingresa un año válido (por ejemplo 2027).');
-            inpAnio?.focus();
-            return;
-        }
-
-        const valores = {};
-        for (const s of meta.subcategorias) {
-            const inp = document.getElementById(`inst_nuevo_${dimKey}_${s.key}`);
-            const raw = (inp?.value || '').trim();
-            if (raw !== '' && !/^\d+$/.test(raw)) {
-                window.AdminDatosUI?.mostrarToast?.(`Ingresa solo números enteros para ${s.label}.`);
-                inp?.focus();
-                return;
-            }
-            const val = raw === '' ? 0 : Number(raw);
-            if (!Number.isSafeInteger(val) || val < 0) {
-                window.AdminDatosUI?.mostrarToast?.(`Valor inválido para ${s.label}.`);
-                inp?.focus();
-                return;
-            }
-            valores[s.key] = val;
-        }
-
-        guardarSnapshotDimension(dimKey);
-        const anioStr = String(anioNum);
-        if (!_store[dimKey].registros[anioStr]) _store[dimKey].registros[anioStr] = {};
-        _store[dimKey].registros[anioStr]['0'] = valores;
-        guardarLocalStore();
-
-        await enviarMesAServidor(dimKey, anioNum, 0, valores);
-
-        const est = obtenerEstadoAdmin(dimKey);
-        est.anio = anioStr;
-        renderizarAdmin(dimKey);
-        if (_publicoEstado.dimension === dimKey && document.getElementById('modalTematico')?.classList.contains('show')) {
-            renderizarPublico(dimKey, true);
-        }
-        window.AdminDatosUI?.mostrarToast?.(`Año ${anioStr} registrado correctamente.`);
     }
 
     async function restablecerDimensionAdmin(dimKey) {
@@ -1134,9 +1095,9 @@
         renderizarAdmin: renderizarAdmin,
         cambiarAnioInputAdmin: cambiarAnioInputAdmin,
         cambiarPeriodoAdmin: cambiarPeriodoAdmin,
+        actualizarVistaPreviaAdmin: actualizarVistaPreviaAdmin,
         guardarMesAdmin: guardarMesAdmin,
         guardarTodoAdmin: guardarTodoAdmin,
-        agregarAnioCompletoAdmin: agregarAnioCompletoAdmin,
         restablecerDimensionAdmin: restablecerDimensionAdmin,
         deshacerDimensionAdmin: deshacerDimensionAdmin,
         obtenerDatosExportacion: obtenerDatosExportacion

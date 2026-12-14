@@ -1,6 +1,10 @@
 (function(window) {
     'use strict';
 
+    function leerDatoServidor(clave) {
+        return window.__GESMUJER_DB ? window.__GESMUJER_DB.get(clave) : null;
+    }
+
     if (typeof Chart !== 'undefined') {
         const ajustarBarrasMinimas = (chart, args) => {
             const meta = args && args.meta;
@@ -275,7 +279,7 @@ analisis:"El acceso a la justicia no debería ser un privilegio. En GESMujer aco
         if (!campos) return;
 
         try {
-            const raw = window.localStorage.getItem('gesmujer_' + nombreTema + '_datos');
+            const raw = leerDatoServidor('gesmujer_' + nombreTema + '_datos');
             if (!raw) return;
 
             const guardados = JSON.parse(raw);
@@ -521,7 +525,7 @@ analisis:"El acceso a la justicia no debería ser un privilegio. En GESMujer aco
 
         let saludData = {};
         try {
-            const rawSalud = localStorage.getItem('gesmujer_salud_datos');
+            const rawSalud = leerDatoServidor('gesmujer_salud_datos');
             if (rawSalud) saludData = JSON.parse(rawSalud);
         } catch(e) {
             console.error('Error al leer datos de salud:', e);
@@ -1141,7 +1145,7 @@ analisis:"El acceso a la justicia no debería ser un privilegio. En GESMujer aco
 
         let eduData = {};
         try {
-            const rawEdu = localStorage.getItem('gesmujer_educacion_datos');
+            const rawEdu = leerDatoServidor('gesmujer_educacion_datos');
             if (rawEdu) eduData = JSON.parse(rawEdu);
         } catch(e) {}
 
@@ -1554,7 +1558,7 @@ analisis:"El acceso a la justicia no debería ser un privilegio. En GESMujer aco
 
         let viviendaData = {};
         try {
-            const rawViv = localStorage.getItem('gesmujer_vivienda_datos');
+            const rawViv = leerDatoServidor('gesmujer_vivienda_datos');
             if (rawViv) viviendaData = JSON.parse(rawViv);
         } catch(e) {
             console.error('Error al leer datos de vivienda:', e);
@@ -1854,7 +1858,7 @@ function renderizarDesocupacionOaxaca() {
         if (ctx) {
             let ingRubrosData = [32613, 1992, 11587, 5811, 22];
             try {
-                const rawIng = localStorage.getItem('gesmujer_ingreso_datos');
+                const rawIng = leerDatoServidor('gesmujer_ingreso_datos');
                 if (rawIng) {
                     const dI = JSON.parse(rawIng);
                     if (dI.ing_rubro_trabajo !== undefined) {
@@ -1965,7 +1969,7 @@ function renderizarDesocupacionOaxaca() {
         if (ctx2) {
             let savedDesoc = {};
             try {
-                const rawDesoc = localStorage.getItem('gesmujer_ingreso_datos');
+                const rawDesoc = leerDatoServidor('gesmujer_ingreso_datos');
                 if (rawDesoc) savedDesoc = JSON.parse(rawDesoc);
             } catch(e) {}
 
@@ -2096,12 +2100,12 @@ function renderizarDesocupacionOaxaca() {
 
                 let savedIng = {};
                 try {
-                    const rawIng = localStorage.getItem('gesmujer_ingreso_datos');
+                    const rawIng = leerDatoServidor('gesmujer_ingreso_datos');
                     if (rawIng) savedIng = JSON.parse(rawIng);
                 } catch(e) {}
                 let savedVio = {};
                 try {
-                    const rawVio = localStorage.getItem('gesmujer_violencia_datos');
+                    const rawVio = leerDatoServidor('gesmujer_violencia_datos');
                     if (rawVio) savedVio = JSON.parse(rawVio);
                 } catch(e) {}
 
@@ -2239,7 +2243,7 @@ function renderizarDesocupacionOaxaca() {
 
         let saved = {};
         try {
-            const raw = localStorage.getItem('gesmujer_lenguas_datos');
+            const raw = leerDatoServidor('gesmujer_lenguas_datos');
             if (raw) saved = JSON.parse(raw);
         } catch(e) {}
 
@@ -2628,7 +2632,7 @@ function renderizarDesocupacionOaxaca() {
 
         let saved = {};
         try {
-            const raw = localStorage.getItem('gesmujer_violencia_datos');
+            const raw = leerDatoServidor('gesmujer_violencia_datos');
             if (raw) saved = JSON.parse(raw);
         } catch(e) {}
 
@@ -3122,7 +3126,7 @@ function renderizarDesocupacionOaxaca() {
 
             let saved = {};
             try {
-                const raw = localStorage.getItem('gesmujer_ciberacoso_datos');
+                const raw = leerDatoServidor('gesmujer_ciberacoso_datos');
                 if (raw) saved = JSON.parse(raw);
             } catch(e) {}
 
@@ -3251,7 +3255,7 @@ function renderizarDesocupacionOaxaca() {
 
                 let saved = {};
                 try {
-                    const raw = localStorage.getItem('gesmujer_ciberacoso_datos');
+                    const raw = leerDatoServidor('gesmujer_ciberacoso_datos');
                     if (raw) saved = JSON.parse(raw);
                 } catch(e) {}
 
@@ -3374,7 +3378,7 @@ function renderizarDesocupacionOaxaca() {
 
                 let saved = {};
                 try {
-                    const raw = localStorage.getItem('gesmujer_ciberacoso_datos');
+                    const raw = leerDatoServidor('gesmujer_ciberacoso_datos');
                     if (raw) saved = JSON.parse(raw);
                 } catch(e) {}
 
@@ -3545,7 +3549,7 @@ function renderizarDesocupacionOaxaca() {
 
                 let saved = {};
                 try {
-                    const raw = localStorage.getItem('gesmujer_ciberacoso_datos');
+                    const raw = leerDatoServidor('gesmujer_ciberacoso_datos');
                     if (raw) saved = JSON.parse(raw);
                 } catch(e) {}
 

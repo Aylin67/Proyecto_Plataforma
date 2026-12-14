@@ -5,6 +5,26 @@
     const STORAGE_SNAPSHOT_KEY = 'gesmujer_admin_version_anterior';
     const STORAGE_FOTO_KEY = 'gesmujer_admin_foto';
 
+    // Almacén en memoria sincronizado con MySQL (api/admin_auth.php + index.php) — sin usar localStorage para categorías
+    function dbGet(clave) {
+        return window.__GESMUJER_DB ? window.__GESMUJER_DB.get(clave) : null;
+    }
+    function dbSet(clave, val) {
+        if (window.__GESMUJER_DB) window.__GESMUJER_DB.set(clave, val);
+    }
+    function dbRemove(clave) {
+        if (window.__GESMUJER_DB) window.__GESMUJER_DB.remove(clave);
+    }
+    function dbGetPrev(clave) {
+        return window.__GESMUJER_DB ? window.__GESMUJER_DB.getPrev(clave) : null;
+    }
+    function dbSetPrev(clave, val) {
+        if (window.__GESMUJER_DB) window.__GESMUJER_DB.setPrev(clave, val);
+    }
+    function dbRemovePrev(clave) {
+        if (window.__GESMUJER_DB) window.__GESMUJER_DB.removePrev(clave);
+    }
+
     // DATOS DE FÁBRICA / BASELINE OFICIAL (INEGI Censo de Población y Vivienda )
     const DATOS_DEFAULT = {
         nacionalTotal: {
@@ -80,10 +100,10 @@
             this.cargar();
         },
 
-        // Cargar datos desde localStorage con fallback al baseline original
+        // Cargar datos desde el servidor (MySQL) con fallback al baseline original
         cargar: function() {
             try {
-                const raw = localStorage.getItem(STORAGE_KEY);
+                const raw = dbGet(STORAGE_KEY);
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     if (parsed && parsed.estados && parsed.estatal && parsed.regiones) {
@@ -95,16 +115,19 @@
                     }
                 }
             } catch(e) {
-                console.warn('Error al leer datos locales, usando configuración por defecto:', e);
+                console.warn('Error al leer datos del servidor, usando configuración por defecto:', e);
             }
             this._datos = JSON.parse(JSON.stringify(DATOS_DEFAULT));
         },
 
         guardarEnStorage: function() {
             try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(this._datos));
+                dbSet(STORAGE_KEY, JSON.stringify(this._datos));
             } catch(e) {
-                console.error('Error al persistir en localStorage:', e);
+                console.error('Error al actualizar caché de datos:', e);
+            }
+            if (window.AdminDatosUI && typeof window.AdminDatosUI._sincronizarDatosServidor === 'function') {
+                window.AdminDatosUI._sincronizarDatosServidor(STORAGE_KEY, 'save', this._datos);
             }
         },
 
@@ -504,7 +527,7 @@
         guardarSnapshot: function() {
             try {
                 if (this._datos) {
-                    localStorage.setItem(STORAGE_SNAPSHOT_KEY, JSON.stringify(this._datos));
+                    dbSetPrev(STORAGE_SNAPSHOT_KEY, JSON.stringify(this._datos));
                 }
             } catch(e) {
                 console.warn('Error guardando snapshot previo:', e);
@@ -513,7 +536,7 @@
 
         haySnapshotPrevio: function() {
             try {
-                return !!localStorage.getItem(STORAGE_SNAPSHOT_KEY);
+                return !!dbGetPrev(STORAGE_SNAPSHOT_KEY);
             } catch(e) {
                 return false;
             }
@@ -525,7 +548,7 @@
 
         deshacerCambio: function() {
             try {
-                const raw = localStorage.getItem(STORAGE_SNAPSHOT_KEY);
+                const raw = dbGetPrev(STORAGE_SNAPSHOT_KEY);
                 if (!raw) return false;
                 const parsed = JSON.parse(raw);
                 if (parsed && parsed.estados && parsed.estatal && parsed.regiones) {
@@ -535,7 +558,7 @@
                     const actual = JSON.stringify(this._datos);
                     this._datos = parsed;
                     this.guardarEnStorage();
-                    localStorage.setItem(STORAGE_SNAPSHOT_KEY, actual);
+                    dbSetPrev(STORAGE_SNAPSHOT_KEY, actual);
                     this.notificarCambio('deshacer', this._datos);
                     return true;
                 }
@@ -634,6 +657,8 @@
         _usuarioServidor: '',
         _correoServidor: '',
         _nombreServidor: '',
+        _rolServidor: '',
+        _esAdminPrincipal: false,
         _statusPromise: null,
         _camposCisges: {
             psicologia: ['psicologia_asesoria_inicial', 'psicologia_terapia_continua', 'psicologia_contencion_crisis', 'psicologia_canalizacion_clinica'],
@@ -650,7 +675,7 @@
 
         _capturarBaselineSiFalta: function(cat) {
             const key = this._storageKeyPorCategoria(cat);
-            if (!key || localStorage.getItem(key) || this._baselinePorCategoria[cat]) return;
+            if (!key || dbGet(key) || this._baselinePorCategoria[cat]) return;
             if (cat === 'lenguas') {
                 const d = this.obtenerLenguasDefault();
                 d.mono_anios = [2010, 2020];
@@ -684,16 +709,81 @@
             }
         },
 
+        _clavesServidorPermitidas: [
+            'gesmujer_plataforma_admin_datos_v2',
+            'gesmujer_salud_datos',
+            'gesmujer_educacion_datos',
+            'gesmujer_vivienda_datos',
+            'gesmujer_ingreso_datos',
+            'gesmujer_lenguas_datos',
+            'gesmujer_violencia_datos',
+            'gesmujer_ciberacoso_datos',
+            'gesmujer_fuentes_datos'
+        ],
+        _ultimoSyncServidor: {},
+
+        _sincronizarDatosServidor: async function(clave, action = 'save', datos = null, reintento = false) {
+            if (!clave || !this._clavesServidorPermitidas.includes(clave)) return false;
+            try {
+                const firma = action === 'reset' ? '__reset__' : JSON.stringify(datos);
+                if (!reintento && this._ultimoSyncServidor[clave] === firma) {
+                    return true;
+                }
+                if (!this._csrfToken && typeof this.verificarSesionServidor === 'function') {
+                    await this.verificarSesionServidor();
+                }
+                if (!this._sesionServidorActiva && !this._csrfToken) {
+                    return false;
+                }
+                const accionApi = action === 'reset' ? 'reset_plataforma_categoria' : 'save_plataforma_categoria';
+                const payload = {
+                    action: accionApi,
+                    clave: clave,
+                    csrf_token: this._csrfToken || ''
+                };
+                if (action === 'save') {
+                    payload.datos = datos;
+                }
+                const res = await fetch('api/admin_auth.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-Token': this._csrfToken || ''
+                    },
+                    credentials: 'same-origin',
+                    body: JSON.stringify(payload)
+                });
+                const json = await res.json().catch(() => null);
+                if (json && json.csrf_token) {
+                    this._csrfToken = json.csrf_token;
+                }
+                if (res.status === 403 && !reintento && json && json.csrf_token) {
+                    return this._sincronizarDatosServidor(clave, action, datos, true);
+                }
+                if (res.ok && json && json.status === 'success') {
+                    this._ultimoSyncServidor[clave] = firma;
+                    return true;
+                }
+                this.mostrarToast((json && json.mensaje) || 'No se pudo guardar en la base de datos.');
+                return false;
+            } catch (e) {
+                console.warn('No se pudo sincronizar categoría con el servidor:', clave, e);
+                this.mostrarToast('Error de conexión al guardar en la base de datos.');
+                return false;
+            }
+        },
+
         _guardarCategoriaConHistorial: function(cat, data) {
             const key = this._storageKeyPorCategoria(cat);
             if (!key) return;
             const newJson = JSON.stringify(data);
-            const currentRaw = localStorage.getItem(key);
+            const currentRaw = dbGet(key);
             const prevRaw = currentRaw || this._baselinePorCategoria[cat] || null;
             if (prevRaw && prevRaw !== newJson) {
-                localStorage.setItem(key + '_prev', prevRaw);
+                dbSetPrev(key, prevRaw);
             }
-            localStorage.setItem(key, newJson);
+            dbSet(key, newJson);
+            this._sincronizarDatosServidor(key, 'save', data);
         },
 
         _limpiarTextoExcel: function(texto) {
@@ -1105,7 +1195,7 @@
 
                 try {
                     this._capturarBaselineSiFalta(cat);
-                    const raw = localStorage.getItem(key) || this._baselinePorCategoria[cat];
+                    const raw = dbGet(key) || this._baselinePorCategoria[cat];
                     if (!raw) {
                         this.mostrarToast('No hay datos disponibles para respaldar esta categoría.');
                         return;
@@ -1379,8 +1469,90 @@
             this._usuarioServidor = init.usuario || '';
             this._correoServidor = init.correo || '';
             this._nombreServidor = init.nombre || '';
+            this._rolServidor = init.rol || '';
+            this._esAdminPrincipal = Boolean(init.es_admin_principal === true);
             this._fotoPerfilServidor = init.foto_perfil || '';
             this._loginLogoServidor = init.login_logo || '';
+            this.sincronizarPerfilYPermisosRol();
+        },
+
+        _etiquetaRolVisible: function(rolRaw, esPrincipal) {
+            if (esPrincipal || String(rolRaw || '').toLowerCase() === 'admin') {
+                return 'Administradora General';
+            }
+            const limpio = String(rolRaw || '').trim();
+            if (!limpio || limpio.toLowerCase() === 'usuario') {
+                return 'Colaboradora';
+            }
+            return limpio;
+        },
+
+        sincronizarPerfilYPermisosRol: function() {
+            const elNombre = document.getElementById('adminSidebarNombre');
+            const elSaludo = document.getElementById('adminInicioSaludoNombre');
+            const elInicioTitulo = document.getElementById('adminInicioTitulo');
+            const elWorkspaceTitle = document.getElementById('adminWorkspaceTitle');
+            const elRol = document.getElementById('adminSidebarRol');
+            const menuCrear = document.getElementById('menuItemCrearUsuario');
+            const menuFuentes = document.getElementById('menuItemFuentes');
+            const menuApariencia = document.getElementById('menuItemApariencia');
+
+            const nombreMostrar = this._nombreServidor || 'Soledad Venegas';
+            const esPrincipal = Boolean(this._esAdminPrincipal);
+            const tituloPortal = (esPrincipal || !this._sesionServidorActiva)
+                ? 'Panel de Administración General'
+                : `Portal de ${nombreMostrar}`;
+
+            if (elNombre) elNombre.textContent = nombreMostrar;
+            if (elSaludo) elSaludo.textContent = nombreMostrar;
+            if (elInicioTitulo) elInicioTitulo.textContent = tituloPortal;
+            if (elWorkspaceTitle && (!window.AdminMenuDashboard || window.AdminMenuDashboard.categoriaActiva === 'inicio')) {
+                elWorkspaceTitle.textContent = tituloPortal;
+            }
+            if (elRol) {
+                elRol.textContent = (esPrincipal || !this._sesionServidorActiva)
+                    ? 'Administradora General'
+                    : this._etiquetaRolVisible(this._rolServidor, false);
+            }
+            if (menuCrear) menuCrear.classList.toggle('d-none', !esPrincipal);
+            if (menuFuentes) menuFuentes.classList.remove('d-none');
+            if (menuApariencia) menuApariencia.classList.toggle('d-none', !esPrincipal && this._sesionServidorActiva);
+
+            const restringidas = ['usuarios', 'apariencia'];
+            if (!esPrincipal && this._sesionServidorActiva) {
+                try {
+                    const guardada = sessionStorage.getItem('plataforma_admin_categoria');
+                    if (restringidas.includes(guardada)) {
+                        sessionStorage.setItem('plataforma_admin_categoria', 'inicio');
+                    }
+                } catch(e) {}
+                if (restringidas.includes(this.categoriaActiva) && window.AdminMenuDashboard) {
+                    window.AdminMenuDashboard.seleccionar('inicio');
+                }
+            }
+        },
+
+        editarNombrePerfil: async function() {
+            const actual = this._nombreServidor || document.getElementById('adminSidebarNombre')?.textContent?.trim() || '';
+            const nuevo = window.prompt('Escribe el nombre que deseas mostrar en tu perfil:', actual);
+            if (nuevo === null) return;
+            const limpio = nuevo.trim();
+            if (limpio.length < 2 || limpio.length > 100) {
+                this.mostrarToast('Ingresa un nombre válido (entre 2 y 100 caracteres).');
+                return;
+            }
+            try {
+                const { ok, data } = await this._postAuth('update_profile_name', { nombre_completo: limpio });
+                if (!ok || !data || data.status !== 'success') {
+                    this.mostrarToast((data && data.mensaje) || 'No se pudo actualizar el nombre.');
+                    return;
+                }
+                this._nombreServidor = data.nombre || limpio;
+                this.sincronizarPerfilYPermisosRol();
+                this.mostrarToast('Nombre actualizado correctamente.');
+            } catch(e) {
+                this.mostrarToast('Error de conexión al actualizar el nombre.');
+            }
         },
 
         _limpiarClavesInsegurasLegacy: function() {
@@ -1397,7 +1569,7 @@
             });
         },
 
-        _postAuth: async function(action, payload = {}) {
+        _postAuth: async function(action, payload = {}, reintento = false) {
             if (!this._csrfToken) {
                 await this.verificarSesionServidor();
             }
@@ -1417,6 +1589,9 @@
             }));
             if (data && data.csrf_token) {
                 this._csrfToken = data.csrf_token;
+            }
+            if (res.status === 403 && !reintento && data && data.csrf_token) {
+                return this._postAuth(action, payload, true);
             }
             return { ok: res.ok, statusCode: res.status, data };
         },
@@ -1440,6 +1615,9 @@
                     this._usuarioServidor = (data && data.usuario) ? data.usuario : '';
                     this._correoServidor = (data && data.correo) ? data.correo : '';
                     this._nombreServidor = (data && data.nombre) ? data.nombre : '';
+                    this._rolServidor = (data && data.rol) ? data.rol : '';
+                    this._esAdminPrincipal = Boolean(data && data.es_admin_principal === true);
+                    this.sincronizarPerfilYPermisosRol();
                     if (this._sesionServidorActiva) {
                         this._fotoPerfilServidor = (data && typeof data.foto_perfil === 'string') ? data.foto_perfil : '';
                         this._loginLogoServidor = (data && typeof data.login_logo === 'string') ? data.login_logo : '';
@@ -1562,17 +1740,36 @@
             // El acceso ahora se gestiona desde el archivo dedicado login.php
         },
 
+        _soportaTextSecurity: function() {
+            return Boolean(
+                window.CSS && typeof window.CSS.supports === 'function' && window.CSS.supports('-webkit-text-security', 'disc')
+            );
+        },
+
+        _aplicarMascaraPasswordAdmin: function(input, ocultar) {
+            if (!input) return;
+            if (input.dataset.maskedPass === 'true' && this._soportaTextSecurity()) {
+                input.type = 'text';
+                input.classList.toggle('pass-masked-input', ocultar);
+            } else {
+                input.classList.remove('pass-masked-input');
+                input.type = ocultar ? 'password' : 'text';
+            }
+        },
+
         alternarVisibilidadPassword: function(inputId = 'inputAdminPin', iconId = 'togglePasswordIcon', btnEl = null) {
             const input = document.getElementById(inputId);
             const icon = document.getElementById(iconId);
             if (!input || !icon) return;
-            if (input.type === 'password') {
-                input.type = 'text';
+            const usaMascaraCss = input.dataset.maskedPass === 'true' && this._soportaTextSecurity();
+            const estaOculto = usaMascaraCss ? input.classList.contains('pass-masked-input') : (input.type === 'password');
+            if (estaOculto) {
+                this._aplicarMascaraPasswordAdmin(input, false);
                 icon.classList.remove('fa-eye');
                 icon.classList.add('fa-eye-slash');
                 if (btnEl) btnEl.setAttribute('aria-pressed', 'true');
             } else {
-                input.type = 'password';
+                this._aplicarMascaraPasswordAdmin(input, true);
                 icon.classList.remove('fa-eye-slash');
                 icon.classList.add('fa-eye');
                 if (btnEl) btnEl.setAttribute('aria-pressed', 'false');
@@ -1648,6 +1845,9 @@
                         this._usuarioServidor = data.usuario || usuario;
                         this._correoServidor = data.correo || '';
                         this._nombreServidor = data.nombre || '';
+                        this._rolServidor = data.rol || '';
+                        this._esAdminPrincipal = Boolean(data.es_admin_principal === true);
+                        this.sincronizarPerfilYPermisosRol();
                         this.cerrarModalPin();
                         this.abrirModalAdmin();
                         return;
@@ -1819,6 +2019,9 @@
                     this._usuarioServidor = data.usuario || this._usuarioServidor;
                     this._correoServidor = data.correo || this._correoServidor;
                     this._nombreServidor = data.nombre || this._nombreServidor;
+                    this._rolServidor = data.rol || this._rolServidor;
+                    this._esAdminPrincipal = Boolean(data.es_admin_principal === true);
+                    this.sincronizarPerfilYPermisosRol();
                     this.cerrarModalPin();
                     this.abrirModalAdmin();
                     return false;
@@ -2203,6 +2406,429 @@
             }
         },
 
+        // ==================== GESTIÓN DE USUARIAS (EXCLUSIVO ADMINISTRADORA PRINCIPAL) ====================
+
+        _usuariosCache: [],
+        _limiteUsuarias: 4,
+        _totalUsuarias: 0,
+        _usuarioPendienteEliminar: null,
+
+        alternarVisibilidadInput: function(inputId, iconId) {
+            const inp = document.getElementById(inputId);
+            const ico = document.getElementById(iconId);
+            if (!inp) return;
+            const mostrar = inp.type === 'password';
+            inp.type = mostrar ? 'text' : 'password';
+            if (ico) {
+                ico.classList.toggle('fa-eye', !mostrar);
+                ico.classList.toggle('fa-eye-slash', mostrar);
+            }
+        },
+
+        validarFormularioNuevoUsuario: function() {
+            const inP1 = document.getElementById('inputNuevoUsuarioPass');
+            const inP2 = document.getElementById('inputNuevoUsuarioPassConfirm');
+            if (inP1) {
+                const soloDig1 = inP1.value.replace(/\D+/g, '').slice(0, 6);
+                if (inP1.value !== soloDig1) inP1.value = soloDig1;
+            }
+            if (inP2) {
+                const soloDig2 = inP2.value.replace(/\D+/g, '').slice(0, 6);
+                if (inP2.value !== soloDig2) inP2.value = soloDig2;
+            }
+
+            const p1 = inP1?.value || '';
+            const p2 = inP2?.value || '';
+            const formatoOk = /^\d{6}$/.test(p1);
+
+            const hintEl = document.getElementById('usrRuleNumericHint');
+            if (hintEl) {
+                hintEl.classList.toggle('text-success', formatoOk);
+                hintEl.classList.toggle('text-muted', !formatoOk);
+            }
+
+            const matchEl = document.getElementById('usrPassMatchMsg');
+            if (matchEl) {
+                if (!p2) {
+                    matchEl.classList.add('d-none');
+                } else {
+                    const iguales = p1 === p2;
+                    matchEl.textContent = iguales ? 'Las contraseñas coinciden.' : 'Las contraseñas aún no coinciden.';
+                    matchEl.className = `small mt-1 ${iguales ? 'text-success fw-semibold' : 'text-danger fw-semibold'}`;
+                }
+            }
+            return formatoOk && p1 === p2;
+        },
+
+        _actualizarCupoUsuariasUI: function(total, limite) {
+            this._limiteUsuarias = Number(limite) > 0 ? Number(limite) : 4;
+            this._totalUsuarias = Number(total) >= 0 ? Number(total) : 0;
+            const lleno = this._totalUsuarias >= this._limiteUsuarias;
+
+            const badgeCupo = document.getElementById('badgeCupoUsuarias');
+            const footerCupo = document.getElementById('cupoFooterUsuariasAdmin');
+            const btnGuardar = document.getElementById('btnCrearUsuarioAdmin');
+            const btnNueva = document.getElementById('btnNuevaUsuariaScroll');
+
+            const textoCupo = `${this._totalUsuarias} / ${this._limiteUsuarias} usuarias`;
+            if (badgeCupo) {
+                badgeCupo.textContent = lleno ? `${textoCupo} (límite alcanzado)` : textoCupo;
+                badgeCupo.style.color = lleno ? '#c2185b' : '#5b21b6';
+            }
+            if (footerCupo) {
+                footerCupo.textContent = `Cupo: ${textoCupo}`;
+                footerCupo.style.color = lleno ? '#c2185b' : '#5b21b6';
+            }
+            if (btnGuardar) btnGuardar.disabled = lleno;
+            if (btnNueva) btnNueva.disabled = lleno;
+        },
+
+        enfocarFormularioUsuaria: function() {
+            const card = document.getElementById('cardCrearUsuariaForm');
+            const inp = document.getElementById('inputNuevoUsuarioNombre');
+            if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            if (inp) setTimeout(() => inp.focus(), 200);
+        },
+
+        generarPasswordAleatoriaSegura: function(longitud = 6) {
+            const digitos = '0123456789';
+            const randIdx = (max) => {
+                if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+                    const arr = new Uint32Array(1);
+                    window.crypto.getRandomValues(arr);
+                    return arr[0] % max;
+                }
+                return Math.floor(Math.random() * max);
+            };
+            const len = Math.max(6, Math.min(6, longitud));
+            let res = String(1 + randIdx(9));
+            while (res.length < len) {
+                res += digitos[randIdx(digitos.length)];
+            }
+            return res;
+        },
+
+        generarPasswordTemporalEnFormulario: function() {
+            const pass = this.generarPasswordAleatoriaSegura(6);
+            const inPass = document.getElementById('inputNuevoUsuarioPass');
+            const inConf = document.getElementById('inputNuevoUsuarioPassConfirm');
+            if (inPass) { inPass.value = pass; inPass.type = 'text'; }
+            if (inConf) { inConf.value = pass; inConf.type = 'text'; }
+            ['icoNuevoUsuarioPass', 'icoNuevoUsuarioPassConfirm'].forEach(id => {
+                const ico = document.getElementById(id);
+                if (ico) {
+                    ico.classList.remove('fa-eye');
+                    ico.classList.add('fa-eye-slash');
+                }
+            });
+            this.validarFormularioNuevoUsuario();
+            return pass;
+        },
+
+        cancelarFormularioUsuario: function() {
+            ['inputNuevoUsuarioNombre', 'inputNuevoUsuarioUsername', 'inputNuevoUsuarioCorreo'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            const selRol = document.getElementById('selectNuevoUsuarioRol');
+            if (selRol) selRol.value = 'Colaboradora';
+            const sw = document.getElementById('inputNuevoUsuarioActivo');
+            if (sw) sw.checked = true;
+            const msgEl = document.getElementById('msgCrearUsuarioAdmin');
+            if (msgEl) msgEl.classList.add('d-none');
+            this.generarPasswordTemporalEnFormulario();
+        },
+
+        cargarVistaUsuarios: async function() {
+            await this.verificarSesionServidor();
+            if (!this._esAdminPrincipal) {
+                if (window.AdminMenuDashboard) window.AdminMenuDashboard.seleccionar('inicio');
+                return;
+            }
+            const inCorreoAdmin = document.getElementById('inputUsuarioCorreoAdmin');
+            if (inCorreoAdmin) inCorreoAdmin.value = this._correoServidor || '';
+            const msgForm = document.getElementById('msgCrearUsuarioAdmin');
+            const msgList = document.getElementById('msgListaUsuariosAdmin');
+            if (msgForm) msgForm.classList.add('d-none');
+            if (msgList) msgList.classList.add('d-none');
+            const buscador = document.getElementById('inputBuscarUsuariaAdmin');
+            if (buscador) buscador.value = '';
+            const inPass = document.getElementById('inputNuevoUsuarioPass');
+            if (inPass && !inPass.value.trim()) {
+                this.generarPasswordTemporalEnFormulario();
+            } else {
+                this.validarFormularioNuevoUsuario();
+            }
+            await this.cargarUsuariosAdmin();
+        },
+
+        filtrarTablaUsuariosAdmin: function(texto) {
+            this._renderizarTablaUsuariosAdmin(this._usuariosCache, texto);
+        },
+
+        _renderizarTablaUsuariosAdmin: function(usuarios, filtroTexto = '') {
+            const cont = document.getElementById('listaUsuariosAdmin');
+            const contadorEl = document.getElementById('contadorUsuariasAdmin');
+            if (!cont) return;
+
+            const listaCompleta = Array.isArray(usuarios) ? usuarios : [];
+            const q = String(filtroTexto || '').trim().toLowerCase();
+            const lista = q === '' ? listaCompleta : listaCompleta.filter(u => {
+                const blob = `${u.nombre_completo || ''} ${u.usuario || ''} ${u.correo || ''} ${u.rol || ''}`.toLowerCase();
+                return blob.includes(q);
+            });
+
+            if (contadorEl) {
+                contadorEl.textContent = `Mostrando ${lista.length} de ${listaCompleta.length} cuenta(s)`;
+            }
+
+            if (lista.length === 0) {
+                cont.innerHTML = '<div class="text-muted small py-4 text-center">No se encontraron cuentas.</div>';
+                return;
+            }
+
+            let html = '<table class="table table-hover usr-table"><thead><tr><th><i class="fa-solid fa-user me-1" style="color:#6d28d9;"></i> Usuaria</th><th><i class="fa-solid fa-envelope me-1" style="color:#6d28d9;"></i> Correo Electrónico</th><th><i class="fa-solid fa-users me-1" style="color:#6d28d9;"></i> Rol / Estado</th><th class="text-end">Acciones</th></tr></thead><tbody>';
+            lista.forEach(u => {
+                const idU = Number(u.id_admin);
+                const esAdmin = String(u.rol || '') === 'admin';
+                const activo = Number(u.activo) === 1;
+                const nombre = String(u.nombre_completo || u.usuario || 'Usuaria');
+                const inicial = nombre.trim().charAt(0).toUpperCase() || 'U';
+                const avatarHtml = (typeof u.foto_perfil === 'string' && u.foto_perfil.startsWith('data:image/'))
+                    ? `<span class="usr-avatar-circle"><img src="${u.foto_perfil}" alt="Foto"></span>`
+                    : `<span class="usr-avatar-circle">${this.escapeHtml(inicial)}</span>`;
+
+                const rolTexto = this._etiquetaRolVisible(u.rol, esAdmin);
+                const badgeRol = esAdmin
+                    ? '<span class="usr-badge-admin">Administradora Principal</span>'
+                    : `<span class="usr-badge-usuaria">${this.escapeHtml(rolTexto)}</span>`;
+                const badgeEst = activo
+                    ? '<span class="usr-badge-estado-ok"><i class="fa-solid fa-circle" style="font-size:0.48rem;"></i> Activa</span>'
+                    : '<span class="usr-badge-estado-off"><i class="fa-solid fa-circle" style="font-size:0.48rem;"></i> Inactiva</span>';
+
+                let accionesHtml = '<span class="text-muted small">Principal</span>';
+                if (!esAdmin) {
+                    const btnToggle = activo
+                        ? `<button type="button" class="usr-action-icon-btn me-1" onclick="AdminDatosUI.cambiarEstadoUsuarioAdmin(${idU}, false)" title="Desactivar cuenta"><i class="fa-solid fa-user-slash"></i></button>`
+                        : `<button type="button" class="usr-action-icon-btn me-1" onclick="AdminDatosUI.cambiarEstadoUsuarioAdmin(${idU}, true)" title="Activar cuenta"><i class="fa-solid fa-user-check"></i></button>`;
+                    const btnDel = `<button type="button" class="usr-action-icon-btn is-danger" data-correo="${this.escapeHtml(u.correo || '')}" onclick="AdminDatosUI.eliminarUsuarioAdmin(${idU}, this.dataset.correo)" title="Eliminar usuaria"><i class="fa-solid fa-trash-can"></i></button>`;
+                    accionesHtml = btnToggle + btnDel;
+                }
+
+                html += `
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                ${avatarHtml}
+                                <div>
+                                    <div class="fw-bold small text-dark">${this.escapeHtml(nombre)}</div>
+                                    <div class="text-muted" style="font-size: 0.74rem;">${this.escapeHtml(u.usuario || '')}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="small text-dark d-flex align-items-center gap-2">
+                                <i class="fa-solid fa-envelope" style="color: #7c3aed; font-size: 0.78rem;"></i>
+                                <span>${this.escapeHtml(u.correo || '')}</span>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="d-flex flex-column align-items-start gap-1">
+                                ${badgeRol}
+                                ${badgeEst}
+                            </div>
+                        </td>
+                        <td class="text-end text-nowrap">${accionesHtml}</td>
+                    </tr>
+                `;
+            });
+            html += '</tbody></table>';
+            cont.innerHTML = html;
+        },
+
+        cargarUsuariosAdmin: async function() {
+            const cont = document.getElementById('listaUsuariosAdmin');
+            if (!cont) return;
+            try {
+                const { ok, data } = await this._postAuth('list_users', {});
+                if (!ok || !data || data.status !== 'success') {
+                    cont.innerHTML = `<div class="text-danger small py-3 text-center">${this.escapeHtml((data && data.mensaje) || 'No se pudieron cargar las usuarias.')}</div>`;
+                    return;
+                }
+                const inCorreoAdmin = document.getElementById('inputUsuarioCorreoAdmin');
+                if (inCorreoAdmin && data.correo_admin) inCorreoAdmin.value = data.correo_admin;
+                this._usuariosCache = Array.isArray(data.usuarios) ? data.usuarios : [];
+                this._actualizarCupoUsuariasUI(data.total_usuarias, data.limite_usuarias);
+                const filtro = document.getElementById('inputBuscarUsuariaAdmin')?.value || '';
+                this._renderizarTablaUsuariosAdmin(this._usuariosCache, filtro);
+            } catch(e) {
+                cont.innerHTML = '<div class="text-danger small py-3 text-center">Error al consultar la lista de usuarias.</div>';
+            }
+        },
+
+        crearNuevoUsuarioAdmin: async function() {
+            const inCorreoAdmin = document.getElementById('inputUsuarioCorreoAdmin');
+            const inNombre = document.getElementById('inputNuevoUsuarioNombre');
+            const inUsername = document.getElementById('inputNuevoUsuarioUsername');
+            const inCorreo = document.getElementById('inputNuevoUsuarioCorreo');
+            const inPass = document.getElementById('inputNuevoUsuarioPass');
+            const inConf = document.getElementById('inputNuevoUsuarioPassConfirm');
+            const inRol = document.getElementById('selectNuevoUsuarioRol');
+            const inActivo = document.getElementById('inputNuevoUsuarioActivo');
+            const msgEl = document.getElementById('msgCrearUsuarioAdmin');
+            const btn = document.getElementById('btnCrearUsuarioAdmin');
+
+            const mostrarMsg = (ok, texto) => {
+                if (!msgEl) return;
+                msgEl.className = ok ? 'alert alert-success py-2 px-3 small mt-3 mb-0' : 'alert alert-danger py-2 px-3 small mt-3 mb-0';
+                msgEl.textContent = texto;
+                msgEl.classList.remove('d-none');
+            };
+
+            const correoAdmin = (inCorreoAdmin?.value || this._correoServidor || '').trim();
+            const nombre = (inNombre?.value || '').trim();
+            const usuario = (inUsername?.value || '').trim();
+            const correo = (inCorreo?.value || '').trim();
+            if (inPass && !inPass.value.trim()) {
+                this.generarPasswordTemporalEnFormulario();
+            }
+            const password = inPass?.value || '';
+            const confirmar = inConf?.value || '';
+            const rol = (inRol?.value || 'Colaboradora').trim();
+            const activo = inActivo ? (inActivo.checked ? 1 : 0) : 1;
+
+            if (!this._esAdminPrincipal || !correoAdmin) {
+                mostrarMsg(false, 'Solo la administradora principal puede crear usuarias.');
+                return;
+            }
+            if (this._totalUsuarias >= this._limiteUsuarias) {
+                mostrarMsg(false, `Se alcanzó el límite máximo de ${this._limiteUsuarias} usuarias. Elimina una existente para continuar.`);
+                return;
+            }
+            if (!nombre || !usuario || !correo || !password || !confirmar) {
+                mostrarMsg(false, 'Completa todos los campos obligatorios.');
+                return;
+            }
+            if (!this.validarFormularioNuevoUsuario()) {
+                mostrarMsg(false, 'La contraseña temporal debe ser de 6 dígitos numéricos y coincidir.');
+                return;
+            }
+
+            if (btn) btn.disabled = true;
+            try {
+                const { ok, data } = await this._postAuth('create_user', {
+                    correo_admin: correoAdmin,
+                    nombre_completo: nombre,
+                    usuario: usuario,
+                    correo: correo,
+                    password: password,
+                    confirmar_password: confirmar,
+                    rol: rol,
+                    activo: activo
+                });
+                if (!ok || !data || data.status !== 'success') {
+                    mostrarMsg(false, (data && data.mensaje) || 'No se pudo crear la usuaria.');
+                    return;
+                }
+                this.cancelarFormularioUsuario();
+                if (msgEl) msgEl.classList.add('d-none');
+                this._usuariosCache = Array.isArray(data.usuarios) ? data.usuarios : [];
+                this._actualizarCupoUsuariasUI(data.total_usuarias, data.limite_usuarias);
+                const filtro = document.getElementById('inputBuscarUsuariaAdmin')?.value || '';
+                this._renderizarTablaUsuariosAdmin(this._usuariosCache, filtro);
+                this.mostrarToast(data.mensaje || 'Usuaria guardada con éxito.');
+            } catch(e) {
+                mostrarMsg(false, 'Error de conexión al guardar la usuaria.');
+            } finally {
+                if (btn) btn.disabled = this._totalUsuarias >= this._limiteUsuarias;
+            }
+        },
+
+        cambiarEstadoUsuarioAdmin: async function(idAdmin, activar) {
+            const msgEl = document.getElementById('msgListaUsuariosAdmin');
+            try {
+                const { ok, data } = await this._postAuth('toggle_user_status', {
+                    id_admin: Number(idAdmin),
+                    activo: activar ? 1 : 0
+                });
+                if (!ok || !data || data.status !== 'success') {
+                    if (msgEl) {
+                        msgEl.className = 'alert alert-danger py-1 px-2 small mb-2';
+                        msgEl.textContent = (data && data.mensaje) || 'No se pudo actualizar el estado.';
+                        msgEl.classList.remove('d-none');
+                    }
+                    return;
+                }
+                if (msgEl) msgEl.classList.add('d-none');
+                if (Array.isArray(data.usuarios)) {
+                    this._usuariosCache = data.usuarios;
+                    this._actualizarCupoUsuariasUI(data.total_usuarias, data.limite_usuarias);
+                    const filtro = document.getElementById('inputBuscarUsuariaAdmin')?.value || '';
+                    this._renderizarTablaUsuariosAdmin(this._usuariosCache, filtro);
+                }
+                this.mostrarToast(data.mensaje || 'Estado actualizado.');
+            } catch(e) {
+                this.mostrarToast('Error de conexión al actualizar el estado.');
+            }
+        },
+
+        eliminarUsuarioAdmin: function(idAdmin, correo) {
+            this._usuarioPendienteEliminar = { id: Number(idAdmin), correo: correo || '' };
+            const banner = document.getElementById('confirmEliminarUsuariaBanner');
+            const msgEl = document.getElementById('msgListaUsuariosAdmin');
+            if (msgEl) msgEl.classList.add('d-none');
+            if (banner) {
+                banner.classList.remove('d-none');
+                banner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        },
+
+        cancelarEliminarUsuarioAdmin: function() {
+            this._usuarioPendienteEliminar = null;
+            const banner = document.getElementById('confirmEliminarUsuariaBanner');
+            if (banner) banner.classList.add('d-none');
+        },
+
+        confirmarEliminarUsuarioAdmin: async function() {
+            const pend = this._usuarioPendienteEliminar;
+            if (!pend || !pend.id) {
+                this.cancelarEliminarUsuarioAdmin();
+                return;
+            }
+            const btn = document.getElementById('btnConfirmarEliminarUsuaria');
+            const msgEl = document.getElementById('msgListaUsuariosAdmin');
+            if (btn) btn.disabled = true;
+            try {
+                const { ok, data } = await this._postAuth('delete_user', { id_admin: Number(pend.id) });
+                this.cancelarEliminarUsuarioAdmin();
+                if (!ok || !data || data.status !== 'success') {
+                    if (msgEl) {
+                        msgEl.className = 'alert alert-danger py-1 px-2 small mb-2';
+                        msgEl.textContent = (data && data.mensaje) || 'No se pudo eliminar la usuaria.';
+                        msgEl.classList.remove('d-none');
+                    }
+                    return;
+                }
+                if (msgEl) msgEl.classList.add('d-none');
+                if (Array.isArray(data.usuarios)) {
+                    this._usuariosCache = data.usuarios;
+                    this._actualizarCupoUsuariasUI(data.total_usuarias, data.limite_usuarias);
+                    const filtro = document.getElementById('inputBuscarUsuariaAdmin')?.value || '';
+                    this._renderizarTablaUsuariosAdmin(this._usuariosCache, filtro);
+                }
+                this.mostrarToast(data.mensaje || 'Usuaria eliminada correctamente.');
+            } catch(e) {
+                this.cancelarEliminarUsuarioAdmin();
+                if (msgEl) {
+                    msgEl.className = 'alert alert-danger py-1 px-2 small mb-2';
+                    msgEl.textContent = 'Error de conexión al eliminar la usuaria.';
+                    msgEl.classList.remove('d-none');
+                }
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        },
+
         actualizarCorreoAdmin: async function() {
             const inNuevo = document.getElementById('inputSecNuevoCorreo');
             const inPass = document.getElementById('inputSecCorreoPass');
@@ -2313,8 +2939,21 @@
                 }
 
                 if (inActual) inActual.value = '';
-                if (inPass) inPass.value = '';
-                if (inConf) inConf.value = '';
+                if (inPass) {
+                    inPass.value = '';
+                    this._aplicarMascaraPasswordAdmin(inPass, true);
+                }
+                if (inConf) {
+                    inConf.value = '';
+                    this._aplicarMascaraPasswordAdmin(inConf, true);
+                }
+                ['toggleResetNewIcon', 'toggleResetConfirmIcon'].forEach(icoId => {
+                    const ico = document.getElementById(icoId);
+                    if (ico) {
+                        ico.classList.remove('fa-eye-slash');
+                        ico.classList.add('fa-eye');
+                    }
+                });
                 this.validarRequisitosInput('');
                 this.validarCoincidenciaPassword();
 
@@ -2421,6 +3060,9 @@
             this._usuarioServidor = '';
             this._correoServidor = '';
             this._nombreServidor = '';
+            this._rolServidor = '';
+            this._esAdminPrincipal = false;
+            this.sincronizarPerfilYPermisosRol();
             this._limpiarClavesInsegurasLegacy();
             sessionStorage.removeItem('plataforma_admin_categoria');
             sessionStorage.removeItem('plataforma_admin_modal_abierto');
@@ -2614,7 +3256,7 @@
                 ninas_ninos: 27
             };
             try {
-                const raw = localStorage.getItem('gesmujer_atendidas_datos');
+                const raw = dbGet('gesmujer_atendidas_datos');
                 if (raw) {
                     Object.assign(datos, JSON.parse(raw));
                 }
@@ -2668,7 +3310,7 @@
 
             let guardados = {};
             try {
-                const raw = localStorage.getItem('gesmujer_' + categoria + '_datos');
+                const raw = dbGet('gesmujer_' + categoria + '_datos');
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
@@ -2729,7 +3371,7 @@
         // Carga y guardado de Salud (6 categorías)
         cargarSaludEnFormulario: function() {
             try {
-                const raw = localStorage.getItem('gesmujer_salud_datos');
+                const raw = dbGet('gesmujer_salud_datos');
                 if (raw) {
                     const d = JSON.parse(raw);
                     Object.keys(d).forEach(k => {
@@ -2755,7 +3397,7 @@
         // Carga y guardado de Educación 
         cargarEducacionEnFormulario: function() {
             try {
-                const raw = localStorage.getItem('gesmujer_educacion_datos');
+                const raw = dbGet('gesmujer_educacion_datos');
                 if (raw) {
                     const d = JSON.parse(raw);
                     Object.keys(d).forEach(k => {
@@ -2789,7 +3431,7 @@
         // Carga y guardado de Vivienda 
         cargarViviendaEnFormulario: function() {
             try {
-                const raw = localStorage.getItem('gesmujer_vivienda_datos');
+                const raw = dbGet('gesmujer_vivienda_datos');
                 if (raw) {
                     const d = JSON.parse(raw);
                     Object.keys(d).forEach(k => {
@@ -2869,7 +3511,7 @@
         cargarIngresoEnFormulario: function() {
             try {
                 let d = {};
-                const raw = localStorage.getItem('gesmujer_ingreso_datos');
+                const raw = dbGet('gesmujer_ingreso_datos');
                 if (raw) {
                     d = JSON.parse(raw);
                     Object.keys(d).forEach(k => {
@@ -2946,7 +3588,7 @@
 
             let d = {};
             try {
-                const raw = localStorage.getItem('gesmujer_ingreso_datos');
+                const raw = dbGet('gesmujer_ingreso_datos');
                 if (raw) d = JSON.parse(raw);
             } catch(e) {}
 
@@ -2980,7 +3622,7 @@
             const idsRubros = ['ing_rubro_trabajo', 'ing_rubro_renta', 'ing_rubro_transf', 'ing_rubro_alquiler', 'ing_rubro_otros'];
             let prevData = {};
             try {
-                const rawPrev = localStorage.getItem('gesmujer_ingreso_datos');
+                const rawPrev = dbGet('gesmujer_ingreso_datos');
                 if (rawPrev) prevData = JSON.parse(rawPrev);
             } catch(e) {}
 
@@ -3098,7 +3740,7 @@
             try {
                 const defaults = this.obtenerLenguasDefault();
                 let d = defaults;
-                const raw = localStorage.getItem('gesmujer_lenguas_datos');
+                const raw = dbGet('gesmujer_lenguas_datos');
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     d = Object.assign({}, defaults, parsed);
@@ -3155,7 +3797,7 @@
 
             let d = {};
             try {
-                const raw = localStorage.getItem('gesmujer_lenguas_datos');
+                const raw = dbGet('gesmujer_lenguas_datos');
                 if (raw) d = JSON.parse(raw);
             } catch(e) {}
 
@@ -3192,7 +3834,7 @@
             ];
             let prevData = {};
             try {
-                const rawPrev = localStorage.getItem('gesmujer_lenguas_datos');
+                const rawPrev = dbGet('gesmujer_lenguas_datos');
                 if (rawPrev) prevData = JSON.parse(rawPrev);
             } catch(e) {}
             const data = Object.assign({}, prevData);
@@ -3271,7 +3913,7 @@
             try {
                 const defaults = this.obtenerViolenciaDefault();
                 let d = defaults;
-                const raw = localStorage.getItem('gesmujer_violencia_datos');
+                const raw = dbGet('gesmujer_violencia_datos');
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     d = Object.assign({}, defaults, parsed);
@@ -3352,7 +3994,7 @@
 
             let d = {};
             try {
-                const raw = localStorage.getItem('gesmujer_violencia_datos');
+                const raw = dbGet('gesmujer_violencia_datos');
                 if (raw) d = JSON.parse(raw);
             } catch(e) {}
 
@@ -3437,7 +4079,7 @@
 
             let d = {};
             try {
-                const raw = localStorage.getItem('gesmujer_violencia_datos');
+                const raw = dbGet('gesmujer_violencia_datos');
                 if (raw) d = JSON.parse(raw);
             } catch(e) {}
 
@@ -3526,7 +4168,7 @@
 
             let d = {};
             try {
-                const raw = localStorage.getItem('gesmujer_violencia_datos');
+                const raw = dbGet('gesmujer_violencia_datos');
                 if (raw) d = JSON.parse(raw);
             } catch(e) {}
 
@@ -3597,7 +4239,7 @@
 
             let d = {};
             try {
-                const raw = localStorage.getItem('gesmujer_violencia_datos');
+                const raw = dbGet('gesmujer_violencia_datos');
                 if (raw) d = JSON.parse(raw);
             } catch(e) {}
 
@@ -3627,7 +4269,7 @@
         guardarViolencia: function() {
             let prevData = {};
             try {
-                const rawPrev = localStorage.getItem('gesmujer_violencia_datos');
+                const rawPrev = dbGet('gesmujer_violencia_datos');
                 if (rawPrev) prevData = JSON.parse(rawPrev);
             } catch(e) {}
             const data = Object.assign({}, prevData);
@@ -3780,7 +4422,7 @@
             try {
                 const defaults = this.obtenerCiberacosoDefault();
                 let d = defaults;
-                const raw = localStorage.getItem('gesmujer_ciberacoso_datos');
+                const raw = dbGet('gesmujer_ciberacoso_datos');
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     d = Object.assign({}, defaults, parsed);
@@ -3820,7 +4462,7 @@
             ];
             let prevData = {};
             try {
-                const rawPrev = localStorage.getItem('gesmujer_ciberacoso_datos');
+                const rawPrev = dbGet('gesmujer_ciberacoso_datos');
                 if (rawPrev) prevData = JSON.parse(rawPrev);
             } catch(e) {}
             const data = Object.assign({}, prevData);
@@ -4199,10 +4841,12 @@
             } else if (cat === 'apariencia') {
                 this.cargarFotoPerfil();
                 this.cargarLogoLoginEnVista();
+            } else if (cat === 'usuarios') {
+                this.cargarVistaUsuarios();
             } else if (cat === 'seguridad') {
                 this.cargarVistaSeguridad();
             }
-            if (cat && cat !== 'inicio' && cat !== 'nacional' && cat !== 'estatal' && cat !== 'seguridad' && cat !== 'apariencia') {
+            if (cat && cat !== 'inicio' && cat !== 'nacional' && cat !== 'estatal' && cat !== 'seguridad' && cat !== 'apariencia' && cat !== 'usuarios') {
                 this._capturarBaselineSiFalta(cat);
             }
         },
@@ -4431,7 +5075,7 @@
             try {
                 const defaults = this.obtenerFuentesDefault();
                 let guardadas = {};
-                const raw = localStorage.getItem('gesmujer_fuentes_datos');
+                const raw = dbGet('gesmujer_fuentes_datos');
                 if (raw) {
                     guardadas = JSON.parse(raw);
                 }
@@ -4517,7 +5161,7 @@
             try {
                 const defaults = this.obtenerFuentesDefault();
                 let todas = {};
-                const raw = localStorage.getItem('gesmujer_fuentes_datos');
+                const raw = dbGet('gesmujer_fuentes_datos');
                 if (raw) {
                     todas = JSON.parse(raw);
                 }
@@ -4765,7 +5409,7 @@
 
         aplicarFuentesEnPlataforma: function(forzarDefaults = false) {
             try {
-                const raw = localStorage.getItem('gesmujer_fuentes_datos');
+                const raw = dbGet('gesmujer_fuentes_datos');
                 if (!raw && !forzarDefaults) return;
                 const defaults = this.obtenerFuentesDefault();
                 const guardadas = raw ? JSON.parse(raw) : {};
@@ -4810,14 +5454,17 @@
             }
             const key = this._storageKeyPorCategoria(cat);
             if (cat && cat !== 'inicio' && cat !== 'nacional' && cat !== 'estatal' && key) {
-                const prev = localStorage.getItem(key + '_prev');
+                const prev = dbGetPrev(key);
                 if (prev) {
-                    const actual = localStorage.getItem(key) || this._baselinePorCategoria[cat] || '';
-                    localStorage.setItem(key, prev);
+                    const actual = dbGet(key) || this._baselinePorCategoria[cat] || '';
+                    dbSet(key, prev);
+                    try {
+                        this._sincronizarDatosServidor(key, 'save', JSON.parse(prev));
+                    } catch (e) {}
                     if (actual) {
-                        localStorage.setItem(key + '_prev', actual);
+                        dbSetPrev(key, actual);
                     } else {
-                        localStorage.removeItem(key + '_prev');
+                        dbRemovePrev(key);
                     }
                     this.abrirCategoria(cat);
                     this._reRenderizarCategoria(cat);
@@ -4870,11 +5517,12 @@
 
             const key = this._storageKeyPorCategoria(cat);
             if (cat && cat !== 'inicio' && cat !== 'nacional' && cat !== 'estatal' && key) {
-                const prev = localStorage.getItem(key);
+                const prev = dbGet(key);
                 if (prev) {
-                    localStorage.setItem(key + '_prev', prev);
+                    dbSetPrev(key, prev);
                 }
-                localStorage.removeItem(key);
+                dbRemove(key);
+                this._sincronizarDatosServidor(key, 'reset', null);
 
                 if (cat === 'educacion') {
                     const vistaEdu = document.getElementById('adminView_educacion');
@@ -5011,6 +5659,33 @@
         if (window.AdminDatosUI && typeof window.AdminDatosUI.init === 'function') {
             window.AdminDatosUI.init();
         }
+
+        // Inicializar campos de contraseña sin sugerencia automática y bloquear copiar/pegar en restablecimiento
+        document.querySelectorAll('#modalAdmin input[data-masked-pass="true"]').forEach(inp => {
+            if (window.AdminDatosUI && typeof window.AdminDatosUI._aplicarMascaraPasswordAdmin === 'function') {
+                window.AdminDatosUI._aplicarMascaraPasswordAdmin(inp, true);
+            }
+        });
+        document.querySelectorAll('#modalAdmin input[data-no-copy-paste="true"]').forEach(inp => {
+            ['paste', 'copy', 'cut', 'drop', 'dragover'].forEach(evt => {
+                inp.addEventListener(evt, e => e.preventDefault());
+            });
+            inp.addEventListener('beforeinput', e => {
+                if (e.inputType === 'insertFromPaste' || e.inputType === 'insertFromDrop') {
+                    e.preventDefault();
+                }
+            });
+            inp.addEventListener('keydown', e => {
+                const k = String(e.key || '').toLowerCase();
+                if ((e.ctrlKey || e.metaKey) && (k === 'c' || k === 'v' || k === 'x')) {
+                    e.preventDefault();
+                    return;
+                }
+                if ((e.shiftKey || e.ctrlKey) && e.key === 'Insert') {
+                    e.preventDefault();
+                }
+            });
+        });
 
         // Validación estricta de solo números (sin letras ni símbolos e/E/+/-) y ejemplos sin obligar a borrar 0
         function esCampoNumericoAdmin(el) {

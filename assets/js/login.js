@@ -9,7 +9,12 @@
     const state = {
         csrfToken: cfg.csrf_token || '',
         loading: false,
+        ultimoLoginCred: null,
     };
+
+    const soportaTextSecurity = Boolean(
+        window.CSS && typeof window.CSS.supports === 'function' && window.CSS.supports('-webkit-text-security', 'disc')
+    );
 
     const $ = (id) => document.getElementById(id);
 
@@ -114,12 +119,31 @@
         } catch (e) {}
     }
 
+    function aplicarMascaraPassword(input, ocultar) {
+        if (!input) return;
+        if (input.dataset.maskedPass === 'true' && soportaTextSecurity) {
+            input.type = 'text';
+            input.classList.toggle('is-pass-masked', ocultar);
+        } else {
+            input.classList.remove('is-pass-masked');
+            input.type = ocultar ? 'password' : 'text';
+        }
+    }
+
+    function estaOcultoPassword(input) {
+        if (!input) return true;
+        if (input.dataset.maskedPass === 'true' && soportaTextSecurity) {
+            return input.classList.contains('is-pass-masked');
+        }
+        return input.type === 'password';
+    }
+
     function alternarPassword(inputId, iconId, btnEl) {
         const input = $(inputId);
         const icon = $(iconId);
         if (!input || !icon) return;
-        const mostrar = input.type === 'password';
-        input.type = mostrar ? 'text' : 'password';
+        const mostrar = estaOcultoPassword(input);
+        aplicarMascaraPassword(input, !mostrar);
         icon.classList.toggle('fa-eye', !mostrar);
         icon.classList.toggle('fa-eye-slash', mostrar);
         if (btnEl) {
@@ -131,7 +155,7 @@
         const input = $(inputId);
         const icon = $(iconId);
         const btn = $(btnId);
-        if (input) input.type = 'password';
+        if (input) aplicarMascaraPassword(input, true);
         if (icon) {
             icon.classList.remove('fa-eye-slash');
             icon.classList.add('fa-eye');
@@ -139,8 +163,32 @@
         if (btn) btn.setAttribute('aria-pressed', 'false');
     }
 
+    function bloquearCopiarPegar(inputEl) {
+        if (!inputEl) return;
+        ['paste', 'copy', 'cut', 'drop', 'dragover'].forEach((evt) => {
+            inputEl.addEventListener(evt, (e) => {
+                e.preventDefault();
+            });
+        });
+        inputEl.addEventListener('beforeinput', (e) => {
+            if (e.inputType === 'insertFromPaste' || e.inputType === 'insertFromDrop') {
+                e.preventDefault();
+            }
+        });
+        inputEl.addEventListener('keydown', (e) => {
+            const k = String(e.key || '').toLowerCase();
+            if ((e.ctrlKey || e.metaKey) && (k === 'c' || k === 'v' || k === 'x')) {
+                e.preventDefault();
+                return;
+            }
+            if ((e.shiftKey || e.ctrlKey) && e.key === 'Insert') {
+                e.preventDefault();
+            }
+        });
+    }
+
     function cambiarVista(vistaId) {
-        ['loginMainView', 'login2faView', 'loginResetView'].forEach((id) => {
+        ['loginMainView', 'login2faView', 'loginResetView', 'loginFirstPassView'].forEach((id) => {
             const el = $(id);
             if (!el) return;
             el.classList.toggle('is-hidden', id !== vistaId);
@@ -187,11 +235,28 @@
 
         $('resetStep2Block')?.classList.add('is-hidden');
         $('btnResetSubmit')?.classList.add('is-hidden');
+        resetearPasswordOculto('inputResetNewPass', 'iconToggleResetNew', 'btnToggleResetNew');
+        resetearPasswordOculto('inputResetConfirmPass', 'iconToggleResetConfirm', 'btnToggleResetConfirm');
 
         validarReglasPassword('');
         validarCoincidenciaReset();
 
         if (inEmail) setTimeout(() => inEmail.focus(), 80);
+    }
+
+    function abrirVistaFirstPass(correoUsuario) {
+        state.correoActual = correoUsuario || state.correoActual || '';
+        cambiarVista('loginFirstPassView');
+        ocultarAlertas(['firstPassError', 'firstPassSuccess']);
+        const inNew = $('inputFirstNewPass');
+        const inConf = $('inputFirstConfirmPass');
+        if (inNew) inNew.value = '';
+        if (inConf) inConf.value = '';
+        resetearPasswordOculto('inputFirstNewPass', 'iconToggleFirstNew', 'btnToggleFirstNew');
+        resetearPasswordOculto('inputFirstConfirmPass', 'iconToggleFirstConfirm', 'btnToggleFirstConfirm');
+        validarReglasFirstPass('');
+        validarCoincidenciaFirstPass();
+        if (inNew) setTimeout(() => inNew.focus(), 80);
     }
 
     function completarAccesoYRedirigir(alertEl, notificacionEnviada) {
@@ -246,13 +311,19 @@
             const { ok, data } = await postAuth('login', { usuario, password, website });
 
             if (ok && data && data.status === 'success') {
+                if (data.debe_cambiar_password) {
+                    state.ultimoLoginCred = { usuario: data.correo || usuario, password };
+                    abrirVistaFirstPass(data.correo || usuario);
+                    return;
+                }
+                state.ultimoLoginCred = null;
                 await guardarCredencialesNavegador(usuario, password);
                 completarAccesoYRedirigir(okEl, Boolean(data.notificacion_correo));
                 return;
             }
 
             if (ok && data && data.status === 'requires_2fa') {
-                await guardarCredencialesNavegador(usuario, password);
+                state.ultimoLoginCred = { usuario, password };
                 abrirVista2fa(data.correo_enmascarado || '', data.mensaje || '');
                 return;
             }
@@ -306,6 +377,14 @@
             const { ok, data } = await postAuth('verify_2fa', { codigo_2fa: codigo, website });
             if (ok && data && data.status === 'success') {
                 if (codeEl) codeEl.value = '';
+                if (data.debe_cambiar_password) {
+                    abrirVistaFirstPass(data.correo || '');
+                    return;
+                }
+                if (state.ultimoLoginCred) {
+                    await guardarCredencialesNavegador(state.ultimoLoginCred.usuario, state.ultimoLoginCred.password);
+                    state.ultimoLoginCred = null;
+                }
                 completarAccesoYRedirigir(okEl, Boolean(data.notificacion_correo));
                 return;
             }
@@ -493,6 +572,8 @@
             if (codeEl) codeEl.value = '';
             if (newEl) newEl.value = '';
             if (confEl) confEl.value = '';
+            resetearPasswordOculto('inputResetNewPass', 'iconToggleResetNew', 'btnToggleResetNew');
+            resetearPasswordOculto('inputResetConfirmPass', 'iconToggleResetConfirm', 'btnToggleResetConfirm');
 
             mostrarAlerta(
                 okEl,
@@ -514,6 +595,132 @@
         }
     }
 
+    function validarReglasFirstPass(pass) {
+        const valor = String(pass || '');
+        const reglas = [
+            { id: 'firstRuleMin', ok: valor.length >= 10 },
+            { id: 'firstRuleUpper', ok: /[A-Z]/.test(valor) },
+            { id: 'firstRuleLower', ok: /[a-z]/.test(valor) },
+            { id: 'firstRuleNum', ok: /[0-9]/.test(valor) },
+            { id: 'firstRuleSym', ok: /[^A-Za-z0-9]/.test(valor) },
+        ];
+        reglas.forEach((r) => {
+            const li = $(r.id);
+            if (!li) return;
+            li.classList.toggle('is-valid', r.ok);
+            const icon = li.querySelector('i');
+            if (icon) {
+                icon.className = r.ok ? 'fa-solid fa-circle-check' : 'fa-solid fa-circle-xmark';
+            }
+        });
+        return reglas.every((r) => r.ok);
+    }
+
+    function validarCoincidenciaFirstPass() {
+        const p1 = $('inputFirstNewPass')?.value || '';
+        const p2 = $('inputFirstConfirmPass')?.value || '';
+        const badge = $('firstMatchBadge');
+        const msg = $('firstMatchMsg');
+
+        if (!p2) {
+            badge?.classList.add('is-hidden');
+            msg?.classList.add('is-hidden');
+            return false;
+        }
+        const iguales = p1 === p2;
+        if (badge) {
+            badge.textContent = iguales ? 'Coinciden' : 'No coinciden';
+            badge.className = `match-badge ${iguales ? 'is-ok' : 'is-bad'}`;
+        }
+        if (msg) {
+            msg.textContent = iguales
+                ? 'Las contraseñas coinciden correctamente.'
+                : 'Las contraseñas aún no coinciden.';
+            msg.className = `match-msg ${iguales ? 'is-ok' : 'is-bad'}`;
+        }
+        return iguales;
+    }
+
+    async function manejarGuardarFirstPass(event) {
+        event.preventDefault();
+        if (state.loading) return;
+
+        const newEl = $('inputFirstNewPass');
+        const confEl = $('inputFirstConfirmPass');
+        const errEl = $('firstPassError');
+        const okEl = $('firstPassSuccess');
+        const btn = $('btnFirstPassSubmit');
+
+        const nueva = newEl?.value || '';
+        const confirmar = confEl?.value || '';
+
+        ocultarAlertas(['firstPassError', 'firstPassSuccess']);
+        if (!validarReglasFirstPass(nueva)) {
+            mostrarAlerta(errEl, 'La nueva contraseña debe cumplir todos los requisitos de seguridad.', 'fa-circle-exclamation');
+            newEl?.focus();
+            return;
+        }
+        if (nueva !== confirmar) {
+            mostrarAlerta(errEl, 'Las contraseñas ingresadas no coinciden.', 'fa-circle-exclamation');
+            confEl?.focus();
+            return;
+        }
+
+        state.loading = true;
+        setButtonLoading(btn, true, 'Guardando...');
+        try {
+            const { ok, data } = await postAuth('complete_first_password', {
+                nueva_password: nueva,
+                confirmar_password: confirmar,
+            });
+            if (!ok || !data || data.status !== 'success') {
+                mostrarAlerta(errEl, (data && data.mensaje) || 'No se pudo guardar la nueva contraseña.', 'fa-circle-exclamation');
+                return;
+            }
+            if (state.correoActual) {
+                await guardarCredencialesNavegador(state.correoActual, nueva);
+            }
+            state.ultimoLoginCred = null;
+            if (newEl) newEl.value = '';
+            if (confEl) confEl.value = '';
+            resetearPasswordOculto('inputFirstNewPass', 'iconToggleFirstNew', 'btnToggleFirstNew');
+            resetearPasswordOculto('inputFirstConfirmPass', 'iconToggleFirstConfirm', 'btnToggleFirstConfirm');
+            completarAccesoYRedirigir(okEl, false);
+        } catch (err) {
+            mostrarAlerta(errEl, 'Error de conexión con el servidor.', 'fa-circle-exclamation');
+        } finally {
+            state.loading = false;
+            setButtonLoading(btn, false);
+        }
+    }
+
+    async function manejarMantenerTempPass() {
+        if (state.loading) return;
+        const errEl = $('firstPassError');
+        const okEl = $('firstPassSuccess');
+        const btn = $('btnKeepTempPass');
+        ocultarAlertas(['firstPassError', 'firstPassSuccess']);
+        state.loading = true;
+        if (btn) btn.disabled = true;
+        try {
+            const { ok, data } = await postAuth('complete_first_password', { mantener_actual: true });
+            if (!ok || !data || data.status !== 'success') {
+                mostrarAlerta(errEl, (data && data.mensaje) || 'No se pudo continuar.', 'fa-circle-exclamation');
+                return;
+            }
+            if (state.ultimoLoginCred) {
+                await guardarCredencialesNavegador(state.ultimoLoginCred.usuario, state.ultimoLoginCred.password);
+                state.ultimoLoginCred = null;
+            }
+            completarAccesoYRedirigir(okEl, false);
+        } catch (err) {
+            mostrarAlerta(errEl, 'Error de conexión con el servidor.', 'fa-circle-exclamation');
+        } finally {
+            state.loading = false;
+            if (btn) btn.disabled = false;
+        }
+    }
+
     function limitarSoloDigitos(inputEl) {
         if (!inputEl) return;
         inputEl.addEventListener('input', () => {
@@ -526,6 +733,7 @@
         $('formLoginMain')?.addEventListener('submit', manejarLogin);
         $('formLogin2fa')?.addEventListener('submit', manejar2fa);
         $('formLoginReset')?.addEventListener('submit', manejarResetPassword);
+        $('formLoginFirstPass')?.addEventListener('submit', manejarGuardarFirstPass);
 
         $('btnToggleLoginPass')?.addEventListener('click', function () {
             alternarPassword('inputLoginPassword', 'iconToggleLoginPass', this);
@@ -536,21 +744,40 @@
         $('btnToggleResetConfirm')?.addEventListener('click', function () {
             alternarPassword('inputResetConfirmPass', 'iconToggleResetConfirm', this);
         });
+        $('btnToggleFirstNew')?.addEventListener('click', function () {
+            alternarPassword('inputFirstNewPass', 'iconToggleFirstNew', this);
+        });
+        $('btnToggleFirstConfirm')?.addEventListener('click', function () {
+            alternarPassword('inputFirstConfirmPass', 'iconToggleFirstConfirm', this);
+        });
 
         $('btnGoReset')?.addEventListener('click', abrirVistaReset);
         $('btnBackToLogin')?.addEventListener('click', abrirVistaLogin);
         $('btnCancel2fa')?.addEventListener('click', abrirVistaLogin);
         $('btnResend2fa')?.addEventListener('click', manejarReenviar2fa);
         $('btnSendResetCode')?.addEventListener('click', manejarEnviarCodigoReset);
+        $('btnKeepTempPass')?.addEventListener('click', manejarMantenerTempPass);
 
         $('inputResetNewPass')?.addEventListener('input', function () {
             validarReglasPassword(this.value);
             validarCoincidenciaReset();
         });
         $('inputResetConfirmPass')?.addEventListener('input', validarCoincidenciaReset);
+        $('inputFirstNewPass')?.addEventListener('input', function () {
+            validarReglasFirstPass(this.value);
+            validarCoincidenciaFirstPass();
+        });
+        $('inputFirstConfirmPass')?.addEventListener('input', validarCoincidenciaFirstPass);
 
         limitarSoloDigitos($('input2faCode'));
         limitarSoloDigitos($('inputResetCode'));
+
+        ['inputResetNewPass', 'inputResetConfirmPass', 'inputFirstNewPass', 'inputFirstConfirmPass'].forEach((id) => {
+            const el = $(id);
+            if (!el) return;
+            aplicarMascaraPassword(el, true);
+            bloquearCopiarPegar(el);
+        });
 
         window.addEventListener('pageshow', (e) => {
             if (e.persisted) {

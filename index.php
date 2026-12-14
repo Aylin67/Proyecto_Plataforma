@@ -8,23 +8,47 @@ marcarInicioFormularioAuth();
 $sesionValida = false;
 $fotoPerfilInicial = '';
 $loginLogoInicial = '';
-if (!empty($_SESSION['admin_autenticado']) && $_SESSION['admin_autenticado'] === true) {
+$esAdminPrincipalInicial = false;
+$rolInicial = '';
+$datosPlataformaInicial = [];
+$pdoIndex = null;
+try {
     require_once __DIR__ . '/api/conexion.php';
-    $sesionValida = validarSesionYDispositivoActivo($pdo);
-    if ($sesionValida && !empty($_SESSION['admin_id'])) {
-        $fotoPerfilInicial = obtenerFotoPerfilAdmin($pdo, (int)$_SESSION['admin_id']) ?? '';
-        $loginLogoInicial = obtenerLogoLoginAdmin($pdo, (int)$_SESSION['admin_id']) ?? '';
+    if (isset($pdo) && $pdo instanceof PDO) {
+        $pdoIndex = $pdo;
+    }
+} catch (Throwable $e) {
+    $pdoIndex = null;
+}
+
+if ($pdoIndex !== null) {
+    try {
+        $datosPlataformaInicial = obtenerDatosPlataformaServidor($pdoIndex);
+    } catch (Throwable $e) {
+        $datosPlataformaInicial = [];
+    }
+    if (!empty($_SESSION['admin_autenticado']) && $_SESSION['admin_autenticado'] === true) {
+        $sesionValida = validarSesionYDispositivoActivo($pdoIndex);
+        if ($sesionValida && !empty($_SESSION['admin_id'])) {
+            $aidInicial = (int)$_SESSION['admin_id'];
+            $fotoPerfilInicial = obtenerFotoPerfilAdmin($pdoIndex, $aidInicial) ?? '';
+            $loginLogoInicial = obtenerLogoLoginAdmin($pdoIndex, $aidInicial) ?? '';
+            $esAdminPrincipalInicial = esAdminPrincipal($pdoIndex, $aidInicial);
+            $rolInicial = $esAdminPrincipalInicial ? 'admin' : (string)($_SESSION['admin_rol'] ?? 'usuario');
+        }
     }
 }
 
 $adminSesionInicial = [
-    'autenticado' => $sesionValida,
-    'usuario'     => $sesionValida ? (string)($_SESSION['admin_usuario'] ?? '') : '',
-    'correo'      => $sesionValida ? (string)($_SESSION['admin_correo'] ?? '') : '',
-    'nombre'      => $sesionValida ? (string)($_SESSION['admin_nombre'] ?? '') : '',
-    'foto_perfil' => $fotoPerfilInicial,
-    'login_logo'  => $loginLogoInicial,
-    'csrf_token'  => obtenerCsrfToken(),
+    'autenticado'        => $sesionValida,
+    'usuario'            => $sesionValida ? (string)($_SESSION['admin_usuario'] ?? '') : '',
+    'correo'             => $sesionValida ? (string)($_SESSION['admin_correo'] ?? '') : '',
+    'nombre'             => $sesionValida ? (string)($_SESSION['admin_nombre'] ?? '') : '',
+    'rol'                => $rolInicial,
+    'es_admin_principal' => $esAdminPrincipalInicial,
+    'foto_perfil'        => $fotoPerfilInicial,
+    'login_logo'         => $loginLogoInicial,
+    'csrf_token'         => obtenerCsrfToken(),
 ];
 $verTarjetas = @filemtime(__DIR__ . '/assets/js/tarjetas.js') ?: '1';
 $verAdminDatos = @filemtime(__DIR__ . '/assets/js/admin_datos.js') ?: '1';
@@ -39,6 +63,39 @@ $verEstilos = @filemtime(__DIR__ . '/assets/css/estilos.css') ?: '20261202_ui_v4
     <title>GESMujer | Plataforma Web de Transparencia e Indicadores Públicos para GESMujer</title>
     <script>
         window.__ADMIN_SESION_INICIAL = <?= json_encode($adminSesionInicial, JSON_UNESCAPED_UNICODE) ?>;
+        window.__GESMUJER_DATOS_SERVIDOR = <?= json_encode($datosPlataformaInicial, JSON_UNESCAPED_UNICODE) ?>;
+        window.__GESMUJER_DB = (function() {
+            var cache = (window.__GESMUJER_DATOS_SERVIDOR && typeof window.__GESMUJER_DATOS_SERVIDOR === 'object')
+                ? Object.assign({}, window.__GESMUJER_DATOS_SERVIDOR)
+                : {};
+            var prevCache = {};
+            return {
+                get: function(clave) {
+                    var val = cache[clave];
+                    if (!val || val === '{"__reset":true}') return null;
+                    return val;
+                },
+                set: function(clave, jsonStr) {
+                    if (typeof jsonStr === 'string') cache[clave] = jsonStr;
+                },
+                remove: function(clave) {
+                    cache[clave] = '{"__reset":true}';
+                },
+                getPrev: function(clave) {
+                    return prevCache[clave] || null;
+                },
+                setPrev: function(clave, jsonStr) {
+                    if (typeof jsonStr === 'string' && jsonStr) {
+                        prevCache[clave] = jsonStr;
+                    } else {
+                        delete prevCache[clave];
+                    }
+                },
+                removePrev: function(clave) {
+                    delete prevCache[clave];
+                }
+            };
+        })();
         (function() {
             try {
                 var guardada = sessionStorage.getItem('plataforma_vista_activa');
@@ -2175,10 +2232,10 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                 </div>
                                 <div class="admin-perfil-info">
                                     <div class="admin-perfil-saludo">Bienvenida,</div>
-                                    <div class="admin-perfil-nombre" id="adminSidebarNombre">Soledad Venegas</div>
-                                    <span class="badge admin-perfil-rol">Administradora General</span>
+                                    <div class="admin-perfil-nombre" id="adminSidebarNombre"><?= htmlspecialchars($sesionValida && !empty($_SESSION['admin_nombre']) ? (string)$_SESSION['admin_nombre'] : 'Soledad Venegas', ENT_QUOTES, 'UTF-8') ?></div>
+                                    <span class="badge admin-perfil-rol" id="adminSidebarRol"><?= htmlspecialchars($esAdminPrincipalInicial || !$sesionValida ? 'Administradora General' : (($rolInicial !== '' && $rolInicial !== 'usuario') ? $rolInicial : 'Colaboradora'), ENT_QUOTES, 'UTF-8') ?></span>
                                     <div class="mt-1">
-                                        <button type="button" id="btnEliminarFotoPerfil" class="btn btn-link p-0 text-decoration-none d-none" style="font-size: 0.72rem; color: #ffccd5;" onclick="AdminDatosUI.eliminarFotoPerfil()" title="Eliminar foto de perfil">
+                                        <button type="button" id="btnEliminarFotoPerfil" class="btn btn-link p-0 text-decoration-none d-none" style="font-size: 0.72rem; color: #5b21b6;" onclick="AdminDatosUI.eliminarFotoPerfil()" title="Eliminar foto de perfil">
                                             <i class="fa-solid fa-trash-can me-1"></i>Eliminar foto
                                         </button>
                                     </div>
@@ -2202,6 +2259,16 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                         <div class="admin-btn-left">
                                             <i class="fa-solid fa-house menu-icon"></i>
                                             <span class="menu-label">Inicio</span>
+                                        </div>
+                                        <i class="fa-solid fa-chevron-right menu-chevron"></i>
+                                    </button>
+                                </li>
+                                <!-- CREAR USUARIA (EXCLUSIVO ADMINISTRADORA PRINCIPAL, DEBAJO DE INICIO) -->
+                                <li class="admin-menu-item<?= $esAdminPrincipalInicial ? '' : ' d-none' ?>" id="menuItemCrearUsuario">
+                                    <button type="button" class="admin-menu-btn" data-cat="usuarios" onclick="AdminMenuDashboard.seleccionar('usuarios')">
+                                        <div class="admin-btn-left">
+                                            <i class="fa-solid fa-user-plus menu-icon"></i>
+                                            <span class="menu-label">Crear Usuaria</span>
                                         </div>
                                         <i class="fa-solid fa-chevron-right menu-chevron"></i>
                                     </button>
@@ -2344,8 +2411,8 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                         <i class="fa-solid fa-chevron-right menu-chevron"></i>
                                     </button>
                                 </li>
-                                <!-- ACTUALIZACIÓN DE FUENTES Y METADATOS  -->
-                                <li class="admin-menu-item">
+                                <!-- ACTUALIZACIÓN DE FUENTES Y METADATOS -->
+                                <li class="admin-menu-item" id="menuItemFuentes">
                                     <button type="button" class="admin-menu-btn" data-cat="fuentes" onclick="AdminMenuDashboard.seleccionar('fuentes')">
                                         <div class="admin-btn-left">
                                             <i class="fa-solid fa-book-bookmark menu-icon"></i>
@@ -2354,8 +2421,8 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                         <i class="fa-solid fa-chevron-right menu-chevron"></i>
                                     </button>
                                 </li>
-                                <!-- LOGO DEL LOGIN Y FOTO DE PERFIL -->
-                                <li class="admin-menu-item">
+                                <!-- LOGO DEL LOGIN (EXCLUSIVO ADMINISTRADORA) -->
+                                <li class="admin-menu-item<?= ($esAdminPrincipalInicial || !$sesionValida) ? '' : ' d-none' ?>" id="menuItemApariencia">
                                     <button type="button" class="admin-menu-btn" data-cat="apariencia" onclick="AdminMenuDashboard.seleccionar('apariencia')">
                                         <div class="admin-btn-left">
                                             <i class="fa-solid fa-image menu-icon"></i>
@@ -2384,7 +2451,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                 </h4>
                             </div>
                             <div class="d-flex align-items-center gap-2">
-                                <div class="admin-topbar-quick-actions d-flex align-items-center gap-2" id="adminQuickActionsGroup">
+                                <div class="admin-topbar-quick-actions d-flex align-items-center gap-2 d-none" id="adminQuickActionsGroup">
                                     <button type="button" class="btn-topbar-action" onclick="AdminDatosUI.deshacerCambioPrevio()" title="Deshacer último cambio">
                                         <i class="fa-solid fa-rotate-left"></i> Deshacer
                                     </button>
@@ -2444,9 +2511,9 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                         <div style="width: 76px; height: 76px; border-radius: 50%; background: #fce4ec; display: flex; align-items: center; justify-content: center; margin-bottom: 1.5rem; box-shadow: 0 4px 14px rgba(225, 29, 72, 0.15);">
                                             <i class="fa-solid fa-house" style="font-size: 2.2rem; color: #c2185b;"></i>
                                         </div>
-                                        <h4 class="fw-bold text-dark mb-2">Panel de Administración General</h4>
+                                        <h4 class="fw-bold text-dark mb-2" id="adminInicioTitulo"><?= htmlspecialchars($sesionValida && !empty($_SESSION['admin_nombre']) ? ($esAdminPrincipalInicial ? 'Panel de Administración General' : 'Portal de ' . (string)$_SESSION['admin_nombre']) : 'Panel de Administración General', ENT_QUOTES, 'UTF-8') ?></h4>
                                         <p class="text-muted fs-6 mb-0" style="max-width: 580px; line-height: 1.6;">
-                                            Bienvenida, Soledad Venegas. Selecciona una categoría del menú lateral para consultar o editar la información oficial en tiempo real.
+                                            Bienvenida, <span id="adminInicioSaludoNombre"><?= htmlspecialchars($sesionValida && !empty($_SESSION['admin_nombre']) ? (string)$_SESSION['admin_nombre'] : 'Soledad Venegas', ENT_QUOTES, 'UTF-8') ?></span>. Selecciona una categoría del menú lateral para consultar o editar la información oficial en tiempo real.
                                         </p>
                                     </div>
                                 </div>
@@ -4450,7 +4517,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                 <div class="mb-2">
                                                     <label class="form-label small fw-bold text-muted mb-1">Nueva contraseña:</label>
                                                     <div class="input-group input-group-sm">
-                                                        <input type="password" id="inputResetNuevaPass" class="form-control" placeholder="Mínimo 10 caracteres" oninput="AdminDatosUI.validarRequisitosInput(this.value); AdminDatosUI.validarCoincidenciaPassword();" autocomplete="new-password">
+                                                        <input type="text" id="inputResetNuevaPass" class="form-control pass-masked-input" data-masked-pass="true" data-no-copy-paste="true" placeholder="Mínimo 10 caracteres" oninput="AdminDatosUI.validarRequisitosInput(this.value); AdminDatosUI.validarCoincidenciaPassword();" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true">
                                                         <button type="button" class="btn btn-outline-secondary" onclick="AdminDatosUI.alternarVisibilidadPassword('inputResetNuevaPass', 'toggleResetNewIcon')">
                                                             <i class="fa-solid fa-eye" id="toggleResetNewIcon"></i>
                                                         </button>
@@ -4472,7 +4539,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                         <span id="badgeCoincidenciaPass" class="badge bg-light text-muted border d-none" style="font-size: 0.70rem;"></span>
                                                     </label>
                                                     <div class="input-group input-group-sm">
-                                                        <input type="password" id="inputResetConfirmPass" class="form-control" placeholder="Repite la nueva contraseña" oninput="AdminDatosUI.validarCoincidenciaPassword()" autocomplete="new-password">
+                                                        <input type="text" id="inputResetConfirmPass" class="form-control pass-masked-input" data-masked-pass="true" data-no-copy-paste="true" placeholder="Repite la nueva contraseña" oninput="AdminDatosUI.validarCoincidenciaPassword()" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true">
                                                         <button type="button" class="btn btn-outline-secondary" onclick="AdminDatosUI.alternarVisibilidadPassword('inputResetConfirmPass', 'toggleResetConfirmIcon')">
                                                             <i class="fa-solid fa-eye" id="toggleResetConfirmIcon"></i>
                                                         </button>
@@ -4524,6 +4591,200 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                 <div id="listaLogsSeguridadAdmin" class="table-responsive" style="max-height: 280px;">
                                                     <div class="text-center text-muted small py-3">Cargando bitácora de seguridad...</div>
                                                 </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- VISTA: CREAR USUARIA Y USUARIAS REGISTRADAS (EXCLUSIVO ADMINISTRADORA PRINCIPAL) -->
+                                <div id="adminView_usuarios" class="admin-form-box d-none">
+                                    <input type="hidden" id="inputUsuarioCorreoAdmin" value="">
+
+                                    <!-- TARJETA 1: CREAR USUARIA -->
+                                    <div class="usr-panel-card" id="cardCrearUsuariaForm">
+                                        <div class="usr-header-banner">
+                                            <div class="usr-header-left">
+                                                <div class="usr-header-icon">
+                                                    <i class="fa-solid fa-user-plus"></i>
+                                                </div>
+                                                <div>
+                                                    <h5 class="usr-header-title">Crear Usuaria</h5>
+                                                    <p class="usr-header-sub">Registra una nueva usuaria en la plataforma.</p>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="p-4">
+                                            <div class="row g-4">
+                                                <!-- COLUMNA IZQUIERDA: INFORMACIÓN DE LA USUARIA -->
+                                                <div class="col-12 col-lg-6">
+                                                    <div class="usr-section-pill">
+                                                        <i class="fa-solid fa-user-pen"></i>
+                                                        <span>Información de la Usuaria</span>
+                                                    </div>
+
+                                                    <div class="mb-3">
+                                                        <label class="form-label small fw-bold text-dark mb-1" for="inputNuevoUsuarioNombre">Nombre completo <span class="text-danger">*</span></label>
+                                                        <div class="input-group usr-input-group">
+                                                            <span class="input-group-text"><i class="fa-solid fa-user"></i></span>
+                                                            <input type="text" id="inputNuevoUsuarioNombre" class="form-control" maxlength="100" placeholder="Ej. María López" autocomplete="off">
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="mb-3">
+                                                        <label class="form-label small fw-bold text-dark mb-1" for="inputNuevoUsuarioUsername">Nombre de usuario <span class="text-danger">*</span></label>
+                                                        <div class="input-group usr-input-group">
+                                                            <span class="input-group-text"><i class="fa-solid fa-at"></i></span>
+                                                            <input type="text" id="inputNuevoUsuarioUsername" class="form-control" maxlength="50" placeholder="Ej. maria.lopez" autocomplete="off">
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="mb-3">
+                                                        <label class="form-label small fw-bold text-dark mb-1" for="inputNuevoUsuarioCorreo">Correo electrónico <span class="text-danger">*</span></label>
+                                                        <div class="input-group usr-input-group">
+                                                            <span class="input-group-text"><i class="fa-solid fa-envelope"></i></span>
+                                                            <input type="email" id="inputNuevoUsuarioCorreo" class="form-control" maxlength="150" placeholder="usuaria@ejemplo.com" autocomplete="off">
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="mb-2">
+                                                        <div class="d-flex justify-content-between align-items-center mb-1">
+                                                            <label class="form-label small fw-bold text-dark mb-0" for="inputNuevoUsuarioPass">Contraseña temporal <span class="text-danger">*</span></label>
+                                                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold" style="color: #6d28d9; font-size: 0.76rem;" onclick="AdminDatosUI.generarPasswordTemporalEnFormulario()" title="Generar otra contraseña numérica aleatoria">
+                                                                <i class="fa-solid fa-wand-magic-sparkles me-1"></i>Generar aleatoria
+                                                            </button>
+                                                        </div>
+                                                        <div class="input-group usr-input-group">
+                                                            <span class="input-group-text"><i class="fa-solid fa-lock"></i></span>
+                                                            <input type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" data-solo-enteros="true" id="inputNuevoUsuarioPass" class="form-control fw-semibold" placeholder="Ej. 482915" autocomplete="off" data-lpignore="true" data-1p-ignore="true" oninput="AdminDatosUI.validarFormularioNuevoUsuario()">
+                                                            <button type="button" class="btn btn-outline-secondary" style="border-color: #e2d8f0;" onclick="AdminDatosUI.alternarVisibilidadInput('inputNuevoUsuarioPass', 'icoNuevoUsuarioPass')" aria-label="Mostrar u ocultar contraseña">
+                                                                <i class="fa-regular fa-eye-slash" id="icoNuevoUsuarioPass"></i>
+                                                            </button>
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="small text-muted mb-3 ps-1" id="usrRuleNumericHint" style="font-size: 0.73rem;">
+                                                        <i class="fa-solid fa-hashtag me-1" style="color: #7c3aed;"></i>6 dígitos numéricos. Se envía al correo al guardar.
+                                                    </div>
+
+                                                    <div class="mb-0">
+                                                        <label class="form-label small fw-bold text-dark mb-1" for="inputNuevoUsuarioPassConfirm">Confirmar contraseña <span class="text-danger">*</span></label>
+                                                        <div class="input-group usr-input-group">
+                                                            <span class="input-group-text"><i class="fa-solid fa-lock"></i></span>
+                                                            <input type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" data-solo-enteros="true" id="inputNuevoUsuarioPassConfirm" class="form-control fw-semibold" placeholder="Repite los 6 dígitos" autocomplete="off" data-lpignore="true" data-1p-ignore="true" oninput="AdminDatosUI.validarFormularioNuevoUsuario()">
+                                                            <button type="button" class="btn btn-outline-secondary" style="border-color: #e2d8f0;" onclick="AdminDatosUI.alternarVisibilidadInput('inputNuevoUsuarioPassConfirm', 'icoNuevoUsuarioPassConfirm')" aria-label="Mostrar u ocultar confirmación">
+                                                                <i class="fa-regular fa-eye-slash" id="icoNuevoUsuarioPassConfirm"></i>
+                                                            </button>
+                                                        </div>
+                                                        <div id="usrPassMatchMsg" class="small mt-1 d-none" style="font-size: 0.74rem;"></div>
+                                                    </div>
+                                                </div>
+
+                                                <!-- COLUMNA DERECHA: ROL Y PERMISOS -->
+                                                <div class="col-12 col-lg-6">
+                                                    <div class="usr-section-pill">
+                                                        <i class="fa-solid fa-shield-check"></i>
+                                                        <span>Rol y Permisos</span>
+                                                    </div>
+
+                                                    <div class="mb-3">
+                                                        <label class="form-label small fw-bold text-dark mb-1" for="selectNuevoUsuarioRol">Rol de la usuaria <span class="text-danger">*</span></label>
+                                                        <div class="input-group usr-input-group">
+                                                            <span class="input-group-text"><i class="fa-solid fa-users"></i></span>
+                                                            <select id="selectNuevoUsuarioRol" class="form-select fw-semibold">
+                                                                <option value="Colaboradora" selected>Colaboradora</option>
+                                                                <option value="Capturista">Capturista</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="mb-3">
+                                                        <label class="form-label small fw-bold text-dark mb-1 d-block">Estado de la cuenta</label>
+                                                        <div class="form-check form-switch usr-switch d-flex align-items-center gap-2 ps-5">
+                                                            <input class="form-check-input" type="checkbox" role="switch" id="inputNuevoUsuarioActivo" checked>
+                                                            <label class="form-check-label small fw-semibold text-dark" for="inputNuevoUsuarioActivo">Cuenta activa</label>
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="usr-info-box mb-3">
+                                                        <i class="fa-solid fa-circle-info"></i>
+                                                        <div>
+                                                            Puede administrar las categorías asignadas, cambiar su foto de perfil y actualizar su contraseña temporal al ingresar.
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 px-2 py-2 rounded-3" style="background: #faf7ff; border: 1px solid #ede5f8; font-size: 0.78rem;">
+                                                        <span class="text-muted">Cupo disponible:</span>
+                                                        <span class="fw-bold" style="color: #5b21b6;" id="badgeCupoUsuarias">0 / 4 usuarias</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div id="msgCrearUsuarioAdmin" class="small mt-3 mb-0 d-none"></div>
+
+                                            <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+                                                <button type="button" class="btn usr-btn-cancel" onclick="AdminDatosUI.cancelarFormularioUsuario()">
+                                                    <i class="fa-solid fa-xmark me-1"></i> Cancelar
+                                                </button>
+                                                <button type="button" id="btnCrearUsuarioAdmin" class="btn usr-btn-primary" onclick="AdminDatosUI.crearNuevoUsuarioAdmin()">
+                                                    <i class="fa-solid fa-floppy-disk me-1"></i> Guardar Usuaria
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- TARJETA 2: USUARIAS REGISTRADAS (DISEÑO CAP 4) -->
+                                    <div class="usr-panel-card mb-0">
+                                        <div class="usr-header-banner">
+                                            <div class="usr-header-left">
+                                                <div class="usr-header-icon">
+                                                    <i class="fa-solid fa-users"></i>
+                                                </div>
+                                                <div>
+                                                    <h5 class="usr-header-title">Usuarias Registradas</h5>
+                                                    <p class="usr-header-sub">Límite máximo: 4 usuarias.</p>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="p-4">
+                                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                                                <button type="button" id="btnNuevaUsuariaScroll" class="btn usr-btn-primary" onclick="AdminDatosUI.enfocarFormularioUsuaria()">
+                                                    <i class="fa-solid fa-user-plus me-1"></i> Nueva Usuaria
+                                                </button>
+
+                                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                                    <div class="input-group input-group-sm usr-input-group" style="width: 230px;">
+                                                        <span class="input-group-text"><i class="fa-solid fa-magnifying-glass"></i></span>
+                                                        <input type="text" id="inputBuscarUsuariaAdmin" class="form-control" placeholder="Buscar usuaria..." oninput="AdminDatosUI.filtrarTablaUsuariosAdmin(this.value)">
+                                                    </div>
+                                                    <button type="button" class="btn btn-sm usr-btn-cancel" onclick="AdminDatosUI.cargarUsuariosAdmin()" title="Actualizar lista">
+                                                        <i class="fa-solid fa-rotate"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            <div id="confirmEliminarUsuariaBanner" class="d-none mb-2 py-2 px-3 rounded-3 border d-flex justify-content-between align-items-center gap-2" style="background: #fdf2f7; border-color: #f8bbd0 !important; max-width: 360px;">
+                                                <span class="small fw-semibold text-dark">
+                                                    <i class="fa-solid fa-trash-can text-danger me-1"></i>¿Eliminar usuaria?
+                                                </span>
+                                                <div class="d-flex gap-1">
+                                                    <button type="button" id="btnConfirmarEliminarUsuaria" class="btn btn-sm btn-danger rounded-pill px-3 py-0 fw-bold" style="font-size: 0.78rem;" onclick="AdminDatosUI.confirmarEliminarUsuarioAdmin()">Aceptar</button>
+                                                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-0" style="font-size: 0.78rem;" onclick="AdminDatosUI.cancelarEliminarUsuarioAdmin()">Cancelar</button>
+                                                </div>
+                                            </div>
+
+                                            <div id="msgListaUsuariosAdmin" class="small mb-2 d-none"></div>
+
+                                            <div class="usr-table-wrap">
+                                                <div id="listaUsuariosAdmin" class="table-responsive">
+                                                    <div class="text-center text-muted small py-4">Cargando usuarias...</div>
+                                                </div>
+                                            </div>
+
+                                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3 small text-muted" id="footerUsuariasAdmin">
+                                                <span id="contadorUsuariasAdmin">Mostrando 0 usuarias</span>
+                                                <span id="cupoFooterUsuariasAdmin" class="fw-semibold" style="color: #5b21b6;">Cupo: 0 / 4 usuarias</span>
                                             </div>
                                         </div>
                                     </div>
@@ -4686,6 +4947,12 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                     titulo: 'Logo del Login',
                     sub: 'Personaliza el logotipo que aparece en la pantalla de inicio de sesión'
                 },
+                usuarios: {
+                    label: '<i class="fa-solid fa-user-plus me-2"></i>CREAR USUARIA',
+                    clase: 'recuadro-nacional',
+                    titulo: 'Crear Usuaria',
+                    sub: 'Gestión de usuarias autorizadas'
+                },
                 seguridad: {
                     label: '<i class="fa-solid fa-shield-halved me-2"></i>SEGURIDAD DE CUENTA',
                     clase: 'recuadro-nacional',
@@ -4701,9 +4968,13 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
 
             seleccionar(cat) {
                 if (!cat) cat = 'inicio';
+                const esAdminP = Boolean(window.AdminDatosUI && window.AdminDatosUI._esAdminPrincipal);
+                if ((cat === 'usuarios' || cat === 'apariencia') && !esAdminP) {
+                    cat = 'inicio';
+                }
                 const categoriaDisponible = Array.from(
                     document.querySelectorAll('#adminSidebarMenu .admin-menu-btn')
-                ).some(btn => btn.dataset.cat === cat);
+                ).some(btn => btn.dataset.cat === cat && !btn.closest('.admin-menu-item')?.classList.contains('d-none'));
                 if (!categoriaDisponible) cat = 'inicio';
                 this.categoriaActiva = cat;
                 sessionStorage.setItem('plataforma_admin_categoria', cat);
@@ -4712,7 +4983,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                     btn.classList.toggle('active', btn.dataset.cat === cat);
                 });
 
-                const vistas = ['inicio', 'nacional', 'estatal', 'atendidas', 'psicologia', 'juicios', 'feminicidios', 'talleres', 'proyectos', 'salud', 'educacion', 'vivienda', 'ingreso', 'lenguas', 'violencia', 'ciberacoso', 'fuentes', 'apariencia', 'seguridad'];
+                const vistas = ['inicio', 'nacional', 'estatal', 'atendidas', 'psicologia', 'juicios', 'feminicidios', 'talleres', 'proyectos', 'salud', 'educacion', 'vivienda', 'ingreso', 'lenguas', 'violencia', 'ciberacoso', 'fuentes', 'apariencia', 'usuarios', 'seguridad'];
                 vistas.forEach(v => {
                     const el = document.getElementById('adminView_' + v);
                    if (el) el.classList.toggle('d-none', v !== cat);
@@ -4724,10 +4995,10 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                 const confirmBanner = document.getElementById('adminConfirmBanner');
                 if (confirmBanner) confirmBanner.classList.add('d-none');
                 
-                // En INICIO, APARIENCIA y SEGURIDAD: ocultar KPIs y los botones Deshacer, Respaldar, Restablecer
-                const ocultarAcciones = (cat === 'inicio' || cat === 'seguridad' || cat === 'apariencia');
+                // En INICIO, APARIENCIA, USUARIOS y SEGURIDAD: ocultar KPIs y los botones Deshacer, Respaldar, Restablecer
+                const ocultarAcciones = (cat === 'inicio' || cat === 'seguridad' || cat === 'apariencia' || cat === 'usuarios');
                 if (kpiRow) kpiRow.classList.toggle('d-none', ocultarAcciones);
-                if (recuadroWrap) recuadroWrap.classList.toggle('d-none', cat === 'inicio');
+                if (recuadroWrap) recuadroWrap.classList.toggle('d-none', cat === 'inicio' || cat === 'usuarios');
                 if (quickActions) quickActions.classList.toggle('d-none', ocultarAcciones);
 
                 const pantallaDetalle = document.getElementById('adminPantallaDetalle');
@@ -4747,7 +5018,14 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
 
                 const wTitle = document.getElementById('adminWorkspaceTitle');
                 const wSub = document.getElementById('adminWorkspaceSubtitle');
-                if (wTitle && meta) wTitle.textContent = meta.titulo;
+                if (wTitle && meta) {
+                    if (cat === 'inicio' && window.AdminDatosUI && window.AdminDatosUI._sesionServidorActiva) {
+                        const nomActivo = window.AdminDatosUI._nombreServidor || 'Soledad Venegas';
+                        wTitle.textContent = esAdminP ? 'Panel de Administración General' : `Portal de ${nomActivo}`;
+                    } else {
+                        wTitle.textContent = meta.titulo;
+                    }
+                }
                 if (wSub && meta) wSub.textContent = meta.sub || 'Sincronización en tiempo real para Mapas Geoespaciales, Gráficas y Métricas';
 
                 if (window.AdminDatosUI && typeof window.AdminDatosUI.abrirCategoria === 'function' && cat !== 'inicio') {
@@ -4879,6 +5157,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                 });
             }
         };
+        window.AdminMenuDashboard = AdminMenuDashboard;
 
         ['inputAdminPobTotal', 'inputAdminMujeres', 'inputAdminHombres'].forEach(id => {
             document.getElementById(id)?.addEventListener('input', () => AdminMenuDashboard.actualizarKpis('nacional'));
@@ -4911,9 +5190,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                 });
                 modalAdminEl.addEventListener('shown.bs.modal', () => {
                     const catGuardada = sessionStorage.getItem('plataforma_admin_categoria') || 'inicio';
-                    if (AdminMenuDashboard.categoriaActiva !== catGuardada) {
-                        AdminMenuDashboard.seleccionar(catGuardada);
-                    }
+                    AdminMenuDashboard.seleccionar(catGuardada);
                 });
                 modalAdminEl.addEventListener('hidden.bs.modal', () => {
                     sessionStorage.setItem('plataforma_admin_modal_abierto', 'false');
