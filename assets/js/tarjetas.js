@@ -41,6 +41,42 @@
                 afterDatasetUpdate: ajustarBarrasMinimas,
                 beforeDatasetDraw: ajustarBarrasMinimas
             });
+            Chart.register({
+                id: 'evitarSolapamientoLeyendaValores',
+                beforeInit: function(chart) {
+                    const legendOpts = chart.options && chart.options.plugins && chart.options.plugins.legend;
+                    const posicion = (legendOpts && legendOpts.position) || 'top';
+                    const mostrarLeyenda = !legendOpts || legendOpts.display !== false;
+                    if (mostrarLeyenda && posicion === 'top' && chart.legend && typeof chart.legend.fit === 'function') {
+                        const origFit = chart.legend.fit;
+                        chart.legend.fit = function() {
+                            origFit.call(this);
+                            this.height += 24;
+                        };
+                    }
+                },
+                beforeUpdate: function(chart) {
+                    const tipo = chart.config && chart.config.type;
+                    if (tipo !== 'bar' && tipo !== 'line') return;
+                    const scales = chart.options && chart.options.scales;
+                    if (!scales) return;
+                    const esHorizontal = chart.options.indexAxis === 'y';
+                    const ejeValores = esHorizontal ? scales.x : scales.y;
+                    if (ejeValores && ejeValores.grace === undefined && ejeValores.max === undefined) {
+                        ejeValores.grace = esHorizontal ? '14%' : '18%';
+                    }
+                    if (!esHorizontal) {
+                        if (!chart.options.layout) chart.options.layout = {};
+                        if (!chart.options.layout.padding || typeof chart.options.layout.padding !== 'object') {
+                            const pad = Number(chart.options.layout.padding) || 0;
+                            chart.options.layout.padding = { top: pad, right: pad, bottom: pad, left: pad };
+                        }
+                        if ((chart.options.layout.padding.top || 0) < 26) {
+                            chart.options.layout.padding.top = 26;
+                        }
+                    }
+                }
+            });
         } catch(e) {}
     }
 
@@ -259,10 +295,10 @@ analisis:"El acceso a la justicia no debería ser un privilegio. En GESMujer aco
     // RENDERIZADO DEL MODAL TEMÁTICO (6 DIMENSIONES INSTITUCIONALES: MENSUAL Y ANUAL)
     function renderizarModalTematico(nombreTema, data) {
         if (window.GESMujerInstitucional && window.GESMujerInstitucional.esDimensionInstitucional(nombreTema)) {
-            window.GESMujerInstitucional.renderizarPublico(nombreTema);
-            window.GESMujerInstitucional.sincronizarDesdeServidor(false).then(() => {
-                if (window.temaActual === nombreTema) {
-                    window.GESMujerInstitucional.renderizarPublico(nombreTema);
+            window.GESMujerInstitucional.renderizarPublico(nombreTema, false);
+            window.GESMujerInstitucional.sincronizarDesdeServidor(false).then((huboCambios) => {
+                if (huboCambios && window.temaActual === nombreTema) {
+                    window.GESMujerInstitucional.renderizarPublico(nombreTema, true);
                 }
             }).catch(() => {});
             return;
@@ -3727,50 +3763,23 @@ function renderizarDesocupacionOaxaca() {
         const esDimensionCISGES = ['atendidas', 'psicologia', 'juicios', 'feminicidios', 'talleres', 'proyectos'].indexOf(nombreTema) !== -1;
 
         if (nombreTema === 'salud') {
-            if (layoutSalud) {
-                layoutSalud.classList.remove("d-none");
-                renderizarSaludINEGI();
-            }
+            if (layoutSalud) layoutSalud.classList.remove("d-none");
         } else if (nombreTema === 'educacion') {
-            if (layoutEducacion) {
-                layoutEducacion.classList.remove("d-none");
-                renderizarEducacionINEGI();
-            }
+            if (layoutEducacion) layoutEducacion.classList.remove("d-none");
         } else if (nombreTema === 'vivienda') {
-            if (layoutVivienda) {
-                layoutVivienda.classList.remove("d-none");
-                renderizarViviendaINEGI();
-            }
+            if (layoutVivienda) layoutVivienda.classList.remove("d-none");
         } else if (nombreTema === 'ingreso') {
-            if (layoutIngreso) {
-                layoutIngreso.classList.remove("d-none");
-                renderizarIngresoINEGI();
-            }
+            if (layoutIngreso) layoutIngreso.classList.remove("d-none");
         } else if (nombreTema === 'lenguas') {
-            if (layoutLenguas) {
-                layoutLenguas.classList.remove("d-none");
-                renderizarLenguasINEGI();
-            }
+            if (layoutLenguas) layoutLenguas.classList.remove("d-none");
         } else if (nombreTema === 'violencia') {
-            if (layoutViolencia) {
-                layoutViolencia.classList.remove("d-none");
-                renderizarViolenciaINEGI();
-            }
+            if (layoutViolencia) layoutViolencia.classList.remove("d-none");
         } else if (nombreTema === 'ciberacoso') {
-            if (layoutCiberacoso) {
-                layoutCiberacoso.classList.remove("d-none");
-                renderizarCiberacosoINEGI();
-            }
+            if (layoutCiberacoso) layoutCiberacoso.classList.remove("d-none");
         } else if (nombreTema === 'sustentable') {
-            if (layoutSustentable) {
-                layoutSustentable.classList.remove("d-none");
-                renderizarSustentableSIODS();
-            }
+            if (layoutSustentable) layoutSustentable.classList.remove("d-none");
         } else if (esDimensionCISGES) {
-            if (layoutStd) {
-                layoutStd.classList.remove("d-none");
-                renderizarModalTematico(nombreTema, data);
-            }
+            if (layoutStd) layoutStd.classList.remove("d-none");
         }
 
         if (footerTematico) {
@@ -3806,14 +3815,14 @@ function renderizarDesocupacionOaxaca() {
                     renderizarEducacionINEGI();
                 } else if (nombreTema === 'salud' && typeof renderizarSaludINEGI === 'function') {
                     renderizarSaludINEGI();
-                } else if (esDimensionCISGES && window.GESMujerInstitucional) {
-                    window.GESMujerInstitucional.renderizarPublico(nombreTema);
+                } else if (esDimensionCISGES) {
+                    renderizarModalTematico(nombreTema, data);
                 }
             };
             if (esRecargaRapida) {
-                requestAnimationFrame(ejecutarRenderTema);
+                ejecutarRenderTema();
             } else {
-                setTimeout(ejecutarRenderTema, 60);
+                requestAnimationFrame(ejecutarRenderTema);
             }
         }
     }

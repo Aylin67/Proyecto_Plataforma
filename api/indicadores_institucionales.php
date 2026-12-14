@@ -310,4 +310,108 @@ if ($action === 'save_month') {
     }
 }
 
+if ($action === 'reset_dimension') {
+    $subcatsValidas = array_keys($catalogo[$dimension]['subcategorias']);
+    $defaultsMes = $catalogo[$dimension]['defaults_2026_mes'] ?? [];
+    $anioBase = max(2026, (int)date('Y'));
+    $mesBase = (int)date('n');
+
+    try {
+        $pdo->beginTransaction();
+        $stmtDel = $pdo->prepare("DELETE FROM indicadores_mensuales WHERE dimension_id = :dim");
+        $stmtDel->execute([':dim' => $dimensionId]);
+
+        $sumaDefaults = array_sum(array_map('intval', $defaultsMes));
+        if ($sumaDefaults > 0) {
+            $stmtIns = $pdo->prepare("
+                INSERT INTO indicadores_mensuales (dimension_id, anio, mes, subcategoria, valor, actualizado_por, actualizado_en)
+                VALUES (:dim, :anio, :mes, :sub, :val, :admin, NOW())
+            ");
+            foreach ($subcatsValidas as $sub) {
+                $stmtIns->execute([
+                    ':dim'   => $dimensionId,
+                    ':anio'  => $anioBase,
+                    ':mes'   => $mesBase,
+                    ':sub'   => $sub,
+                    ':val'   => max(0, (int)($defaultsMes[$sub] ?? 0)),
+                    ':admin' => $adminId,
+                ]);
+            }
+        }
+
+        $pdo->commit();
+        registrarLogSeguridad($pdo, $adminId, 'INDICADOR_RESTABLECIDO', "Se restableció la dimensión {$dimension} a sus valores originales.");
+
+        responderInstJson(200, [
+            'status'      => 'success',
+            'mensaje'     => 'Datos restablecidos correctamente.',
+            'dimensiones' => consultarTodosLosDatosInstitucionales($pdo),
+            'csrf_token'  => obtenerCsrfToken(),
+        ]);
+    } catch (Exception $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        error_log('Error restableciendo indicador institucional: ' . $e->getMessage());
+        responderInstJson(500, ['status' => 'error', 'mensaje' => 'Error interno al restablecer los datos.']);
+    }
+}
+
+if ($action === 'restore_dimension') {
+    $registros = $payload['registros'] ?? null;
+    if (!is_array($registros)) {
+        responderInstJson(400, ['status' => 'error', 'mensaje' => 'Formato de respaldo inválido.']);
+    }
+
+    $subcatsValidas = array_keys($catalogo[$dimension]['subcategorias']);
+    try {
+        $pdo->beginTransaction();
+        $stmtDel = $pdo->prepare("DELETE FROM indicadores_mensuales WHERE dimension_id = :dim");
+        $stmtDel->execute([':dim' => $dimensionId]);
+
+        $stmtIns = $pdo->prepare("
+            INSERT INTO indicadores_mensuales (dimension_id, anio, mes, subcategoria, valor, actualizado_por, actualizado_en)
+            VALUES (:dim, :anio, :mes, :sub, :val, :admin, NOW())
+            ON DUPLICATE KEY UPDATE
+                valor = VALUES(valor),
+                actualizado_por = VALUES(actualizado_por),
+                actualizado_en = NOW()
+        ");
+
+        foreach ($registros as $anioKey => $mesesData) {
+            $anioNum = (int)$anioKey;
+            if ($anioNum < 2000 || $anioNum > 2100 || !is_array($mesesData)) continue;
+            foreach ($mesesData as $mesKey => $valsData) {
+                $mesNum = (int)$mesKey;
+                if ($mesNum < 0 || $mesNum > 12 || !is_array($valsData)) continue;
+                foreach ($subcatsValidas as $sub) {
+                    if (!array_key_exists($sub, $valsData)) continue;
+                    $valNum = (int)$valsData[$sub];
+                    if ($valNum < 0) continue;
+                    $stmtIns->execute([
+                        ':dim'   => $dimensionId,
+                        ':anio'  => $anioNum,
+                        ':mes'   => $mesNum,
+                        ':sub'   => $sub,
+                        ':val'   => $valNum,
+                        ':admin' => $adminId,
+                    ]);
+                }
+            }
+        }
+
+        $pdo->commit();
+        registrarLogSeguridad($pdo, $adminId, 'INDICADOR_RESTAURADO', "Se restauró la versión previa de {$dimension}.");
+
+        responderInstJson(200, [
+            'status'      => 'success',
+            'mensaje'     => 'Versión previa restaurada correctamente.',
+            'dimensiones' => consultarTodosLosDatosInstitucionales($pdo),
+            'csrf_token'  => obtenerCsrfToken(),
+        ]);
+    } catch (Exception $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        error_log('Error restaurando indicador institucional: ' . $e->getMessage());
+        responderInstJson(500, ['status' => 'error', 'mensaje' => 'Error interno al restaurar la versión previa.']);
+    }
+}
+
 responderInstJson(400, ['status' => 'error', 'mensaje' => 'Acción no reconocida.']);

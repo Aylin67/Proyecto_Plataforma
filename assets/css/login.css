@@ -112,6 +112,15 @@ body.login-page {
     display: block;
 }
 
+.avatar-circle.is-custom-logo {
+    padding: 0 !important;
+}
+
+.avatar-circle.is-custom-logo .avatar-logo-img {
+    object-fit: cover;
+    object-position: center;
+}
+
 .avatar-brand-name {
     font-family: 'Montserrat', 'Inter', sans-serif;
     font-size: 0.92rem;

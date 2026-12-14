@@ -44,17 +44,9 @@ $httpHostActual = strtolower(preg_replace('/:\d+$/', '', (string)($_SERVER['HTTP
 $esEntornoLocal = in_array($httpHostActual, ['localhost', '127.0.0.1', '::1', '[::1]'], true);
 
 try {
-    // Intento 1: conexión con credenciales del servidor real (hosting)
-    $pdo = new PDO(
-        "mysql:host=$host;dbname=$dbname;charset=utf8mb4",
-        $usuario,
-        $password,
-        $opcionesPdo
-    );
-} catch (PDOException $e) {
     if ($esEntornoLocal) {
         try {
-            // Intento 2 (solo en entorno local XAMPP): conexión con usuario root sin contraseña
+            // Entorno local (XAMPP): conexión directa sin esperar fallo del host remoto
             $pdo = new PDO(
                 "mysql:host=$hostLocal;dbname=$dbname;charset=utf8mb4",
                 $usuarioLocal,
@@ -62,23 +54,30 @@ try {
                 $opcionesPdo
             );
         } catch (PDOException $eLocal) {
-            error_log('Error de conexión BD GESMujer (hosting y local): ' . $eLocal->getMessage());
-            http_response_code(500);
-            header('Content-Type: application/json; charset=utf-8');
-            echo json_encode([
-                'status'  => 'error',
-                'mensaje' => 'Error interno de conexión con la base de datos.'
-            ]);
-            exit;
+            // Respaldo: probar con credenciales configuradas en api/config.php
+            $pdo = new PDO(
+                "mysql:host=$host;dbname=$dbname;charset=utf8mb4",
+                $usuario,
+                $password,
+                $opcionesPdo
+            );
         }
     } else {
-        error_log('Error de conexión BD GESMujer: ' . $e->getMessage());
-        http_response_code(500);
-        header('Content-Type: application/json; charset=utf-8');
-        echo json_encode([
-            'status'  => 'error',
-            'mensaje' => 'Error interno de conexión con la base de datos.'
-        ]);
-        exit;
+        // Servidor real (hosting): credenciales definidas en api/config.php
+        $pdo = new PDO(
+            "mysql:host=$host;dbname=$dbname;charset=utf8mb4",
+            $usuario,
+            $password,
+            $opcionesPdo
+        );
     }
+} catch (PDOException $e) {
+    error_log('Error de conexión BD GESMujer: ' . $e->getMessage());
+    http_response_code(500);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode([
+        'status'  => 'error',
+        'mensaje' => 'Error interno de conexión con la base de datos.'
+    ]);
+    exit;
 }

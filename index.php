@@ -6,9 +6,15 @@ bloquearSiEsBot(null, 'index.php', false, true);
 marcarInicioFormularioAuth();
 
 $sesionValida = false;
+$fotoPerfilInicial = '';
+$loginLogoInicial = '';
 if (!empty($_SESSION['admin_autenticado']) && $_SESSION['admin_autenticado'] === true) {
     require_once __DIR__ . '/api/conexion.php';
     $sesionValida = validarSesionYDispositivoActivo($pdo);
+    if ($sesionValida && !empty($_SESSION['admin_id'])) {
+        $fotoPerfilInicial = obtenerFotoPerfilAdmin($pdo, (int)$_SESSION['admin_id']) ?? '';
+        $loginLogoInicial = obtenerLogoLoginAdmin($pdo, (int)$_SESSION['admin_id']) ?? '';
+    }
 }
 
 $adminSesionInicial = [
@@ -16,6 +22,8 @@ $adminSesionInicial = [
     'usuario'     => $sesionValida ? (string)($_SESSION['admin_usuario'] ?? '') : '',
     'correo'      => $sesionValida ? (string)($_SESSION['admin_correo'] ?? '') : '',
     'nombre'      => $sesionValida ? (string)($_SESSION['admin_nombre'] ?? '') : '',
+    'foto_perfil' => $fotoPerfilInicial,
+    'login_logo'  => $loginLogoInicial,
     'csrf_token'  => obtenerCsrfToken(),
 ];
 $verTarjetas = @filemtime(__DIR__ . '/assets/js/tarjetas.js') ?: '1';
@@ -57,7 +65,6 @@ $verEstilos = @filemtime(__DIR__ . '/assets/css/estilos.css') ?: '20261202_ui_v4
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script defer src="assets/js/mexico_estados.js"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script defer src="assets/js/institucionales.js?v=<?= $verInstitucionales ?>"></script>
     <script defer src="assets/js/tarjetas.js?v=<?= $verTarjetas ?>"></script>
     <script defer src="assets/js/admin_datos.js?v=<?= $verAdminDatos ?>"></script>
@@ -371,12 +378,12 @@ $verEstilos = @filemtime(__DIR__ . '/assets/css/estilos.css') ?: '20261202_ui_v4
                 
                 <div class="modal-header modal-nacional-header">
                     <div class="d-flex align-items-center gap-3">
-                        <div class="modal-nacional-icon">
+                        <div class="modal-nacional-icon" id="modalTerritorialIcon">
                             <i class="fa-solid fa-earth-americas"></i>
                         </div>
                         <div>
                             <h5 class="modal-title fw-bold mb-0 text-white" id="modalNacionalLabel">
-                               POBLACION TOTAL EN MÉXICO
+                                POBLACIÓN TOTAL EN MÉXICO
                             </h5>
                             <small class="modal-header-subtitulo">INEGI</small>
                         </div>
@@ -385,18 +392,18 @@ $verEstilos = @filemtime(__DIR__ . '/assets/css/estilos.css') ?: '20261202_ui_v4
                 </div>
 
                 <div class="modal-body modal-nacional-body">
-                    <div class="row g-4 align-items-stretch">
+                    <!-- CONTENIDO VISTA NACIONAL -->
+                    <div id="contenidoTerritorialNacional" class="row g-4 align-items-stretch">
                         
                         <div class="col-12 col-xl-7 col-lg-6">
                             <div class="card modal-nacional-card">
                                 <div class="d-flex justify-content-between align-items-center mb-2">
                                     <h6 class="modal-nacional-titulo-seccion">
-                                    </i> Mapa de la  República Mexicana </i>
+                                        <i class="fa-solid fa-map me-1"></i> Mapa de la República Mexicana
                                     </h6>
-                                   
                                 </div>
                                 <p class="small text-muted mb-2">
-                                  Haz clic para consultar sus indicadores demográficos.
+                                    Haz clic para consultar sus indicadores demográficos.
                                 </p>
                                 
                                 <div id="mapaMexico"></div>
@@ -406,7 +413,7 @@ $verEstilos = @filemtime(__DIR__ . '/assets/css/estilos.css') ?: '20261202_ui_v4
                                 <div class="mt-3 pt-2 border-top">
                                     <div class="small fw-bold text-muted mb-2"><i class="fa-solid fa-arrows-left-right me-1"></i> Cambiar vista territorial:</div>
                                     <div class="d-flex flex-wrap gap-2">
-                                        <button class="btn btn-sm rounded-pill px-3 fw-bold" style="background:#f3e8f1;color:#4a154b;border:1px solid #682260;" onclick="bootstrap.Modal.getInstance(document.getElementById('modalNacional'))?.hide(); setTimeout(()=>cambiarAmbito('ESTATAL',null),300);">
+                                        <button type="button" class="btn btn-sm rounded-pill px-3 fw-bold" style="background:#f3e8f1;color:#4a154b;border:1px solid #682260;" onclick="cambiarAmbito('ESTATAL', null)">
                                             <i class="fa-solid fa-location-dot me-1"></i> Estatal
                                         </button>
                                     </div>
@@ -461,45 +468,22 @@ $verEstilos = @filemtime(__DIR__ . '/assets/css/estilos.css') ?: '20261202_ui_v4
                                 </div>
 
                                 <div class="mt-2 text-center" id="btnVolverMexicoWrap" style="display:none;">
-                                    <button class="btn btn-sm rounded-pill px-3 fw-bold" style="background:#f3e8f1;color:#4a154b;border:1px solid #682260;" onclick="mostrarDatosMexicoNacional()">
+                                    <button type="button" class="btn btn-sm rounded-pill px-3 fw-bold" style="background:#f3e8f1;color:#4a154b;border:1px solid #682260;" onclick="mostrarDatosMexicoNacional()">
                                         <i class="fa-solid fa-earth-americas me-1"></i> Ver datos de México
                                     </button>
+                                </div>
+
+                                <div class="mt-3 pt-3 border-top">
+                                    <a href="https://inegi.org.mx/app/tabulados/interactivos/?pxq=Poblacion_Poblacion_01_e60cd8cf-927f-4b94-823e-972457a12d4b&idrt=123&opc=t" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
+                                        <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7rem; color: #682260;"></i> Consultar fuente interactiva (INEGI)
+                                    </a>
                                 </div>
                             </div>
                         </div>
                     </div>
-                </div>
-                <div class="modal-footer bg-white px-4 py-3 border-top d-flex justify-content-end align-items-center">
-                    <button type="button" class="btn btn-danger rounded-pill px-4 fw-bold" data-bs-dismiss="modal">
-                        Cerrar <i class="fa-solid fa-arrow-down ms-1"></i>
-                    </button>
-                </div>
 
-            </div>
-        </div>
-    </div>
-
-    <div class="modal fade" id="modalEstatal" tabindex="-1" aria-labelledby="modalEstatalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-fullscreen">
-            <div class="modal-content border-0">
-                
-                <div class="modal-header modal-nacional-header">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="modal-nacional-icon">
-                            <i class="fa-solid fa-location-dot"></i>
-                        </div>
-                        <div>
-                            <h5 class="modal-title fw-bold mb-0 text-white" id="modalEstatalLabel">
-                                POBLACIÓN TOTAL EN OAXACA
-                            </h5>
-                            <small class="modal-header-subtitulo">INEGI</small>
-                        </div>
-                    </div>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-                </div>
-
-                <div class="modal-body modal-nacional-body">
-                    <div class="row g-4 align-items-stretch">
+                    <!-- CONTENIDO VISTA ESTATAL (OAXACA) -->
+                    <div id="contenidoTerritorialEstatal" class="row g-4 align-items-stretch d-none">
                         
                         <div class="col-12 col-xl-7 col-lg-6">
                             <div class="card modal-nacional-card">
@@ -518,13 +502,14 @@ $verEstilos = @filemtime(__DIR__ . '/assets/css/estilos.css') ?: '20261202_ui_v4
                                 <div class="mt-3 pt-2 border-top">
                                     <div class="small fw-bold text-muted mb-2"><i class="fa-solid fa-arrows-left-right me-1"></i> Cambiar vista territorial:</div>
                                     <div class="d-flex flex-wrap gap-2">
-                                        <button class="btn btn-sm rounded-pill px-3 fw-bold" style="background:#f3e8f1;color:#4a154b;border:1px solid #682260;" onclick="bootstrap.Modal.getInstance(document.getElementById('modalEstatal'))?.hide(); setTimeout(()=>cambiarAmbito('NACIONAL',null),300);">
+                                        <button type="button" class="btn btn-sm rounded-pill px-3 fw-bold" style="background:#f3e8f1;color:#4a154b;border:1px solid #682260;" onclick="cambiarAmbito('NACIONAL', null)">
                                             <i class="fa-solid fa-earth-americas me-1"></i> Nacional
                                         </button>
                                     </div>
                                 </div>
                             </div>
                         </div>
+
                         <div class="col-12 col-xl-5 col-lg-6">
                             <div class="card modal-nacional-card">
                                 <div class="row g-2 mb-3">
@@ -558,18 +543,34 @@ $verEstilos = @filemtime(__DIR__ . '/assets/css/estilos.css') ?: '20261202_ui_v4
                                     </div>
                                 </div>
 
-                                <div class="mb-3">
-                                    <div class="d-flex justify-content-between align-items-center mb-2"></div>
-                                </div>
                                 <div class="grafica-barras-contenedor">
                                     <canvas id="canvasEstatalModal"></canvas>
                                 </div>
+
+                                <div class="mt-3 pt-3 border-top">
+                                    <a href="https://inegi.org.mx/app/tabulados/interactivos/?pxq=Poblacion_Poblacion_01_e60cd8cf-927f-4b94-823e-972457a12d4b&idrt=123&opc=t" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
+                                        <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7rem; color: #8e24aa;"></i> Consultar fuente interactiva (INEGI)
+                                    </a>
+                                </div>
                             </div>
                         </div>
+                    </div>
 
+                    <!-- CUADRO DE CRÉDITOS Y FUENTES INEGI (FIJO PARA NACIONAL Y ESTATAL) -->
+                    <div class="card p-3 border-0 mt-4 mb-2 shadow-sm" data-fuente-cuadro="territorial" style="background-color: #6c757d; color: #ffffff; border-radius: 8px;">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <div>
+                                <div class="fw-bold mb-1" style="font-size: 0.85rem; letter-spacing: 0.5px;">Fuentes oficiales:</div>
+                                <div data-cuadro-linea="1" style="font-size: 0.8rem; line-height: 1.4;">
+                                    <a href="https://inegi.org.mx/app/tabulados/interactivos/?pxq=Poblacion_Poblacion_01_e60cd8cf-927f-4b94-823e-972457a12d4b&idrt=123&opc=t" target="_blank" rel="noopener noreferrer" class="text-white text-decoration-underline">1. INEGI. Población total por entidad federativa y grupo quinquenal de edad según sexo, serie de años censales de 1990 a 2020.</a>
+                                </div>
+                            </div>
+                            <div class="text-end" data-cuadro-derechos="true" style="font-size: 0.78rem; opacity: 0.95;">
+                                Derechos Reservados © INEGI
+                            </div>
+                        </div>
                     </div>
                 </div>
-
                 <div class="modal-footer bg-white px-4 py-3 border-top d-flex justify-content-end align-items-center">
                     <button type="button" class="btn btn-danger rounded-pill px-4 fw-bold" data-bs-dismiss="modal">
                         Cerrar <i class="fa-solid fa-arrow-down ms-1"></i>
@@ -1600,10 +1601,7 @@ La evolución en la inserción laboral de las mujeres en Oaxaca muestra cambios 
                                         </div>
                                         <small class="text-muted d-block mt-3" style="font-size: 0.74rem;">Fuente: INEGI. Censo de Población y Vivienda 2020. Tabulados del Cuestionario Ampliado (Etnicidad 2).</small>
                                         <div class="mt-4 pt-3 border-top d-flex flex-wrap gap-1">
-                                            <a href="https://www.inegi.org.mx/contenidos/programas/ccpv/2020/tabulados/ampliado/cpv2020_a_eum_05_etnicidad.xlsx" target="_blank" rel="noopener noreferrer" data-fuente-link="link_len_g3" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
-                                                <i class="fa-solid fa-file-excel text-success" style="font-size: 0.7rem;"></i> Tabulado Excel Etnicidad (INEGI)
-                                            </a>
-                                            <a href="https://www.inegi.org.mx/programas/ccpv/2020/#tabulados" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
+                                            <a href="https://www.inegi.org.mx/programas/ccpv/2020/#tabulados" target="_blank" rel="noopener noreferrer" data-fuente-link="link_len_g3" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
                                                 <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7rem; color: #7b1fa2;"></i> Portal Tabulados
                                             </a>
                                         </div>
@@ -1647,10 +1645,7 @@ La evolución en la inserción laboral de las mujeres en Oaxaca muestra cambios 
                                         </div>
                                         <small class="text-muted d-block mt-3" style="font-size: 0.74rem;">Fuente: INEGI. Censo de Población y Vivienda 2020. Tabulados del Cuestionario Ampliado (Etnicidad 4).</small>
                                         <div class="mt-4 pt-3 border-top d-flex flex-wrap gap-1">
-                                            <a href="https://www.inegi.org.mx/contenidos/programas/ccpv/2020/tabulados/ampliado/cpv2020_a_eum_05_etnicidad.xlsx" target="_blank" rel="noopener noreferrer" data-fuente-link="link_len_g3" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
-                                                <i class="fa-solid fa-file-excel text-success" style="font-size: 0.7rem;"></i> Tabulado Excel Etnicidad (INEGI)
-                                            </a>
-                                            <a href="https://www.inegi.org.mx/programas/ccpv/2020/#tabulados" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
+                                            <a href="https://www.inegi.org.mx/programas/ccpv/2020/#tabulados" target="_blank" rel="noopener noreferrer" data-fuente-link="link_len_g3" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 text-decoration-none py-1 px-2" style="font-size: 0.72rem; border-radius: 6px;">
                                                 <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7rem; color: #00897b;"></i> Portal Tabulados
                                             </a>
                                         </div>
@@ -1671,10 +1666,10 @@ La evolución en la inserción laboral de las mujeres en Oaxaca muestra cambios 
                                         <a href="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=lenguaindigena_Lengua_09_613a9c34-5499-4906-ac3d-1dbc5fa75c50" target="_blank" rel="noopener noreferrer" data-fuente-link="link_len_g2" class="text-white text-decoration-underline">2. INEGI. Encuesta Intercensal 2025.</a>
                                     </div>
                                     <div data-cuadro-linea="3" style="font-size: 0.8rem; line-height: 1.4;">
-                                        <a href="https://www.inegi.org.mx/contenidos/programas/ccpv/2020/tabulados/ampliado/cpv2020_a_eum_05_etnicidad.xlsx" target="_blank" rel="noopener noreferrer" data-fuente-link="link_len_g3" class="text-white text-decoration-underline">3. INEGI. Censo de Población y Vivienda 2020. Tabulados del Cuestionario Ampliado (Etnicidad 2: Autoadscripción indígena).</a>
+                                        <a href="https://www.inegi.org.mx/programas/ccpv/2020/#tabulados" target="_blank" rel="noopener noreferrer" data-fuente-link="link_len_g3" class="text-white text-decoration-underline">3. INEGI. Censo de Población y Vivienda 2020. Tabulados del Cuestionario Ampliado (Etnicidad 2: Autoadscripción indígena).</a>
                                     </div>
                                     <div data-cuadro-linea="4" style="font-size: 0.8rem; line-height: 1.4;">
-                                        <a href="https://www.inegi.org.mx/contenidos/programas/ccpv/2020/tabulados/ampliado/cpv2020_a_eum_05_etnicidad.xlsx" target="_blank" rel="noopener noreferrer" data-fuente-link="link_len_g3" class="text-white text-decoration-underline">4. INEGI. Censo de Población y Vivienda 2020. Tabulados del Cuestionario Ampliado (Etnicidad 4: Comprensión de lengua indígena).</a>
+                                        <a href="https://www.inegi.org.mx/programas/ccpv/2020/#tabulados" target="_blank" rel="noopener noreferrer" data-fuente-link="link_len_g3" class="text-white text-decoration-underline">4. INEGI. Censo de Población y Vivienda 2020. Tabulados del Cuestionario Ampliado (Etnicidad 4: Comprensión de lengua indígena).</a>
                                     </div>
                                 </div>
                                 <div class="text-end" data-cuadro-derechos="true" style="font-size: 0.78rem; opacity: 0.95;">
@@ -2182,6 +2177,11 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                     <div class="admin-perfil-saludo">Bienvenida,</div>
                                     <div class="admin-perfil-nombre" id="adminSidebarNombre">Soledad Venegas</div>
                                     <span class="badge admin-perfil-rol">Administradora General</span>
+                                    <div class="mt-1">
+                                        <button type="button" id="btnEliminarFotoPerfil" class="btn btn-link p-0 text-decoration-none d-none" style="font-size: 0.72rem; color: #ffccd5;" onclick="AdminDatosUI.eliminarFotoPerfil()" title="Eliminar foto de perfil">
+                                            <i class="fa-solid fa-trash-can me-1"></i>Eliminar foto
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -2354,6 +2354,16 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                         <i class="fa-solid fa-chevron-right menu-chevron"></i>
                                     </button>
                                 </li>
+                                <!-- LOGO DEL LOGIN Y FOTO DE PERFIL -->
+                                <li class="admin-menu-item">
+                                    <button type="button" class="admin-menu-btn" data-cat="apariencia" onclick="AdminMenuDashboard.seleccionar('apariencia')">
+                                        <div class="admin-btn-left">
+                                            <i class="fa-solid fa-image menu-icon"></i>
+                                            <span class="menu-label">Logo del Login</span>
+                                        </div>
+                                        <i class="fa-solid fa-chevron-right menu-chevron"></i>
+                                    </button>
+                                </li>
                             </ul>
                         </div>
 
@@ -2378,10 +2388,10 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                     <button type="button" class="btn-topbar-action" onclick="AdminDatosUI.deshacerCambioPrevio()" title="Deshacer último cambio">
                                         <i class="fa-solid fa-rotate-left"></i> Deshacer
                                     </button>
-                                    <button type="button" class="btn-topbar-action" onclick="AdminDatosUI.exportarCategoria()" title="Respaldar todas las gráficas y secciones de la categoría seleccionada en Excel">
-                                        <i class="fa-solid fa-file-excel"></i> Respaldar categoría
+                                    <button type="button" class="btn-topbar-action" onclick="AdminDatosUI.exportarCategoria()" title="Respaldo">
+                                        <i class="fa-solid fa-file-excel"></i> Respaldo
                                     </button>
-                                    <button type="button" class="btn-topbar-action btn-topbar-reset" onclick="AdminDatosUI.solicitarRestablecer()" title="Restablecer datos INEGI">
+                                    <button type="button" class="btn-topbar-action btn-topbar-reset" onclick="AdminDatosUI.solicitarRestablecer()" title="Restablecer">
                                         <i class="fa-solid fa-arrows-rotate"></i> Restablecer
                                     </button>
                                 </div>
@@ -2402,8 +2412,8 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                     <i class="fa-solid fa-triangle-exclamation"></i>
                                 </div>
                                 <div>
-                                    <strong class="text-dark d-block" style="font-size: 0.86rem; line-height: 1.2;">¿Deseas restablecer los datos al Censo Oficial INEGI 2020?</strong>
-                                    <span class="text-muted" style="font-size: 0.76rem;">Sustituirá las modificaciones por los datos originales de fábrica.</span>
+                                    <strong class="text-dark d-block" style="font-size: 0.86rem; line-height: 1.2;">¿Deseas restablecer los datos?</strong>
+                                    <span class="text-muted" style="font-size: 0.76rem;">Sustituirá las modificaciones por los datos originales.</span>
                                 </div>
                             </div>
                             <div class="d-flex gap-2">
@@ -2411,7 +2421,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                     Cancelar
                                 </button>
                                 <button type="button" class="btn btn-danger btn-sm rounded-pill px-3 py-1 fw-bold" style="font-size: 0.8rem;" onclick="AdminDatosUI.confirmarRestablecer()">
-                                    <i class="fa-solid fa-arrows-rotate me-1"></i> Sí, Restablecer
+                                    <i class="fa-solid fa-arrows-rotate me-1"></i> Restablecer
                                 </button>
                             </div>
                         </div>
@@ -2573,7 +2583,6 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                             <h5 class="fw-bold mb-0" style="color: #4a154b;">
                                                 <i class="fa-solid fa-heart-pulse me-2" style="color: #c2185b;"></i> Salud y Mortalidad en Mujeres 
                                             </h5>
-                                            <span class="badge bg-light text-secondary border px-3 py-1">INEGI · EDR 2025</span>
                                         </div>
 
                                         <!-- Cat 1: Principales Causas de Defunción (10 Enfermedades) -->
@@ -2932,7 +2941,6 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                             <h5 class="fw-bold mb-0" style="color: #4a154b;">
                                                 <i class="fa-solid fa-graduation-cap me-2" style="color: #f57c00;"></i> Educación 
                                             </h5>
-                                            <span class="badge bg-light text-secondary border px-3 py-1">INEGI · SEP</span>
                                         </div>
 
                                         <!-- Cat 1: Aptitud para leer y escribir (6 a 14 años) -->
@@ -3074,7 +3082,6 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                             <h5 class="fw-bold mb-0" style="color: #4a154b;">
                                                 <i class="fa-solid fa-house-chimney me-2" style="color: #1565c0;"></i> Vivienda y Servicios 
                                             </h5>
-                                            <span class="badge bg-light text-secondary border px-3 py-1">INEGI Censo 2020</span>
                                         </div>
 
                                         <!-- Cat 1: Disponibilidad de Servicios Básicos -->
@@ -3138,7 +3145,6 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                             <h5 class="fw-bold mb-0" style="color: #4a154b;">
                                                 <i class="fa-solid fa-sack-dollar me-2" style="color: #2e7d32;"></i> Ingreso y Empleo
                                             </h5>
-                                            <span class="badge bg-light text-secondary border px-3 py-1">INEGI · ENIGH & ENOE</span>
                                         </div>
 
                                         <!-- Cat 1: Ingreso Promedio Trimestral por Rubro -->
@@ -3243,7 +3249,6 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                 <h6 class="fw-bold mb-0 text-dark">
                                                     <span class="badge bg-success me-2">3</span> Posición en la Ocupación de las Mujeres Trabajadoras
                                                 </h6>
-                                                <span class="badge bg-light text-secondary border px-2 py-1 flex-shrink-0">INEGI · ENDIREH</span>
                                             </div>
                                             <div id="contenedorIngresoOcupacionAnios"></div>
                                             <div class="p-2 rounded-2 border mt-2" style="background: #ffffff;">
@@ -3282,7 +3287,6 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                             <h5 class="fw-bold mb-0" style="color: #4a154b;">
                                                 <i class="fa-solid fa-language me-2" style="color: #7b1fa2;"></i> Lenguas Indígenas 
                                             </h5>
-                                            <span class="badge bg-light text-secondary border px-3 py-1">INEGI · Censo 2010 - 2025</span>
                                         </div>
 
                                         <!-- Cat 1: Población Monolingüe -->
@@ -3291,7 +3295,6 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                 <h6 class="fw-bold mb-0 text-dark">
                                                     <span class="badge bg-primary me-2">1</span> Población de 3 años y más que no habla español
                                                 </h6>
-                                                <span class="badge bg-white text-secondary border px-2 py-1 small">INEGI</span>
                                             </div>
                                             <div id="contenedorLenguasMonoAnios"></div>
                                             <div class="p-2 rounded-2 border mt-2" style="background: #ffffff;">
@@ -3339,7 +3342,6 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                 <h6 class="fw-bold mb-0 text-dark">
                                                     <span class="badge me-2" style="background-color: #7b1fa2;">3</span> Gráfica 3: Autoadscripción indígena según condición de habla (Censo 2020)
                                                 </h6>
-                                                <span class="badge bg-white text-secondary border px-2 py-1 small">Etnicidad 2</span>
                                             </div>
 
                                             <!-- Subcategoría 1: Habla lengua indígena -->
@@ -3406,7 +3408,6 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                 <h6 class="fw-bold mb-0 text-dark">
                                                     <span class="badge me-2" style="background-color: #00897b;">4</span> Gráfica 4: Comprensión de lengua indígena en mujeres no hablantes (Censo 2020)
                                                 </h6>
-                                                <span class="badge bg-white text-secondary border px-2 py-1 small">Etnicidad 4</span>
                                             </div>
                                             <div class="row g-2">
                                                 <div class="col-12 col-md-4">
@@ -3439,7 +3440,6 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                             <h5 class="fw-bold mb-0" style="color: #4a154b;">
                                                 <i class="fa-solid fa-shield-heart me-2" style="color: #c2185b;"></i> Violencia en el Ámbito Familiar
                                             </h5>
-                                            <span class="badge bg-light text-secondary border px-3 py-1">INEGI · ENDIREH 2006, 2016 y 2021</span>
                                         </div>
 
                                         <!-- Cat 1: Prevalencia por Tipo de Violencia en el Ámbito Familiar  -->
@@ -3448,7 +3448,6 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                 <h6 class="fw-bold mb-0 text-dark">
                                                     <span class="badge me-2" style="background-color: #c2185b;">1</span> Gráfica 1: Prevalencia por Tipo de Violencia en el Ámbito Familiar
                                                 </h6>
-                                                <span class="badge bg-white text-secondary border px-2 py-1 small">ENDIREH</span>
                                             </div>
                                             <div id="contenedorViolenciaFamAnios"></div>
                                             <div class="p-2 rounded-2 border mt-2" style="background: #ffffff;">
@@ -3484,7 +3483,6 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                 <h6 class="fw-bold mb-0 text-dark">
                                                     <span class="badge me-2" style="background-color: #c2185b;">2</span> Gráfica 2: Defunciones por Causas Externas en Mujeres
                                                 </h6>
-                                                <span class="badge bg-white text-secondary border px-2 py-1 small">SSA / INEGI EDR</span>
                                             </div>
                                             <div id="contenedorViolenciaDefAnios"></div>
                                             <div class="p-2 rounded-2 border mt-2" style="background: #ffffff;">
@@ -3517,7 +3515,6 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                 <h6 class="fw-bold mb-0 text-dark">
                                                     <span class="badge me-2" style="background-color: #7b1fa2;">3</span> Gráfica 3: Prevalencia de Violencia durante la Infancia en Mujeres de Oaxaca
                                                 </h6>
-                                                <span class="badge bg-white text-secondary border px-2 py-1 small">INEGI · ENDIREH</span>
                                             </div>
                                             <div id="contenedorViolenciaInfAnios"></div>
                                             <div class="p-2 rounded-2 border mt-2" style="background: #ffffff;">
@@ -3553,7 +3550,6 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                 <h6 class="fw-bold mb-0 text-dark">
                                                     <span class="badge me-2" style="background-color: #7b1fa2;">4</span> Gráfica 4: Prevalencia Total de Violencia contra las Mujeres a lo Largo de la Vida en Oaxaca
                                                 </h6>
-                                                <span class="badge bg-white text-secondary border px-2 py-1 small">INEGI · ENDIREH</span>
                                             </div>
                                             <div id="contenedorViolenciaVidaAnios"></div>
                                             <div class="p-2 rounded-2 border mt-2" style="background: #ffffff;">
@@ -3589,7 +3585,6 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                             <h5 class="fw-bold mb-0" style="color: #4a154b;">
                                                 <i class="fa-solid fa-laptop-code me-2" style="color: #d81b60;"></i> Ciberacoso contra las Mujeres 
                                             </h5>
-                                            <span class="badge bg-light text-secondary border px-3 py-1">INEGI · MOCIBA 2025</span>
                                         </div>
 
                                         <!-- Cat 1: Indicadores de Prevalencia -->
@@ -3598,7 +3593,6 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                 <h6 class="fw-bold mb-0 text-dark">
                                                     <span class="badge me-2" style="background-color: #d81b60;">1</span> Gráfica 1: Prevalencia en Oaxaca (Mujeres de 12 años y más)
                                                 </h6>
-                                                <span class="badge bg-white text-secondary border px-2 py-1 small">MOCIBA 2025</span>
                                             </div>
                                             <div class="p-3 bg-white rounded-2 border mb-3">
                                                 <div class="row g-3">
@@ -3642,7 +3636,6 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                 <h6 class="fw-bold mb-0 text-dark">
                                                     <span class="badge me-2" style="background-color: #8e24aa;">2</span> Gráfica 2: Tipo de Persona Identificada que Efectuó el Ciberacoso (Cuadro 1.27 · Oaxaca)
                                                 </h6>
-                                                <span class="badge bg-white text-secondary border px-2 py-1 small">INEGI · MOCIBA 2025</span>
                                             </div>
                                             <div class="p-3 bg-white rounded-2 border mb-3">
                                                 <div class="row g-3">
@@ -3692,7 +3685,6 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                 <h6 class="fw-bold mb-0 text-dark">
                                                     <span class="badge me-2" style="background-color: #d81b60;">3</span> Gráfica 3: Situaciones de ciberacoso y medio digital más frecuente (Cuadro 1.45 · Oaxaca)
                                                 </h6>
-                                                <span class="badge bg-white text-secondary border px-2 py-1 small">INEGI · MOCIBA 2025</span>
                                             </div>
                                             <div class="p-3 bg-white rounded-2 border mb-3">
                                                 <div class="row g-3">
@@ -3797,7 +3789,6 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                 <h6 class="fw-bold mb-0 text-dark">
                                                     <span class="badge me-2" style="background-color: #7b1fa2;">4</span> Gráfica 4: Población que vivió ciberacoso según nivel de escolaridad (Cuadro 1.46 · Oaxaca)
                                                 </h6>
-                                                <span class="badge bg-white text-secondary border px-2 py-1 small">INEGI · MOCIBA 2025</span>
                                             </div>
                                             <div class="p-3 bg-white rounded-2 border mb-3">
                                                 <div class="table-responsive">
@@ -4328,7 +4319,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                         <div class="d-flex flex-column gap-2">
                                                             <div><label class="small text-muted d-block mb-1">Gráfica 1:</label><input type="url" id="link_len_g1" class="form-control form-control-sm" value="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=LenguaIndigena_Lengua_02_2fc3e39a-e279-413e-897d-6240bc5bf881&idrt=132&opc=t" oninput="AdminDatosUI.sincronizarLinkOficial(this.id, this.value)"></div>
                                                             <div><label class="small text-muted d-block mb-1">Gráfica 2:</label><input type="url" id="link_len_g2" class="form-control form-control-sm" value="https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=lenguaindigena_Lengua_09_613a9c34-5499-4906-ac3d-1dbc5fa75c50" oninput="AdminDatosUI.sincronizarLinkOficial(this.id, this.value)"></div>
-                                                            <div><label class="small text-muted d-block mb-1">Gráficas 3 y 4 (Excel):</label><input type="url" id="link_len_g3" class="form-control form-control-sm" value="https://www.inegi.org.mx/contenidos/programas/ccpv/2020/tabulados/ampliado/cpv2020_a_eum_05_etnicidad.xlsx" oninput="AdminDatosUI.sincronizarLinkOficial(this.id, this.value)"></div>
+                                                            <div><label class="small text-muted d-block mb-1">Gráficas 3 y 4 (Portal Tabulados):</label><input type="url" id="link_len_g3" class="form-control form-control-sm" value="https://www.inegi.org.mx/programas/ccpv/2020/#tabulados" oninput="AdminDatosUI.sincronizarLinkOficial(this.id, this.value)"></div>
                                                         </div>
                                                     </div>
 
@@ -4362,6 +4353,47 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                                 </div>
                                             </div>
                                         </div>
+                                    </div>
+                                </div>
+
+                                <!-- VISTA: LOGO DEL LOGIN -->
+                                <div id="adminView_apariencia" class="admin-form-box d-none">
+                                    <div class="mx-auto" style="max-width: 640px;">
+                                        <div class="p-4 bg-white rounded-4 shadow-sm border">
+                                            <div class="text-center mb-3">
+                                                <h5 class="fw-bold mb-1" style="color: #4a154b;">
+                                                    <i class="fa-solid fa-image me-2" style="color: #c2185b;"></i> Logo de Inicio de Sesión
+                                                </h5>
+                                                <p class="small text-muted mb-0">
+                                                    Agrega un logotipo personalizado para la pantalla de inicio de sesión. La imagen se ajustará automáticamente al círculo del login.
+                                                </p>
+                                            </div>
+
+                                            <div class="d-flex flex-column align-items-center justify-content-center p-4 mb-4 rounded-4" style="background: linear-gradient(135deg, #f8f1fb, #efe4f5); border: 1px dashed #cfa8d8;">
+                                                <div id="previewLogoLoginCircle" style="width: 122px; height: 122px; border-radius: 50%; background: #ffffff; border: 2px solid rgba(82, 23, 105, 0.24); box-shadow: 0 10px 24px rgba(42, 10, 56, 0.16); display: flex; align-items: center; justify-content: center; padding: 12px; overflow: hidden;">
+                                                    <img id="previewLogoLoginAdmin" src="assets/img/Logo.png" alt="Vista previa logo del login" style="width: 100%; height: 100%; object-fit: contain; object-position: center; display: block;">
+                                                </div>
+                                                <span id="estadoLogoLoginAdmin" class="small fw-medium text-muted mt-3">Logo institucional actual</span>
+                                            </div>
+
+                                            <input type="file" id="inputLogoLoginAdmin" accept="image/png,image/jpeg,image/webp,image/gif" class="d-none" onchange="AdminDatosUI.seleccionarLogoLogin(event)">
+
+                                            <div class="d-flex flex-wrap gap-2 justify-content-center align-items-center pt-3 border-top">
+                                                <button type="button" class="btn btn-sm fw-semibold text-white px-3 py-2" style="background: linear-gradient(135deg, #4a154b, #c2185b); border-radius: 8px;" onclick="document.getElementById('inputLogoLoginAdmin').click()">
+                                                    <i class="fa-solid fa-plus me-1"></i> Agregar
+                                                </button>
+                                                <button type="button" id="btnEliminarLogoLoginAdmin" class="btn btn-sm btn-outline-danger fw-semibold px-3 py-2" style="border-radius: 8px;" onclick="AdminDatosUI.eliminarLogoLogin()">
+                                                    <i class="fa-solid fa-trash-can me-1"></i> Eliminar
+                                                </button>
+                                                <button type="button" class="btn btn-sm btn-outline-secondary fw-semibold px-3 py-2" style="border-radius: 8px;" onclick="AdminDatosUI.restablecerLogoLogin()">
+                                                    <i class="fa-solid fa-arrows-rotate me-1"></i> Restablecer
+                                                </button>
+                                                <button type="button" id="btnGuardarLogoLoginAdmin" class="btn btn-sm text-white fw-bold px-4 py-2" style="background: linear-gradient(135deg, #00897b, #00695c); border-radius: 8px;" onclick="AdminDatosUI.guardarLogoLogin()">
+                                                    <i class="fa-solid fa-floppy-disk me-1"></i> Guardar
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
 
                                 <!-- VISTA: SEGURIDAD DE CUENTA Y CORREO -->
@@ -4496,7 +4528,6 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                                         </div>
                                     </div>
                                 </div>
-</div>
 
                             </div>
                         </div>
@@ -4649,6 +4680,12 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                     titulo: 'Fuentes Oficiales y Metadatos',
                     sub: 'Gestión en tiempo real de badges, notas al pie y cuadros de fuentes de las 7 dimensiones'
                 },
+                apariencia: {
+                    label: '<i class="fa-solid fa-image me-2"></i>LOGO DEL LOGIN',
+                    clase: 'recuadro-nacional',
+                    titulo: 'Logo del Login',
+                    sub: 'Personaliza el logotipo que aparece en la pantalla de inicio de sesión'
+                },
                 seguridad: {
                     label: '<i class="fa-solid fa-shield-halved me-2"></i>SEGURIDAD DE CUENTA',
                     clase: 'recuadro-nacional',
@@ -4675,7 +4712,7 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                     btn.classList.toggle('active', btn.dataset.cat === cat);
                 });
 
-                const vistas = ['inicio', 'nacional', 'estatal', 'atendidas', 'psicologia', 'juicios', 'feminicidios', 'talleres', 'proyectos', 'salud', 'educacion', 'vivienda', 'ingreso', 'lenguas', 'violencia', 'ciberacoso', 'fuentes', 'seguridad'];
+                const vistas = ['inicio', 'nacional', 'estatal', 'atendidas', 'psicologia', 'juicios', 'feminicidios', 'talleres', 'proyectos', 'salud', 'educacion', 'vivienda', 'ingreso', 'lenguas', 'violencia', 'ciberacoso', 'fuentes', 'apariencia', 'seguridad'];
                 vistas.forEach(v => {
                     const el = document.getElementById('adminView_' + v);
                    if (el) el.classList.toggle('d-none', v !== cat);
@@ -4687,10 +4724,11 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
                 const confirmBanner = document.getElementById('adminConfirmBanner');
                 if (confirmBanner) confirmBanner.classList.add('d-none');
                 
-                // En INICIO y SEGURIDAD: ocultar KPIs y los botones Deshacer, Respaldar, Restablecer
-                if (kpiRow) kpiRow.classList.toggle('d-none', cat === 'inicio' || cat === 'seguridad');
+                // En INICIO, APARIENCIA y SEGURIDAD: ocultar KPIs y los botones Deshacer, Respaldar, Restablecer
+                const ocultarAcciones = (cat === 'inicio' || cat === 'seguridad' || cat === 'apariencia');
+                if (kpiRow) kpiRow.classList.toggle('d-none', ocultarAcciones);
                 if (recuadroWrap) recuadroWrap.classList.toggle('d-none', cat === 'inicio');
-                if (quickActions) quickActions.classList.toggle('d-none', cat === 'inicio' || cat === 'seguridad');
+                if (quickActions) quickActions.classList.toggle('d-none', ocultarAcciones);
 
                 const pantallaDetalle = document.getElementById('adminPantallaDetalle');
                 if (pantallaDetalle) {
@@ -5015,32 +5053,73 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
         let modalNacionalBootstrap = null;
         let mapaMexicoLeaflet = null;
         let chartPoblacionNacional = null;
+        let vistaTerritorialActiva = 'NACIONAL';
 
-        function abrirVentanaNacional() {
+        function activarVistaTerritorialEnModal(modo) {
+            vistaTerritorialActiva = (modo === 'ESTATAL') ? 'ESTATAL' : 'NACIONAL';
+            const esEstatal = (vistaTerritorialActiva === 'ESTATAL');
+
+            const contNac = document.getElementById('contenidoTerritorialNacional');
+            const contEst = document.getElementById('contenidoTerritorialEstatal');
+            const tituloEl = document.getElementById('modalNacionalLabel');
+            const iconoEl = document.getElementById('modalTerritorialIcon');
+
+            if (contNac) contNac.classList.toggle('d-none', esEstatal);
+            if (contEst) contEst.classList.toggle('d-none', !esEstatal);
+            if (tituloEl) {
+                tituloEl.textContent = esEstatal ? 'POBLACIÓN TOTAL EN OAXACA' : 'POBLACIÓN TOTAL EN MÉXICO';
+            }
+            if (iconoEl) {
+                iconoEl.innerHTML = esEstatal
+                    ? '<i class="fa-solid fa-location-dot"></i>'
+                    : '<i class="fa-solid fa-earth-americas"></i>';
+            }
+        }
+
+        function renderizarVistaTerritorialActiva() {
+            if (vistaTerritorialActiva === 'ESTATAL') {
+                inicializarMapaEstatal();
+                renderizarGraficaEstatalModal();
+                if (mapaEstatalLeaflet) {
+                    mapaEstatalLeaflet.closePopup();
+                    mapaEstatalLeaflet.invalidateSize();
+                }
+            } else {
+                inicializarMapaMexico();
+                renderizarGraficaNacional();
+                if (mapaMexicoLeaflet) {
+                    mapaMexicoLeaflet.closePopup();
+                    mapaMexicoLeaflet.invalidateSize();
+                }
+            }
+        }
+
+        function abrirVentanaTerritorial(modo) {
             const modalEl = document.getElementById('modalNacional');
             if (!modalEl) return;
+
+            activarVistaTerritorialEnModal(modo);
 
             if (!modalNacionalBootstrap) {
                 modalNacionalBootstrap = new bootstrap.Modal(modalEl);
                 modalEl.addEventListener('shown.bs.modal', function () {
-                    inicializarMapaMexico();
-                    renderizarGraficaNacional();
-                    if (mapaMexicoLeaflet) {
-                        mapaMexicoLeaflet.closePopup();
-                        mapaMexicoLeaflet.invalidateSize();
-                    }
+                    renderizarVistaTerritorialActiva();
                 });
                 modalEl.addEventListener('hidden.bs.modal', function () {
-                    if (mapaMexicoLeaflet) {
-                        mapaMexicoLeaflet.closePopup();
-                    }
+                    if (mapaMexicoLeaflet) mapaMexicoLeaflet.closePopup();
+                    if (mapaEstatalLeaflet) mapaEstatalLeaflet.closePopup();
                 });
-            } else {
-                if (mapaMexicoLeaflet) {
-                    mapaMexicoLeaflet.closePopup();
-                }
             }
-            modalNacionalBootstrap.show();
+
+            if (modalEl.classList.contains('show')) {
+                requestAnimationFrame(renderizarVistaTerritorialActiva);
+            } else {
+                modalNacionalBootstrap.show();
+            }
+        }
+
+        function abrirVentanaNacional() {
+            abrirVentanaTerritorial('NACIONAL');
         }
 
         function inicializarMapaMexico() {
@@ -5245,35 +5324,11 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
             });
         }
 
-        let modalEstatalBootstrap = null;
         let mapaEstatalLeaflet = null;
         let chartPoblacionEstatalModal = null;
 
         function abrirVentanaEstatal() {
-            const modalEl = document.getElementById('modalEstatal');
-            if (!modalEl) return;
-
-            if (!modalEstatalBootstrap) {
-                modalEstatalBootstrap = new bootstrap.Modal(modalEl);
-                modalEl.addEventListener('shown.bs.modal', function () {
-                    inicializarMapaEstatal();
-                    renderizarGraficaEstatalModal();
-                    if (mapaEstatalLeaflet) {
-                        mapaEstatalLeaflet.closePopup();
-                        mapaEstatalLeaflet.invalidateSize();
-                    }
-                });
-                modalEl.addEventListener('hidden.bs.modal', function () {
-                    if (mapaEstatalLeaflet) {
-                        mapaEstatalLeaflet.closePopup();
-                    }
-                });
-            } else {
-                if (mapaEstatalLeaflet) {
-                    mapaEstatalLeaflet.closePopup();
-                }
-            }
-            modalEstatalBootstrap.show();
+            abrirVentanaTerritorial('ESTATAL');
         }
 
         function inicializarMapaEstatal() {
@@ -5431,12 +5486,11 @@ A lo largo del periodo analizado, la prevalencia de violencia contra las mujeres
 
                     const modalNacEl = document.getElementById('modalNacional');
                     if (modalNacEl && modalNacEl.classList.contains('show')) {
-                        renderizarGraficaNacional();
-                    }
-
-                    const modalEstEl = document.getElementById('modalEstatal');
-                    if (modalEstEl && modalEstEl.classList.contains('show')) {
-                        renderizarGraficaEstatalModal();
+                        if (vistaTerritorialActiva === 'ESTATAL') {
+                            renderizarGraficaEstatalModal();
+                        } else {
+                            renderizarGraficaNacional();
+                        }
                     }
                 });
             }

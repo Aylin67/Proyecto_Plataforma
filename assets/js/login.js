@@ -73,7 +73,7 @@
         return data;
     }
 
-    async function postAuth(action, payload) {
+    async function postAuth(action, payload, reintento = false) {
         if (!state.csrfToken) {
             await obtenerEstadoServidor();
         }
@@ -93,6 +93,9 @@
         }));
         if (data && data.csrf_token) {
             state.csrfToken = data.csrf_token;
+        }
+        if (res.status === 403 && !reintento && data && data.csrf_token) {
+            return postAuth(action, payload, true);
         }
         return { ok: res.ok, statusCode: res.status, data };
     }
@@ -485,6 +488,8 @@
                 return;
             }
 
+            await guardarCredencialesNavegador(correo, nueva);
+
             if (codeEl) codeEl.value = '';
             if (newEl) newEl.value = '';
             if (confEl) confEl.value = '';
@@ -546,5 +551,11 @@
 
         limitarSoloDigitos($('input2faCode'));
         limitarSoloDigitos($('inputResetCode'));
+
+        window.addEventListener('pageshow', (e) => {
+            if (e.persisted) {
+                obtenerEstadoServidor().catch(() => {});
+            }
+        });
     });
 })(window, document);

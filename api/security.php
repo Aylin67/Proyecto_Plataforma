@@ -174,18 +174,20 @@ function marcarInicioFormularioAuth(): void
 {
     iniciarSesionSegura();
     if (empty($_SESSION['auth_form_init_ts'])) {
-        $_SESSION['auth_form_init_ts'] = time();
+        $_SESSION['auth_form_init_ts'] = microtime(true);
     }
 }
 
-function validarTiempoFormularioAuth(int $minSegundos = 1): bool
+function validarTiempoFormularioAuth(float $minSegundos = 0.25): bool
 {
     iniciarSesionSegura();
     $ts = $_SESSION['auth_form_init_ts'] ?? null;
-    if (!is_int($ts) && !is_numeric($ts)) {
-        return false;
+    if (!is_int($ts) && !is_float($ts) && !is_numeric($ts)) {
+        // Si la sesión ya pasó verificación CSRF pero no tenía marca de tiempo, permitir y registrar
+        $_SESSION['auth_form_init_ts'] = microtime(true);
+        return true;
     }
-    return (time() - (int)$ts) >= $minSegundos;
+    return (microtime(true) - (float)$ts) >= $minSegundos;
 }
 
 function validarPoliticaPassword(string $password): ?string
@@ -216,7 +218,7 @@ function asegurarEsquemaSeguridad(PDO $pdo): void
     }
     $verificado = true;
 
-    if (session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['gesmujer_schema_v3_ok'])) {
+    if (session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['gesmujer_schema_v5_ok'])) {
         return;
     }
 
@@ -289,6 +291,8 @@ function asegurarEsquemaSeguridad(PDO $pdo): void
 
     $columnasRequeridas = [
         'correo'             => "ALTER TABLE `administradores` ADD COLUMN `correo` VARCHAR(150) NULL AFTER `usuario`",
+        'foto_perfil'        => "ALTER TABLE `administradores` ADD COLUMN `foto_perfil` MEDIUMTEXT NULL AFTER `nombre_completo`",
+        'login_logo'         => "ALTER TABLE `administradores` ADD COLUMN `login_logo` MEDIUMTEXT NULL AFTER `foto_perfil`",
         'reset_token_hash'   => "ALTER TABLE `administradores` ADD COLUMN `reset_token_hash` VARCHAR(64) NULL AFTER `activo`",
         'reset_token_expira' => "ALTER TABLE `administradores` ADD COLUMN `reset_token_expira` DATETIME NULL AFTER `reset_token_hash`",
         'ultimo_login'       => "ALTER TABLE `administradores` ADD COLUMN `ultimo_login` DATETIME NULL AFTER `reset_token_expira`",
@@ -312,12 +316,109 @@ function asegurarEsquemaSeguridad(PDO $pdo): void
             } catch (Exception $e) {}
         }
 
+        // Migrar si existía tabla temporal plataforma_config y eliminarla para no generar tablas extra
+        try {
+            $stmtChk = $pdo->query("SHOW TABLES LIKE 'plataforma_config'");
+            if ($stmtChk && $stmtChk->fetchColumn()) {
+                $stmtLogo = $pdo->query("SELECT valor FROM plataforma_config WHERE clave = 'login_logo' LIMIT 1");
+                $logoViejo = $stmtLogo ? $stmtLogo->fetchColumn() : null;
+                if (is_string($logoViejo) && $logoViejo !== '') {
+                    $pdo->prepare("UPDATE administradores SET login_logo = :logo WHERE (login_logo IS NULL OR login_logo = '') ORDER BY id_admin ASC LIMIT 1")
+                        ->execute([':logo' => $logoViejo]);
+                }
+                $pdo->exec("DROP TABLE IF EXISTS `plataforma_config`");
+            }
+        } catch (Exception $e) {}
+
         if (session_status() === PHP_SESSION_ACTIVE) {
-            $_SESSION['gesmujer_schema_v3_ok'] = true;
+            $_SESSION['gesmujer_schema_v5_ok'] = true;
         }
     } catch (Exception $e) {
         error_log('Error asegurando esquema de seguridad en administradores: ' . $e->getMessage());
     }
+}
+
+function validarImagenDataUrl(string $dataUrl, int $maxBytes = 2097152): array
+{
+    $limpio = trim($dataUrl);
+    if ($limpio === '') {
+        return ['ok' => false, 'error' => 'No se recibió ninguna imagen.'];
+    }
+    if (strlen($limpio) > ($maxBytes * 1.45)) {
+        return ['ok' => false, 'error' => 'La imagen es demasiado pesada (máximo 2 MB).'];
+    }
+    if (!preg_match('/\Adata:image\/(png|jpeg|jpg|webp|gif);base64,([A-Za-z0-9+\/=\r\n]+)\z/', $limpio, $m)) {
+        return ['ok' => false, 'error' => 'Formato de imagen no permitido. Usa PNG, JPG, WEBP o GIF.'];
+    }
+
+    $b64 = preg_replace('/\s+/', '', $m[2]);
+    $bin = base64_decode($b64, true);
+    if ($bin === false || strlen($bin) === 0 || strlen($bin) > $maxBytes) {
+        return ['ok' => false, 'error' => 'Imagen inválida o supera el tamaño máximo permitido (2 MB).'];
+    }
+
+    $info = @getimagesizefromstring($bin);
+    if ($info === false || empty($info[0]) || empty($info[1])) {
+        return ['ok' => false, 'error' => 'El archivo enviado no corresponde a una imagen válida.'];
+    }
+
+    $tipoPermitido = in_array($info[2], [IMAGETYPE_PNG, IMAGETYPE_JPEG, IMAGETYPE_WEBP, IMAGETYPE_GIF], true);
+    if (!$tipoPermitido) {
+        return ['ok' => false, 'error' => 'Formato de imagen no soportado. Usa PNG, JPG, WEBP o GIF.'];
+    }
+
+    $mime = image_type_to_mime_type($info[2]);
+    return ['ok' => true, 'data_url' => 'data:' . $mime . ';base64,' . $b64];
+}
+
+function obtenerLogoLoginAdmin(PDO $pdo, ?int $adminId = null): ?string
+{
+    asegurarEsquemaSeguridad($pdo);
+    try {
+        if ($adminId !== null && $adminId > 0) {
+            $stmt = $pdo->prepare("SELECT login_logo FROM administradores WHERE id_admin = :id LIMIT 1");
+            $stmt->execute([':id' => $adminId]);
+        } else {
+            $stmt = $pdo->query("SELECT login_logo FROM administradores WHERE activo = 1 AND login_logo IS NOT NULL AND login_logo <> '' ORDER BY id_admin ASC LIMIT 1");
+        }
+        $val = $stmt ? $stmt->fetchColumn() : false;
+        return (is_string($val) && $val !== '') ? $val : null;
+    } catch (Exception $e) {
+        return null;
+    }
+}
+
+function guardarLogoLoginAdmin(PDO $pdo, int $adminId, ?string $logoDataUrl): void
+{
+    asegurarEsquemaSeguridad($pdo);
+    $stmt = $pdo->prepare("UPDATE administradores SET login_logo = :logo WHERE id_admin = :id");
+    $stmt->execute([
+        ':logo' => ($logoDataUrl !== null && $logoDataUrl !== '') ? $logoDataUrl : null,
+        ':id'   => $adminId,
+    ]);
+}
+
+function obtenerFotoPerfilAdmin(PDO $pdo, int $adminId): ?string
+{
+    asegurarEsquemaSeguridad($pdo);
+    try {
+        $stmt = $pdo->prepare("SELECT foto_perfil FROM administradores WHERE id_admin = :id LIMIT 1");
+        $stmt->execute([':id' => $adminId]);
+        $val = $stmt->fetchColumn();
+        return (is_string($val) && $val !== '') ? $val : null;
+    } catch (Exception $e) {
+        return null;
+    }
+}
+
+function guardarFotoPerfilAdmin(PDO $pdo, int $adminId, ?string $fotoDataUrl): void
+{
+    asegurarEsquemaSeguridad($pdo);
+    $stmt = $pdo->prepare("UPDATE administradores SET foto_perfil = :foto WHERE id_admin = :id");
+    $stmt->execute([
+        ':foto' => ($fotoDataUrl !== null && $fotoDataUrl !== '') ? $fotoDataUrl : null,
+        ':id'   => $adminId,
+    ]);
 }
 
 function registrarLogSeguridad(PDO $pdo, ?int $idAdmin, string $evento, string $detalles): void

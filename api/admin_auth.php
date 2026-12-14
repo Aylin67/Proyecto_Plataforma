@@ -54,6 +54,12 @@ $ip = obtenerIpCliente();
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && $action === 'status') {
     marcarInicioFormularioAuth();
     $autenticado = validarSesionYDispositivoActivo($pdo);
+    $fotoPerfil = '';
+    $loginLogo = '';
+    if ($autenticado && !empty($_SESSION['admin_id'])) {
+        $fotoPerfil = obtenerFotoPerfilAdmin($pdo, (int)$_SESSION['admin_id']) ?? '';
+        $loginLogo = obtenerLogoLoginAdmin($pdo, (int)$_SESSION['admin_id']) ?? '';
+    }
 
     responderJson(200, [
         'status'      => 'success',
@@ -61,6 +67,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $action === 'status') {
         'usuario'     => $autenticado ? ($_SESSION['admin_usuario'] ?? '') : '',
         'correo'      => $autenticado ? ($_SESSION['admin_correo'] ?? '') : '',
         'nombre'      => $autenticado ? ($_SESSION['admin_nombre'] ?? '') : '',
+        'foto_perfil' => $fotoPerfil,
+        'login_logo'  => $loginLogo,
         'csrf_token'  => obtenerCsrfToken(),
     ]);
 }
@@ -95,12 +103,12 @@ if ($action === 'logout') {
 }
 
 if ($action === 'login') {
-    if (!empty($payload['website'] ?? '') || !validarTiempoFormularioAuth(1)) {
+    if (!empty($payload['website'] ?? '') || !validarTiempoFormularioAuth(0.25)) {
         registrarLogSeguridad($pdo, null, 'BOT_BLOQUEADO', 'Envío automatizado o honeypot detectado en login.');
         responderJson(403, ['status' => 'error', 'mensaje' => 'Solicitud bloqueada por seguridad.']);
     }
 
-    $identificador = trim((string)($payload['usuario'] ?? $payload['correo'] ?? ''));
+    $identificador = trim((string)($payload['usuario'] ?? $payload['username'] ?? $payload['correo'] ?? ''));
     $password = (string)($payload['password'] ?? '');
 
     if ($identificador === '' || $password === '') {
@@ -335,7 +343,7 @@ if ($action === 'resend_2fa') {
 }
 
 if ($action === 'request_password_reset') {
-    if (!empty($payload['website'] ?? '') || !validarTiempoFormularioAuth(1)) {
+    if (!empty($payload['website'] ?? '') || !validarTiempoFormularioAuth(0.25)) {
         registrarLogSeguridad($pdo, null, 'BOT_BLOQUEADO', 'Envío automatizado en request_password_reset.');
         responderJson(403, ['status' => 'error', 'mensaje' => 'Solicitud bloqueada por seguridad.']);
     }
@@ -645,6 +653,80 @@ if ($action === 'security_logs') {
         'logs'       => $logs,
         'csrf_token' => obtenerCsrfToken(),
     ]);
+}
+
+if ($action === 'update_profile_photo') {
+    $foto = (string)($payload['foto'] ?? '');
+    $val = validarImagenDataUrl($foto, 2097152);
+    if (!$val['ok']) {
+        responderJson(400, ['status' => 'error', 'mensaje' => $val['error'], 'csrf_token' => obtenerCsrfToken()]);
+    }
+    try {
+        guardarFotoPerfilAdmin($pdo, $adminId, $val['data_url']);
+        registrarLogSeguridad($pdo, $adminId, 'FOTO_PERFIL_ACTUALIZADA', 'Foto de perfil de administradora guardada en base de datos.');
+        responderJson(200, [
+            'status'      => 'success',
+            'foto_perfil' => $val['data_url'],
+            'mensaje'     => 'Foto de perfil guardada permanentemente en la base de datos.',
+            'csrf_token'  => obtenerCsrfToken(),
+        ]);
+    } catch (Exception $e) {
+        error_log('Error guardando foto de perfil: ' . $e->getMessage());
+        responderJson(500, ['status' => 'error', 'mensaje' => 'No se pudo guardar la foto de perfil en la base de datos.']);
+    }
+}
+
+if ($action === 'delete_profile_photo') {
+    try {
+        guardarFotoPerfilAdmin($pdo, $adminId, null);
+        registrarLogSeguridad($pdo, $adminId, 'FOTO_PERFIL_ELIMINADA', 'Foto de perfil de administradora eliminada.');
+        responderJson(200, [
+            'status'      => 'success',
+            'foto_perfil' => '',
+            'mensaje'     => 'Foto de perfil eliminada correctamente.',
+            'csrf_token'  => obtenerCsrfToken(),
+        ]);
+    } catch (Exception $e) {
+        error_log('Error eliminando foto de perfil: ' . $e->getMessage());
+        responderJson(500, ['status' => 'error', 'mensaje' => 'No se pudo eliminar la foto de perfil.']);
+    }
+}
+
+if ($action === 'update_login_logo') {
+    $logo = (string)($payload['logo'] ?? '');
+    $val = validarImagenDataUrl($logo, 2097152);
+    if (!$val['ok']) {
+        responderJson(400, ['status' => 'error', 'mensaje' => $val['error'], 'csrf_token' => obtenerCsrfToken()]);
+    }
+    try {
+        guardarLogoLoginAdmin($pdo, $adminId, $val['data_url']);
+        registrarLogSeguridad($pdo, $adminId, 'LOGO_LOGIN_ACTUALIZADO', 'Logo de la pantalla de inicio de sesión actualizado en administradores.');
+        responderJson(200, [
+            'status'     => 'success',
+            'login_logo' => $val['data_url'],
+            'mensaje'    => 'Logo del login guardado correctamente.',
+            'csrf_token' => obtenerCsrfToken(),
+        ]);
+    } catch (Exception $e) {
+        error_log('Error guardando logo del login: ' . $e->getMessage());
+        responderJson(500, ['status' => 'error', 'mensaje' => 'No se pudo guardar el logo en la base de datos.']);
+    }
+}
+
+if ($action === 'delete_login_logo') {
+    try {
+        guardarLogoLoginAdmin($pdo, $adminId, null);
+        registrarLogSeguridad($pdo, $adminId, 'LOGO_LOGIN_RESTABLECIDO', 'Logo de inicio de sesión restablecido.');
+        responderJson(200, [
+            'status'     => 'success',
+            'login_logo' => '',
+            'mensaje'    => 'Logo del login restablecido correctamente.',
+            'csrf_token' => obtenerCsrfToken(),
+        ]);
+    } catch (Exception $e) {
+        error_log('Error restableciendo logo del login: ' . $e->getMessage());
+        responderJson(500, ['status' => 'error', 'mensaje' => 'No se pudo restablecer el logo del login.']);
+    }
 }
 
 responderJson(400, ['status' => 'error', 'mensaje' => 'Acción de autenticación no reconocida.']);

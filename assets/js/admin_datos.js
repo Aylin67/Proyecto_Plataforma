@@ -776,7 +776,7 @@
                 const id = elemento.id;
                 if (!id || id.indexOf('_nuevo_') !== -1) return;
                 let valor = (datos && datos[id] !== undefined && datos[id] !== null) ? datos[id] : elemento.value;
-                if (elemento.type === 'number') {
+                if (elemento.type === 'number' || elemento.dataset.soloEnteros === 'true' || elemento.dataset.soloDecimales === 'true') {
                     const num = parseFloat(valor);
                     valor = !isNaN(num) ? num : 0;
                 } else {
@@ -1020,12 +1020,29 @@
             return archivoBase + '.xls';
         },
 
-        exportarCategoria: function() {
+        _cargarLibreriaXlsx: function() {
+            if (typeof window !== 'undefined' && window.XLSX && window.XLSX.utils) {
+                return Promise.resolve(true);
+            }
+            if (this._xlsxPromise) return this._xlsxPromise;
+            this._xlsxPromise = new Promise((resolve) => {
+                const script = document.createElement('script');
+                script.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+                script.async = true;
+                script.onload = () => resolve(Boolean(window.XLSX && window.XLSX.utils));
+                script.onerror = () => resolve(false);
+                document.head.appendChild(script);
+            });
+            return this._xlsxPromise;
+        },
+
+        exportarCategoria: async function() {
             const cat = this.categoriaActiva || window.AdminMenuDashboard?.categoriaActiva || '';
             if (!cat || cat === 'inicio') {
                 this.mostrarToast('Selecciona una categoría para generar el respaldo.');
                 return;
             }
+            await this._cargarLibreriaXlsx();
 
             const fechaIso = new Date().toISOString();
             const seccionesExport = [];
@@ -1062,6 +1079,22 @@
                     titulo: '8 Regiones de Oaxaca',
                     columnas: ['Clave', 'Región', 'Población Total', 'Mujeres', 'Hombres', '% Mujeres', '% Hombres', 'Atención Psicológica', 'Juicios', 'Casos'],
                     filas: regiones.map(r => [r.clave, r.nombre, r.pob, r.mujeresHab, r.hombresHab, r.mujeres, r.hombres, r.psic, r.juicios, r.casos])
+                });
+            } else if (window.GESMujerInstitucional && window.GESMujerInstitucional.esDimensionInstitucional(cat)) {
+                const exp = window.GESMujerInstitucional.obtenerDatosExportacion(cat);
+                if (!exp) {
+                    this.mostrarToast('No hay datos disponibles para respaldar esta categoría.');
+                    return;
+                }
+                seccionesExport.push({
+                    titulo: 'Gráfica 1: Registro por Mes',
+                    columnas: exp.columnasMensual,
+                    filas: exp.filasHistorialMensual
+                });
+                seccionesExport.push({
+                    titulo: 'Gráfica 2: Comparativa por Año',
+                    columnas: exp.columnasAnual,
+                    filas: exp.filasAnuales
                 });
             } else {
                 const key = this._storageKeyPorCategoria(cat);
@@ -1188,7 +1221,7 @@
                                     ['Ingreso — Gráfica 3', 'link_ing_g3', 'link_ing_g3'],
                                     ['Lenguas Indígenas — Gráfica 1', 'link_len_g1', 'link_len_g1'],
                                     ['Lenguas Indígenas — Gráfica 2', 'link_len_g2', 'link_len_g2'],
-                                    ['Lenguas Indígenas — Gráficas 3 y 4 (Excel)', 'link_len_g3', 'link_len_g3'],
+                                    ['Lenguas Indígenas — Gráficas 3 y 4 (Portal Tabulados)', 'link_len_g3', 'link_len_g3'],
                                     ['Violencia — Gráfica 1', 'link_vio_g1', 'link_vio_g1'],
                                     ['Violencia — Gráfica 2', 'link_vio_g2', 'link_vio_g2'],
                                     ['Violencia — Gráfica 3', 'link_vio_g3', 'link_vio_g3'],
@@ -1276,8 +1309,8 @@
             }
 
             const libro = this._prepararHojasExcelCategoria(cat, fechaIso, seccionesExport);
-            const archivo = this._descargarLibroExcel(libro.archivoBase, libro.hojas);
-            this.mostrarToast(`Respaldo Excel (${archivo}) descargado con ${seccionesExport.length} sección(es).`);
+            this._descargarLibroExcel(libro.archivoBase, libro.hojas);
+            this.mostrarToast('Respaldo exitoso.');
         },
 
         _reRenderizarCategoria: function(cat) {
@@ -1327,8 +1360,16 @@
                 }
             }, 500);
             this.cargarFotoPerfil();
+            this.cargarLogoLoginEnVista();
             this.aplicarFuentesEnPlataforma();
         },
+
+        _fotoPerfilDefault: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Ccircle cx='64' cy='64' r='64' fill='%23f3e8f1'/%3E%3Cpath d='M64 26a24 24 0 100 48 24 24 0 000-48zm0 58c-26.7 0-50 14.7-50 34v10h100v-10c0-19.3-23.3-34-50-34z' fill='%23c2185b'/%3E%3C/svg%3E",
+        _logoLoginDefault: 'assets/img/Logo.png',
+        _fotoPerfilServidor: '',
+        _loginLogoServidor: '',
+        _fotoPerfilPendiente: null,
+        _loginLogoPendiente: null,
 
         _cargarEstadoInicialServidor: function() {
             const init = window.__ADMIN_SESION_INICIAL;
@@ -1338,6 +1379,8 @@
             this._usuarioServidor = init.usuario || '';
             this._correoServidor = init.correo || '';
             this._nombreServidor = init.nombre || '';
+            this._fotoPerfilServidor = init.foto_perfil || '';
+            this._loginLogoServidor = init.login_logo || '';
         },
 
         _limpiarClavesInsegurasLegacy: function() {
@@ -1397,6 +1440,12 @@
                     this._usuarioServidor = (data && data.usuario) ? data.usuario : '';
                     this._correoServidor = (data && data.correo) ? data.correo : '';
                     this._nombreServidor = (data && data.nombre) ? data.nombre : '';
+                    if (this._sesionServidorActiva) {
+                        this._fotoPerfilServidor = (data && typeof data.foto_perfil === 'string') ? data.foto_perfil : '';
+                        this._loginLogoServidor = (data && typeof data.login_logo === 'string') ? data.login_logo : '';
+                        this.cargarFotoPerfil();
+                        this.cargarLogoLoginEnVista();
+                    }
                     return this._sesionServidorActiva;
                 } catch(e) {
                     this._sesionServidorActiva = false;
@@ -2257,6 +2306,10 @@
                         err.classList.remove('d-none');
                     }
                     return;
+                }
+
+                if (this._correoServidor || this._usuarioServidor) {
+                    await this._guardarCredencialesNavegador(null, this._correoServidor || this._usuarioServidor, nuevaPass);
                 }
 
                 if (inActual) inActual.value = '';
@@ -3786,36 +3839,325 @@
         },
 
 
+        _optimizarImagenFile: function(file, maxDim, conservarTransparencia) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error('No se pudo leer el archivo de imagen.'));
+                reader.onload = (ev) => {
+                    const originalUrl = String(ev.target?.result || '');
+                    const img = new Image();
+                    img.onerror = () => reject(new Error('El archivo seleccionado no es una imagen válida.'));
+                    img.onload = () => {
+                        let w = img.naturalWidth || img.width || maxDim;
+                        let h = img.naturalHeight || img.height || maxDim;
+                        if (w <= maxDim && h <= maxDim && file.size <= 450 * 1024 && /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(originalUrl)) {
+                            resolve(originalUrl);
+                            return;
+                        }
+                        const escala = Math.min(1, maxDim / Math.max(w, h));
+                        w = Math.max(1, Math.round(w * escala));
+                        h = Math.max(1, Math.round(h * escala));
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        const tipoSalida = conservarTransparencia ? 'image/png' : 'image/jpeg';
+                        const calidad = conservarTransparencia ? undefined : 0.88;
+                        resolve(canvas.toDataURL(tipoSalida, calidad));
+                    };
+                    img.src = originalUrl;
+                };
+                reader.readAsDataURL(file);
+            });
+        },
+
         cargarFotoPerfil: function() {
             try {
-                const foto = localStorage.getItem(STORAGE_FOTO_KEY);
+                let foto = '';
+                if (this._sesionServidorActiva) {
+                    foto = this._fotoPerfilServidor || '';
+                    if (foto) {
+                        try { localStorage.setItem(STORAGE_FOTO_KEY, foto); } catch(e) {}
+                    } else {
+                        try { localStorage.removeItem(STORAGE_FOTO_KEY); } catch(e) {}
+                    }
+                } else {
+                    foto = localStorage.getItem(STORAGE_FOTO_KEY) || '';
+                }
+
+                const fotoVista = this._fotoPerfilPendiente !== null ? this._fotoPerfilPendiente : foto;
+                const srcSidebar = foto || this._fotoPerfilDefault;
+                const srcPreview = fotoVista || this._fotoPerfilDefault;
                 const img = document.getElementById('adminAvatarImg');
-                if (img && foto) {
-                    img.src = foto;
+                const preview = document.getElementById('previewFotoPerfilAdmin');
+                const btnSidebar = document.getElementById('btnEliminarFotoPerfil');
+                const estadoEl = document.getElementById('estadoFotoPerfilAdmin');
+
+                if (img) img.src = srcSidebar;
+                if (preview) preview.src = srcPreview;
+                if (btnSidebar) btnSidebar.classList.toggle('d-none', !foto);
+                if (estadoEl) {
+                    if (this._fotoPerfilPendiente !== null) {
+                        estadoEl.textContent = this._fotoPerfilPendiente
+                            ? 'Vista previa lista — presiona Guardar para aplicar'
+                            : 'Se eliminará la foto — presiona Guardar para confirmar';
+                    } else {
+                        estadoEl.textContent = foto ? 'Foto personalizada guardada' : 'Sin foto personalizada';
+                    }
                 }
             } catch(e) {}
         },
 
-        subirFotoPerfil: function(e) {
-            const file = e.target?.files?.[0];
+        subirFotoPerfil: async function(e) {
+            const inputEl = e.target;
+            const file = inputEl?.files?.[0];
             if (!file) return;
-            if (!file.type.startsWith('image/')) {
-                this.mostrarToast('Por favor selecciona un archivo de imagen válido.');
+            if (!file.type || !/^image\/(png|jpeg|jpg|webp|gif)$/i.test(file.type)) {
+                this.mostrarToast('Selecciona una imagen PNG, JPG, WEBP o GIF válida.');
+                inputEl.value = '';
                 return;
             }
-            const reader = new FileReader();
-            reader.onload = (event) => {
-                const dataUrl = event.target.result;
-                try {
-                    localStorage.setItem(STORAGE_FOTO_KEY, dataUrl);
-                    const img = document.getElementById('adminAvatarImg');
-                    if (img) img.src = dataUrl;
-                    this.mostrarToast('Foto de perfil actualizada correctamente.');
-                } catch(err) {
-                    this.mostrarToast('La imagen es demasiado pesada para almacenar.');
+            try {
+                const dataUrl = await this._optimizarImagenFile(file, 400, false);
+                const { ok, data } = await this._postAuth('update_profile_photo', { foto: dataUrl });
+                if (!ok || !data || data.status !== 'success') {
+                    this.mostrarToast((data && data.mensaje) || 'No se pudo guardar la foto de perfil en la base de datos.');
+                    return;
                 }
-            };
-            reader.readAsDataURL(file);
+                this._fotoPerfilServidor = data.foto_perfil || dataUrl;
+                this._fotoPerfilPendiente = null;
+                this.cargarFotoPerfil();
+                this.mostrarToast(data.mensaje || 'Foto de perfil guardada correctamente.');
+            } catch(err) {
+                this.mostrarToast(err?.message || 'Error al procesar o guardar la foto de perfil.');
+            } finally {
+                if (inputEl) inputEl.value = '';
+            }
+        },
+
+        seleccionarFotoPerfilCard: async function(e) {
+            const inputEl = e.target;
+            const file = inputEl?.files?.[0];
+            if (!file) return;
+            if (!file.type || !/^image\/(png|jpeg|jpg|webp|gif)$/i.test(file.type)) {
+                this.mostrarToast('Selecciona una imagen PNG, JPG, WEBP o GIF válida.');
+                inputEl.value = '';
+                return;
+            }
+            try {
+                const dataUrl = await this._optimizarImagenFile(file, 400, false);
+                this._fotoPerfilPendiente = dataUrl;
+                this.cargarFotoPerfil();
+                this.mostrarToast('Foto cargada en vista previa. Presiona Guardar para aplicarla.');
+            } catch(err) {
+                this.mostrarToast(err?.message || 'Error al cargar la imagen.');
+            } finally {
+                if (inputEl) inputEl.value = '';
+            }
+        },
+
+        guardarFotoPerfilCard: async function() {
+            const btn = document.getElementById('btnGuardarFotoPerfilCard');
+            if (btn) btn.disabled = true;
+            try {
+                const valorAGuardar = this._fotoPerfilPendiente !== null
+                    ? this._fotoPerfilPendiente
+                    : this._fotoPerfilServidor;
+
+                if (!valorAGuardar) {
+                    const { ok, data } = await this._postAuth('delete_profile_photo', {});
+                    if (!ok || !data || data.status !== 'success') {
+                        this.mostrarToast((data && data.mensaje) || 'No se pudo actualizar la foto de perfil.');
+                        return;
+                    }
+                    this._fotoPerfilServidor = '';
+                    this._fotoPerfilPendiente = null;
+                    try { localStorage.removeItem(STORAGE_FOTO_KEY); } catch(e) {}
+                    this.cargarFotoPerfil();
+                    this.mostrarToast('Foto de perfil guardada correctamente.');
+                    return;
+                }
+
+                const { ok, data } = await this._postAuth('update_profile_photo', { foto: valorAGuardar });
+                if (!ok || !data || data.status !== 'success') {
+                    this.mostrarToast((data && data.mensaje) || 'No se pudo guardar la foto de perfil.');
+                    return;
+                }
+                this._fotoPerfilServidor = data.foto_perfil || valorAGuardar;
+                this._fotoPerfilPendiente = null;
+                this.cargarFotoPerfil();
+                this.mostrarToast('Foto de perfil guardada correctamente.');
+            } catch(err) {
+                this.mostrarToast('Error de conexión al guardar la foto de perfil.');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        },
+
+        eliminarFotoPerfil: async function() {
+            try {
+                if (this._fotoPerfilPendiente !== null && !this._fotoPerfilServidor) {
+                    this._fotoPerfilPendiente = null;
+                    this.cargarFotoPerfil();
+                    this.mostrarToast('Foto eliminada.');
+                    return;
+                }
+                const { ok, data } = await this._postAuth('delete_profile_photo', {});
+                if (!ok || !data || data.status !== 'success') {
+                    this.mostrarToast((data && data.mensaje) || 'No se pudo eliminar la foto de perfil.');
+                    return;
+                }
+                this._fotoPerfilServidor = '';
+                this._fotoPerfilPendiente = null;
+                try { localStorage.removeItem(STORAGE_FOTO_KEY); } catch(e) {}
+                this.cargarFotoPerfil();
+                this.mostrarToast('Foto de perfil eliminada correctamente.');
+            } catch(err) {
+                this.mostrarToast('Error de conexión al eliminar la foto de perfil.');
+            }
+        },
+
+        restablecerFotoPerfil: async function() {
+            try {
+                const { ok, data } = await this._postAuth('delete_profile_photo', {});
+                if (!ok || !data || data.status !== 'success') {
+                    this.mostrarToast((data && data.mensaje) || 'No se pudo restablecer la foto de perfil.');
+                    return;
+                }
+                this._fotoPerfilServidor = '';
+                this._fotoPerfilPendiente = null;
+                try { localStorage.removeItem(STORAGE_FOTO_KEY); } catch(e) {}
+                this.cargarFotoPerfil();
+                this.mostrarToast('Foto de perfil restablecida correctamente.');
+            } catch(err) {
+                this.mostrarToast('Error de conexión al restablecer la foto de perfil.');
+            }
+        },
+
+        cargarLogoLoginEnVista: function() {
+            const logoGuardado = this._loginLogoServidor || '';
+            const logoVista = this._loginLogoPendiente !== null ? this._loginLogoPendiente : logoGuardado;
+            const esPersonalizado = Boolean(logoVista);
+            const circle = document.getElementById('previewLogoLoginCircle');
+            const preview = document.getElementById('previewLogoLoginAdmin');
+            const estadoEl = document.getElementById('estadoLogoLoginAdmin');
+
+            if (circle) {
+                circle.style.padding = esPersonalizado ? '0' : '12px';
+            }
+            if (preview) {
+                preview.src = logoVista || this._logoLoginDefault;
+                preview.style.objectFit = esPersonalizado ? 'cover' : 'contain';
+                preview.style.objectPosition = 'center';
+            }
+            if (estadoEl) {
+                if (this._loginLogoPendiente !== null) {
+                    estadoEl.textContent = this._loginLogoPendiente
+                        ? 'Vista previa lista — presiona Guardar para aplicar'
+                        : 'Se restablecerá el logo — presiona Guardar para confirmar';
+                } else {
+                    estadoEl.textContent = logoGuardado
+                        ? 'Logo personalizado activo en el inicio de sesión'
+                        : 'Logo institucional actual';
+                }
+            }
+        },
+
+        seleccionarLogoLogin: async function(e) {
+            const inputEl = e.target;
+            const file = inputEl?.files?.[0];
+            if (!file) return;
+            if (!file.type || !/^image\/(png|jpeg|jpg|webp|gif)$/i.test(file.type)) {
+                this.mostrarToast('Selecciona una imagen PNG, JPG, WEBP o GIF válida.');
+                inputEl.value = '';
+                return;
+            }
+            try {
+                const dataUrl = await this._optimizarImagenFile(file, 512, true);
+                this._loginLogoPendiente = dataUrl;
+                this.cargarLogoLoginEnVista();
+                this.mostrarToast('Logo cargado en vista previa. Presiona Guardar para aplicarlo.');
+            } catch(err) {
+                this.mostrarToast(err?.message || 'Error al cargar la imagen.');
+            } finally {
+                if (inputEl) inputEl.value = '';
+            }
+        },
+
+        guardarLogoLogin: async function() {
+            const btn = document.getElementById('btnGuardarLogoLoginAdmin');
+            if (btn) btn.disabled = true;
+            try {
+                const valorAGuardar = this._loginLogoPendiente !== null
+                    ? this._loginLogoPendiente
+                    : this._loginLogoServidor;
+
+                if (!valorAGuardar) {
+                    const { ok, data } = await this._postAuth('delete_login_logo', {});
+                    if (!ok || !data || data.status !== 'success') {
+                        this.mostrarToast((data && data.mensaje) || 'No se pudo actualizar el logo del login.');
+                        return;
+                    }
+                    this._loginLogoServidor = '';
+                    this._loginLogoPendiente = null;
+                    this.cargarLogoLoginEnVista();
+                    this.mostrarToast('Logo del login guardado correctamente.');
+                    return;
+                }
+
+                const { ok, data } = await this._postAuth('update_login_logo', { logo: valorAGuardar });
+                if (!ok || !data || data.status !== 'success') {
+                    this.mostrarToast((data && data.mensaje) || 'No se pudo guardar el logo del login.');
+                    return;
+                }
+                this._loginLogoServidor = data.login_logo || valorAGuardar;
+                this._loginLogoPendiente = null;
+                this.cargarLogoLoginEnVista();
+                this.mostrarToast(data.mensaje || 'Logo del login guardado correctamente.');
+            } catch(err) {
+                this.mostrarToast('Error de conexión al guardar el logo del login.');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        },
+
+        eliminarLogoLogin: async function() {
+            try {
+                if (this._loginLogoPendiente !== null && !this._loginLogoServidor) {
+                    this._loginLogoPendiente = null;
+                    this.cargarLogoLoginEnVista();
+                    this.mostrarToast('Logo eliminado.');
+                    return;
+                }
+                const { ok, data } = await this._postAuth('delete_login_logo', {});
+                if (!ok || !data || data.status !== 'success') {
+                    this.mostrarToast((data && data.mensaje) || 'No se pudo eliminar el logo del login.');
+                    return;
+                }
+                this._loginLogoServidor = '';
+                this._loginLogoPendiente = null;
+                this.cargarLogoLoginEnVista();
+                this.mostrarToast('Logo personalizado eliminado correctamente.');
+            } catch(err) {
+                this.mostrarToast('Error de conexión al eliminar el logo del login.');
+            }
+        },
+
+        restablecerLogoLogin: async function() {
+            try {
+                const { ok, data } = await this._postAuth('delete_login_logo', {});
+                if (!ok || !data || data.status !== 'success') {
+                    this.mostrarToast((data && data.mensaje) || 'No se pudo restablecer el logo del login.');
+                    return;
+                }
+                this._loginLogoServidor = '';
+                this._loginLogoPendiente = null;
+                this.cargarLogoLoginEnVista();
+                this.mostrarToast('Logo restablecido correctamente.');
+            } catch(err) {
+                this.mostrarToast('Error de conexión al restablecer el logo del login.');
+            }
         },
 
         abrirCategoria: function(cat) {
@@ -3833,8 +4175,8 @@
                 this.cargarEstatalEnFormulario();
             } else if (window.GESMujerInstitucional && window.GESMujerInstitucional.esDimensionInstitucional(cat)) {
                 window.GESMujerInstitucional.renderizarAdmin(cat);
-                window.GESMujerInstitucional.sincronizarDesdeServidor(true).then(() => {
-                    if (this.categoriaActiva === cat) {
+                window.GESMujerInstitucional.sincronizarDesdeServidor(true).then((huboCambios) => {
+                    if (huboCambios && this.categoriaActiva === cat) {
                         window.GESMujerInstitucional.renderizarAdmin(cat);
                     }
                 }).catch(() => {});
@@ -3854,10 +4196,13 @@
                 this.cargarCiberacosoEnFormulario();
             } else if (cat === 'fuentes') {
                 this.cargarFuentesEnFormulario();
+            } else if (cat === 'apariencia') {
+                this.cargarFotoPerfil();
+                this.cargarLogoLoginEnVista();
             } else if (cat === 'seguridad') {
                 this.cargarVistaSeguridad();
             }
-            if (cat && cat !== 'inicio' && cat !== 'nacional' && cat !== 'estatal' && cat !== 'seguridad') {
+            if (cat && cat !== 'inicio' && cat !== 'nacional' && cat !== 'estatal' && cat !== 'seguridad' && cat !== 'apariencia') {
                 this._capturarBaselineSiFalta(cat);
             }
         },
@@ -3941,7 +4286,7 @@
                     link_ing_g3: 'https://sc.inegi.org.mx/SIESVIM1/paginas/contenido.jsf?t=24&s=52&c=52&i=738',
                     link_len_g1: 'https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=LenguaIndigena_Lengua_02_2fc3e39a-e279-413e-897d-6240bc5bf881&idrt=132&opc=t',
                     link_len_g2: 'https://www.inegi.org.mx/app/tabulados/interactivos/?pxq=lenguaindigena_Lengua_09_613a9c34-5499-4906-ac3d-1dbc5fa75c50',
-                    link_len_g3: 'https://www.inegi.org.mx/contenidos/programas/ccpv/2020/tabulados/ampliado/cpv2020_a_eum_05_etnicidad.xlsx',
+                    link_len_g3: 'https://www.inegi.org.mx/programas/ccpv/2020/#tabulados',
                     link_vio_g1: 'https://sc.inegi.org.mx/SIESVIM1/paginas/indicadores.jsf?t=24&s=50&c=50',
                     link_vio_g2: 'https://sc.inegi.org.mx/SIESVIM1/paginas/contenido.jsf?t=24&s=231&c=231&i=725',
                     link_vio_g3: 'https://sc.inegi.org.mx/SIESVIM1/paginas/indicadores.jsf?t=24&s=424&c=424',
@@ -4452,8 +4797,17 @@
             this.guardarEstatal();
         },
 
-        deshacerCambioPrevio: function() {
+        deshacerCambioPrevio: async function() {
             const cat = this.categoriaActiva || window.AdminMenuDashboard?.categoriaActiva || '';
+            if (cat && window.GESMujerInstitucional && window.GESMujerInstitucional.esDimensionInstitucional(cat)) {
+                const restaurado = await window.GESMujerInstitucional.deshacerDimensionAdmin(cat);
+                if (restaurado) {
+                    this.mostrarToast('Deshacer exitoso.');
+                } else {
+                    this.mostrarToast('Sin cambios para deshacer.');
+                }
+                return;
+            }
             const key = this._storageKeyPorCategoria(cat);
             if (cat && cat !== 'inicio' && cat !== 'nacional' && cat !== 'estatal' && key) {
                 const prev = localStorage.getItem(key + '_prev');
@@ -4467,10 +4821,10 @@
                     }
                     this.abrirCategoria(cat);
                     this._reRenderizarCategoria(cat);
-                    this.mostrarToast(`Se restauró la versión previa de ${cat.charAt(0).toUpperCase() + cat.slice(1)}.`);
+                    this.mostrarToast('Deshacer exitoso.');
                     return;
                 } else {
-                    this.mostrarToast('No hay cambios anteriores guardados para deshacer.');
+                    this.mostrarToast('Sin cambios para deshacer.');
                     return;
                 }
             }
@@ -4487,9 +4841,9 @@
                         this.cambiarEstadoNacional(claveSeleccionada);
                     }
                 }
-                this.mostrarToast('Se restauró la versión previa de los datos.');
+                this.mostrarToast('Deshacer exitoso.');
             } else {
-                this.mostrarToast('No hay cambios anteriores para deshacer.');
+                this.mostrarToast('Sin cambios para deshacer.');
             }
         },
 
@@ -4503,11 +4857,17 @@
             if (banner) banner.classList.add('d-none');
         },
 
-        confirmarRestablecer: function() {
+        confirmarRestablecer: async function() {
             const banner = document.getElementById('adminConfirmBanner');
             if (banner) banner.classList.add('d-none');
 
             const cat = this.categoriaActiva || window.AdminMenuDashboard?.categoriaActiva || '';
+            if (cat && window.GESMujerInstitucional && window.GESMujerInstitucional.esDimensionInstitucional(cat)) {
+                await window.GESMujerInstitucional.restablecerDimensionAdmin(cat);
+                this.mostrarToast('Restablecido con éxito.');
+                return;
+            }
+
             const key = this._storageKeyPorCategoria(cat);
             if (cat && cat !== 'inicio' && cat !== 'nacional' && cat !== 'estatal' && key) {
                 const prev = localStorage.getItem(key);
@@ -4517,6 +4877,12 @@
                 localStorage.removeItem(key);
 
                 if (cat === 'educacion') {
+                    const vistaEdu = document.getElementById('adminView_educacion');
+                    if (vistaEdu) {
+                        vistaEdu.querySelectorAll('input[type="number"][id]').forEach(el => {
+                            if (el.defaultValue !== '') el.value = el.defaultValue;
+                        });
+                    }
                     const defs = {
                         edu_aptitud_sabe: 89.19, edu_aptitud_nosabe: 10.23, edu_aptitud_noesp: 0,
                         edu_alfa_si: 88.35, edu_alfa_no: 11.32, edu_alfa_noesp: 0,
@@ -4532,6 +4898,12 @@
                         window.renderizarEducacionINEGI();
                     }
                 } else if (cat === 'salud') {
+                    const vistaSalud = document.getElementById('adminView_salud');
+                    if (vistaSalud) {
+                        vistaSalud.querySelectorAll('input[type="number"][id]').forEach(el => {
+                            if (el.defaultValue !== '') el.value = el.defaultValue;
+                        });
+                    }
                     const defs = {
                         salud_enf_endocrinas: 2622, salud_enf_corazon: 2367, salud_enf_digestivo: 894, salud_enf_respiratorio: 862,
                         salud_enf_cerebrovascular: 799, salud_enf_hipertensiva: 707, salud_enf_tumores_dig: 606,
@@ -4585,25 +4957,31 @@
                         desoc_2025_1: 1.63, desoc_2025_2: 1.08, desoc_2025_3: 1.66, desoc_2025_4: 1.32,
                         desoc_2026_1: 1.16, desoc_2026_2: 0.80, desoc_2026_3: 0, desoc_2026_4: 0
                     };
+                    this.abrirCategoria(cat);
                     Object.keys(defs).forEach(k => {
                         const el = document.getElementById(k);
                         if (el) el.value = defs[k];
                     });
-                    this.abrirCategoria(cat);
                     this._reRenderizarCategoria(cat);
                 } else {
                     this.abrirCategoria(cat);
                     this._reRenderizarCategoria(cat);
                 }
-                this.mostrarToast(`Datos de ${cat.charAt(0).toUpperCase() + cat.slice(1)} restablecidos al Censo Oficial INEGI.`);
+                this.mostrarToast('Restablecido con éxito.');
             } else {
+                const selEstado = document.getElementById('selectAdminEstado');
+                const claveSeleccionada = (cat === 'nacional' && selEstado) ? selEstado.value : null;
                 if (typeof AdminDatos.restablecerTodo === 'function') {
                     AdminDatos.restablecerTodo();
                 }
                 if (this.categoriaActiva) {
                     this.abrirCategoria(this.categoriaActiva);
+                    if (cat === 'nacional' && claveSeleccionada && selEstado) {
+                        selEstado.value = claveSeleccionada;
+                        this.cambiarEstadoNacional(claveSeleccionada);
+                    }
                 }
-                this.mostrarToast('Datos restablecidos al Censo Oficial INEGI 2020.');
+                this.mostrarToast('Restablecido con éxito.');
             }
         },
 
@@ -4634,33 +5012,90 @@
             window.AdminDatosUI.init();
         }
 
-        const guardadosAutomaticos = {
-            nacional: 'guardarNacional',
-            estatal: 'guardarEstatal',
-            atendidas: 'guardarAtendidas',
-            salud: 'guardarSalud',
-            educacion: 'guardarEducacion',
-            vivienda: 'guardarVivienda',
-            ingreso: 'guardarIngreso',
-            lenguas: 'guardarLenguas',
-            violencia: 'guardarViolencia',
-            ciberacoso: 'guardarCiberacoso'
-        };
-        document.addEventListener('change', function(event) {
-            const input = event.target;
-            if (!input || input.tagName !== 'INPUT' || input.type !== 'number') return;
+        // Validación estricta de solo números (sin letras ni símbolos e/E/+/-) y ejemplos sin obligar a borrar 0
+        function esCampoNumericoAdmin(el) {
+            if (!el || el.tagName !== 'INPUT' || el.readOnly) return false;
+            if (!el.closest('#modalAdmin')) return false;
+            return el.type === 'number' || el.dataset.soloEnteros === 'true' || el.dataset.soloDecimales === 'true';
+        }
 
-            const vista = input.closest('.admin-form-box[id^="adminView_"]');
-            if (!vista) return;
+        function permiteDecimalesAdmin(el) {
+            if (el.dataset.soloEnteros === 'true') return false;
+            if (el.dataset.soloDecimales === 'true') return true;
+            const step = (el.getAttribute('step') || '').trim().toLowerCase();
+            return step === 'any' || step.indexOf('.') !== -1;
+        }
 
-            const categoria = vista.id.slice('adminView_'.length);
-            if (window.AdminDatosUI._camposCisges[categoria]) {
-                window.AdminDatosUI.guardarDatosCisges(categoria);
+        function limpiarValorNumerico(raw, permiteDec) {
+            let txt = String(raw || '').replace(/,/g, '.');
+            if (!permiteDec) {
+                return txt.replace(/\D+/g, '');
+            }
+            txt = txt.replace(/[^0-9.]/g, '');
+            const idx = txt.indexOf('.');
+            if (idx !== -1) {
+                txt = txt.slice(0, idx + 1) + txt.slice(idx + 1).replace(/\./g, '');
+            }
+            return txt;
+        }
+
+        document.querySelectorAll('#modalAdmin input[type="number"]').forEach(inp => {
+            if (inp.readOnly) return;
+            if (!inp.getAttribute('placeholder')) {
+                inp.setAttribute('placeholder', permiteDecimalesAdmin(inp) ? 'Ej. 12.5' : 'Ej. 10');
+            }
+            if (!inp.getAttribute('inputmode')) {
+                inp.setAttribute('inputmode', permiteDecimalesAdmin(inp) ? 'decimal' : 'numeric');
+            }
+        });
+
+        document.addEventListener('focusin', function(event) {
+            const inp = event.target;
+            if (!esCampoNumericoAdmin(inp)) return;
+            if (inp.value === '0') {
+                inp.select();
+            }
+        });
+
+        document.addEventListener('keydown', function(event) {
+            const inp = event.target;
+            if (!esCampoNumericoAdmin(inp)) return;
+            if (event.ctrlKey || event.metaKey || event.altKey) return;
+            const permitidas = ['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'];
+            if (permitidas.includes(event.key)) return;
+            if (/^[0-9]$/.test(event.key)) return;
+            if (permiteDecimalesAdmin(inp) && event.key === '.' && String(inp.value || '').indexOf('.') === -1) {
                 return;
             }
-            const metodo = guardadosAutomaticos[categoria];
-            if (metodo && typeof window.AdminDatosUI[metodo] === 'function') {
-                window.AdminDatosUI[metodo]();
+            event.preventDefault();
+        });
+
+        document.addEventListener('paste', function(event) {
+            const inp = event.target;
+            if (!esCampoNumericoAdmin(inp)) return;
+            const textoPegado = (event.clipboardData || window.clipboardData)?.getData('text') || '';
+            const permiteDec = permiteDecimalesAdmin(inp);
+            const limpio = limpiarValorNumerico(textoPegado, permiteDec);
+            if (limpio !== textoPegado) {
+                event.preventDefault();
+                if (limpio !== '') {
+                    const maxLen = inp.maxLength > 0 ? inp.maxLength : 0;
+                    inp.value = maxLen > 0 ? limpio.slice(0, maxLen) : limpio;
+                    inp.dispatchEvent(new Event('input', { bubbles: true }));
+                } else {
+                    window.AdminDatosUI?.mostrarToast?.('Solo se permiten números en este campo.');
+                }
+            }
+        });
+
+        document.addEventListener('input', function(event) {
+            const inp = event.target;
+            if (!esCampoNumericoAdmin(inp)) return;
+            const permiteDec = permiteDecimalesAdmin(inp);
+            let limpio = limpiarValorNumerico(inp.value, permiteDec);
+            if (inp.maxLength > 0) limpio = limpio.slice(0, inp.maxLength);
+            if (inp.value !== limpio) {
+                inp.value = limpio;
             }
         });
     }

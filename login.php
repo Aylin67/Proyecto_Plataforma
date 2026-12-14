@@ -8,11 +8,30 @@ bloquearSiEsBot(null, 'login.php', false, true);
 marcarInicioFormularioAuth();
 
 // Si ya existe una sesión administrativa válida en este dispositivo, redirigir directo al panel
-if (!empty($_SESSION['admin_autenticado']) && $_SESSION['admin_autenticado'] === true) {
+$pdoLogin = null;
+try {
     require_once __DIR__ . '/api/conexion.php';
-    if (validarSesionYDispositivoActivo($pdo)) {
+    if (isset($pdo) && $pdo instanceof PDO) {
+        $pdoLogin = $pdo;
+    }
+} catch (Throwable $e) {
+    $pdoLogin = null;
+}
+
+if (!empty($_SESSION['admin_autenticado']) && $_SESSION['admin_autenticado'] === true && $pdoLogin !== null) {
+    if (validarSesionYDispositivoActivo($pdoLogin)) {
         header('Location: index.php#admin');
         exit;
+    }
+}
+
+$logoLoginSrc = 'assets/img/Logo.png';
+$esLogoPersonalizado = false;
+if ($pdoLogin !== null) {
+    $logoGuardado = obtenerLogoLoginAdmin($pdoLogin);
+    if (is_string($logoGuardado) && $logoGuardado !== '') {
+        $logoLoginSrc = $logoGuardado;
+        $esLogoPersonalizado = true;
     }
 }
 
@@ -46,9 +65,9 @@ $verLoginJs  = @filemtime(__DIR__ . '/assets/js/login.js') ?: '3';
         <section class="login-card" aria-label="Inicio de sesión administrativo GESMujer">
             <!-- Círculo de perfil con logotipo institucional (cambia la ruta en src para usar otro logo) -->
             <div class="avatar-logo-block">
-                <div class="avatar-circle">
+                <div class="avatar-circle<?= $esLogoPersonalizado ? ' is-custom-logo' : '' ?>">
                     <img
-                        src="assets/img/Logo.png"
+                        src="<?= htmlspecialchars($logoLoginSrc, ENT_QUOTES, 'UTF-8') ?>"
                         alt="GESMujer Rosario Castellanos"
                         class="avatar-logo-img"
                     >
@@ -61,8 +80,7 @@ $verLoginJs  = @filemtime(__DIR__ . '/assets/js/login.js') ?: '3';
 
                 <form id="formLoginMain" action="api/admin_auth.php" method="post" autocomplete="on" novalidate>
                     <div class="honeypot-field" aria-hidden="true">
-                        <label for="inputLoginWebsite">Sitio web</label>
-                        <input type="text" id="inputLoginWebsite" name="website" tabindex="-1" autocomplete="off">
+                        <input type="text" id="inputLoginWebsite" name="hp_check" tabindex="-1" autocomplete="new-password" readonly data-lpignore="true" data-1p-ignore="true">
                     </div>
 
                     <div class="field-group">
@@ -146,7 +164,7 @@ $verLoginJs  = @filemtime(__DIR__ . '/assets/js/login.js') ?: '3';
 
                 <form id="formLogin2fa" action="javascript:void(0)" autocomplete="off" novalidate>
                     <div class="honeypot-field" aria-hidden="true">
-                        <input type="text" id="input2faWebsite" name="website" tabindex="-1" autocomplete="off">
+                        <input type="text" id="input2faWebsite" name="hp_check_2fa" tabindex="-1" autocomplete="new-password" readonly data-lpignore="true" data-1p-ignore="true">
                     </div>
 
                     <div class="field-group">
@@ -194,7 +212,7 @@ $verLoginJs  = @filemtime(__DIR__ . '/assets/js/login.js') ?: '3';
 
                 <form id="formLoginReset" action="javascript:void(0)" autocomplete="off" novalidate>
                     <div class="honeypot-field" aria-hidden="true">
-                        <input type="text" id="inputResetWebsite" name="website" tabindex="-1" autocomplete="off">
+                        <input type="text" id="inputResetWebsite" name="hp_check_reset" tabindex="-1" autocomplete="new-password" readonly data-lpignore="true" data-1p-ignore="true">
                     </div>
 
                     <div class="field-group">
