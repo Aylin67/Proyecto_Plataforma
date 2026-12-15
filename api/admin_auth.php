@@ -1065,38 +1065,23 @@ if ($action === 'create_user') {
             }
         }
 
-        $respuestaJson = json_encode([
+        $correoBienvenida = enviarCorreoBienvenidaUsuario($correo, $nombre, $password);
+        $correoEnviado = !empty($correoBienvenida['ok']);
+        if (!$correoEnviado) {
+            error_log('No se pudo enviar correo de bienvenida a nueva usuaria (' . $correo . '): ' . ($correoBienvenida['error'] ?? 'Error desconocido'));
+        }
+
+        responderJson(200, [
             'status'          => 'success',
-            'mensaje'         => 'Usuaria guardada con éxito.',
-            'correo_enviado'  => true,
+            'mensaje'         => $correoEnviado
+                ? 'Usuaria guardada con éxito y correo de bienvenida enviado.'
+                : 'Usuaria guardada, pero no se pudo enviar el correo de bienvenida: ' . ($correoBienvenida['error'] ?? 'Error de correo'),
+            'correo_enviado'  => $correoEnviado,
             'limite_usuarias' => $LIMITE_USUARIAS,
             'total_usuarias'  => $totalUsuarias,
             'usuarios'        => $usuarios,
             'csrf_token'      => obtenerCsrfToken(),
-        ], JSON_UNESCAPED_UNICODE);
-
-        // Responder inmediatamente al navegador y enviar el correo de bienvenida sin bloquear la interfaz
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            session_write_close();
-        }
-        ignore_user_abort(true);
-        http_response_code(200);
-        header('Content-Length: ' . strlen((string)$respuestaJson));
-        header('Connection: close');
-        echo $respuestaJson;
-        while (ob_get_level() > 0) {
-            @ob_end_flush();
-        }
-        @flush();
-        if (function_exists('fastcgi_finish_request')) {
-            @fastcgi_finish_request();
-        }
-
-        $correoBienvenida = enviarCorreoBienvenidaUsuario($correo, $nombre, $password);
-        if (empty($correoBienvenida['ok'])) {
-            error_log('No se pudo enviar correo de bienvenida a nueva usuaria (' . $correo . '): ' . ($correoBienvenida['error'] ?? 'Error desconocido'));
-        }
-        exit;
+        ]);
     } catch (Exception $e) {
         error_log('Error creando usuaria: ' . $e->getMessage());
         responderJson(500, ['status' => 'error', 'mensaje' => 'Error interno al crear la cuenta.']);
