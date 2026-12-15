@@ -834,19 +834,23 @@ h1, h2, h3, h4, h5, h6,
     background: #ffffff;
 }
 .admin-form-box .btn[onclick*="guardar"],
-.admin-form-box .btn[onclick*="Guardar"] {
-    background: linear-gradient(135deg, #23B8A9 0%, #147a70 100%) !important;
+.admin-form-box .btn[onclick*="Guardar"],
+.admin-form-box .btn[onclick*="actualizarCorreoAdmin"],
+.admin-form-box .btn[id^="btnGuardar"] {
+    background: linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%) !important;
     border: none !important;
     color: #ffffff !important;
     font-weight: 800 !important;
-    box-shadow: 0 4px 12px rgba(35, 184, 169, 0.3) !important;
+    box-shadow: 0 4px 12px rgba(109, 40, 217, 0.3) !important;
     border-radius: 9px !important;
     transition: all 0.2s ease;
 }
 .admin-form-box .btn[onclick*="guardar"]:hover,
-.admin-form-box .btn[onclick*="Guardar"]:hover {
-    background: linear-gradient(135deg, #1ea395 0%, #0e635b 100%) !important;
-    box-shadow: 0 6px 16px rgba(35, 184, 169, 0.4) !important;
+.admin-form-box .btn[onclick*="Guardar"]:hover,
+.admin-form-box .btn[onclick*="actualizarCorreoAdmin"]:hover,
+.admin-form-box .btn[id^="btnGuardar"]:hover {
+    background: linear-gradient(135deg, #6d28d9 0%, #4c1d95 100%) !important;
+    box-shadow: 0 6px 16px rgba(109, 40, 217, 0.42) !important;
     transform: translateY(-1px);
 }
 

@@ -760,18 +760,30 @@ function construirPlantillaCorreoGesmujer(string $subtitulo, string $contenidoHt
     $refSegura = htmlspecialchars($refFinal, ENT_QUOTES, 'UTF-8');
 
     return "
-    <div style='font-family: Segoe UI, Arial, sans-serif; max-width: 540px; margin: 0 auto; border: 1px solid #ead8e8; border-radius: 12px; overflow: hidden; background: #ffffff;'>
-        <div style='background: #4a154b; padding: 20px; color: #ffffff; text-align: center; border-bottom: 4px solid #7c3aed;'>
-            <h2 style='margin: 0; font-size: 19px; letter-spacing: 0.3px;'>GESMujer Rosario Castellanos</h2>
-            <p style='margin: 5px 0 0; font-size: 13px; opacity: 0.92;'>{$subtituloSeguro}</p>
-        </div>
-        <div style='padding: 22px 24px; color: #2a1127; background: #ffffff; line-height: 1.55; font-size: 14px;'>
-            {$contenidoHtml}
-        </div>
-        <div style='background: #f4eaf3; padding: 12px 20px; text-align: center; font-size: 12px; color: #6b4a6e;'>
-            Plataforma GESMujer · {$refSegura}
-        </div>
-    </div>";
+    <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background-color: #f8f5f9; width: 100%; margin: 0; padding: 16px 8px;\">
+        <tr>
+            <td align=\"center\">
+                <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"max-width: 540px; width: 100%; margin: 0 auto; background-color: #ffffff; border: 1px solid #ead8e8; border-radius: 12px; overflow: hidden; font-family: 'Segoe UI', Arial, Helvetica, sans-serif;\">
+                    <tr>
+                        <td bgcolor=\"#4a154b\" align=\"center\" style=\"background-color: #4a154b; background-image: linear-gradient(135deg, #4a154b, #701d57); padding: 22px 20px; color: #ffffff; text-align: center; border-bottom: 4px solid #7c3aed;\">
+                            <h2 style=\"margin: 0; font-size: 19px; line-height: 1.3; font-weight: 700; letter-spacing: 0.3px; color: #ffffff;\">GESMujer Rosario Castellanos</h2>
+                            <p style=\"margin: 6px 0 0; font-size: 13px; line-height: 1.4; color: #f3e8ff;\">{$subtituloSeguro}</p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td bgcolor=\"#ffffff\" style=\"padding: 24px; color: #2a1127; background-color: #ffffff; line-height: 1.6; font-size: 14px; text-align: left;\">
+                            {$contenidoHtml}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td bgcolor=\"#f4eaf3\" align=\"center\" style=\"background-color: #f4eaf3; padding: 12px 20px; text-align: center; font-size: 12px; color: #6b4a6e; border-top: 1px solid #ead8e8;\">
+                            Plataforma GESMujer &middot; {$refSegura}
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>";
 }
 
 function enviarCorreoCodigo2FA(string $destinatario, string $nombre, string $codigo): array
@@ -1009,7 +1021,7 @@ function construirDocumentoHtmlCorreo(string $asunto, string $cuerpoHtml): strin
         return $cuerpoHtml;
     }
     $asuntoSeguro = htmlspecialchars($asunto, ENT_QUOTES, 'UTF-8');
-    return "<!DOCTYPE html>\r\n<html lang=\"es\">\r\n<head>\r\n<meta charset=\"UTF-8\">\r\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\r\n<title>{$asuntoSeguro}</title>\r\n</head>\r\n<body style=\"margin:0;padding:16px;background-color:#f8f5f9;font-family:Segoe UI,Arial,sans-serif;color:#2a1127;\">\r\n{$cuerpoHtml}\r\n</body>\r\n</html>";
+    return "<!DOCTYPE html>\r\n<html lang=\"es\">\r\n<head>\r\n<meta charset=\"UTF-8\">\r\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\r\n<title>{$asuntoSeguro}</title>\r\n</head>\r\n<body style=\"margin:0;padding:0;background-color:#f8f5f9;font-family:'Segoe UI',Arial,Helvetica,sans-serif;color:#2a1127;\">\r\n{$cuerpoHtml}\r\n</body>\r\n</html>";
 }
 
 function generarTextoPlanoDesdeHtml(string $cuerpoHtml): string
@@ -1022,26 +1034,28 @@ function generarTextoPlanoDesdeHtml(string $cuerpoHtml): string
     return trim((string)$texto);
 }
 
-function construirCuerpoMultipartCorreo(string $asunto, string $cuerpoHtml, string $cuerpoTexto = ''): array
+function construirCuerpoMultipartCorreo(string $asunto, string $cuerpoHtml, string $cuerpoTexto = '', string $eol = "\r\n"): array
 {
     $boundary = 'gesmujer_alt_' . bin2hex(random_bytes(12));
     $htmlCompleto = construirDocumentoHtmlCorreo($asunto, $cuerpoHtml);
     $textoPlano = trim($cuerpoTexto) !== '' ? trim($cuerpoTexto) : generarTextoPlanoDesdeHtml($cuerpoHtml);
+    $textoNormalizado = str_replace(["\r\n", "\r"], "\n", $textoPlano);
+    if ($eol !== "\n") {
+        $textoNormalizado = str_replace("\n", $eol, $textoNormalizado);
+    }
 
-    $parteTexto = quoted_printable_encode(str_replace(["\r\n", "\r"], "\n", $textoPlano));
-    $parteTexto = str_replace("\n", "\r\n", $parteTexto);
+    // Base64 evita cortes de etiquetas HTML, estilos inline o acentos UTF-8 en SMTP y mail()
+    $parteTexto = rtrim(chunk_split(base64_encode($textoNormalizado), 76, $eol));
+    $parteHtml = rtrim(chunk_split(base64_encode($htmlCompleto), 76, $eol));
 
-    $parteHtml = quoted_printable_encode(str_replace(["\r\n", "\r"], "\n", $htmlCompleto));
-    $parteHtml = str_replace("\n", "\r\n", $parteHtml);
-
-    $body = "--{$boundary}\r\n"
-        . "Content-Type: text/plain; charset=UTF-8\r\n"
-        . "Content-Transfer-Encoding: quoted-printable\r\n\r\n"
-        . $parteTexto . "\r\n\r\n"
-        . "--{$boundary}\r\n"
-        . "Content-Type: text/html; charset=UTF-8\r\n"
-        . "Content-Transfer-Encoding: quoted-printable\r\n\r\n"
-        . $parteHtml . "\r\n\r\n"
+    $body = "--{$boundary}{$eol}"
+        . "Content-Type: text/plain; charset=UTF-8{$eol}"
+        . "Content-Transfer-Encoding: base64{$eol}{$eol}"
+        . $parteTexto . "{$eol}{$eol}"
+        . "--{$boundary}{$eol}"
+        . "Content-Type: text/html; charset=UTF-8{$eol}"
+        . "Content-Transfer-Encoding: base64{$eol}{$eol}"
+        . $parteHtml . "{$eol}{$eol}"
         . "--{$boundary}--";
 
     return ['boundary' => $boundary, 'body' => $body];
@@ -1233,8 +1247,9 @@ function enviarCorreoConRespaldo(array $cfg, string $destinatario, string $asunt
     }
     $messageId = '<' . bin2hex(random_bytes(12)) . '.' . time() . '@' . $dominioMsgId . '>';
     $entityRefId = bin2hex(random_bytes(10)) . '.' . time();
-    $multipart = construirCuerpoMultipartCorreo($asunto, $cuerpoHtml, $cuerpoTexto);
-    $headers = implode("\r\n", [
+    $eolMail = PHP_EOL;
+    $multipart = construirCuerpoMultipartCorreo($asunto, $cuerpoHtml, $cuerpoTexto, $eolMail);
+    $headers = implode($eolMail, [
         'MIME-Version: 1.0',
         "Message-ID: {$messageId}",
         "X-Entity-Ref-ID: {$entityRefId}",
