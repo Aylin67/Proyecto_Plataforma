@@ -1,4 +1,4 @@
-`````markdown
+
 # Plataforma Web de Transparencia e Indicadores Públicos — GESMujer
 
 ## Acerca del sistema
