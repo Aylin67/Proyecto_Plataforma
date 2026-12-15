@@ -141,10 +141,6 @@ Abrir en el navegador: `http://localhost/Plataforma/`
 
 
 
-## Seguridad de la información
-
-Los archivos `api/config.php` y `.sql` no se suben a Git (están en `.gitignore`). Se entregan únicamente en la carpeta comprimida.
-
 ## Créditos
 
 Desarrollado por **IACL**.
