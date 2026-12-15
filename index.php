@@ -11,6 +11,7 @@ $loginLogoInicial = '';
 $esAdminPrincipalInicial = false;
 $rolInicial = '';
 $datosPlataformaInicial = [];
+$datosInstitucionalesInicial = null;
 $pdoIndex = null;
 try {
     require_once __DIR__ . '/api/conexion.php';
@@ -26,6 +27,34 @@ if ($pdoIndex !== null) {
         $datosPlataformaInicial = obtenerDatosPlataformaServidor($pdoIndex);
     } catch (Throwable $e) {
         $datosPlataformaInicial = [];
+    }
+    try {
+        $clavesInst = ['atendidas', 'psicologia', 'juicios', 'feminicidios', 'talleres', 'proyectos'];
+        $stmtDimInst = $pdoIndex->query("SELECT id, clave FROM dimensiones WHERE clave IN ('atendidas','psicologia','juicios','feminicidios','talleres','proyectos')");
+        $idToClaveInst = [];
+        while ($rDim = $stmtDimInst->fetch(PDO::FETCH_ASSOC)) {
+            $idToClaveInst[(int)$rDim['id']] = $rDim['clave'];
+        }
+        $instInit = [];
+        foreach ($clavesInst as $cInst) {
+            $instInit[$cInst] = ['registros' => []];
+        }
+        if (!empty($idToClaveInst)) {
+            $idsInstSql = implode(',', array_map('intval', array_keys($idToClaveInst)));
+            $stmtRegInst = $pdoIndex->query("SELECT dimension_id, anio, mes, subcategoria, valor FROM indicadores_mensuales WHERE dimension_id IN ({$idsInstSql}) ORDER BY anio ASC, mes ASC");
+            while ($rReg = $stmtRegInst->fetch(PDO::FETCH_ASSOC)) {
+                $cl = $idToClaveInst[(int)$rReg['dimension_id']] ?? null;
+                if ($cl === null) continue;
+                $aStr = (string)(int)$rReg['anio'];
+                $mStr = (string)(int)$rReg['mes'];
+                if (!isset($instInit[$cl]['registros'][$aStr])) $instInit[$cl]['registros'][$aStr] = [];
+                if (!isset($instInit[$cl]['registros'][$aStr][$mStr])) $instInit[$cl]['registros'][$aStr][$mStr] = [];
+                $instInit[$cl]['registros'][$aStr][$mStr][$rReg['subcategoria']] = (int)$rReg['valor'];
+            }
+        }
+        $datosInstitucionalesInicial = $instInit;
+    } catch (Throwable $e) {
+        $datosInstitucionalesInicial = null;
     }
     if (!empty($_SESSION['admin_autenticado']) && $_SESSION['admin_autenticado'] === true) {
         $sesionValida = validarSesionYDispositivoActivo($pdoIndex);
@@ -64,6 +93,7 @@ $verEstilos = @filemtime(__DIR__ . '/assets/css/estilos.css') ?: '20261202_ui_v4
     <script>
         window.__ADMIN_SESION_INICIAL = <?= json_encode($adminSesionInicial, JSON_UNESCAPED_UNICODE) ?>;
         window.__GESMUJER_DATOS_SERVIDOR = <?= json_encode($datosPlataformaInicial, JSON_UNESCAPED_UNICODE) ?>;
+        window.__GESMUJER_INSTITUCIONALES_INICIAL = <?= json_encode($datosInstitucionalesInicial, JSON_UNESCAPED_UNICODE) ?>;
         window.__GESMUJER_DB = (function() {
             var cache = (window.__GESMUJER_DATOS_SERVIDOR && typeof window.__GESMUJER_DATOS_SERVIDOR === 'object')
                 ? Object.assign({}, window.__GESMUJER_DATOS_SERVIDOR)
@@ -119,11 +149,11 @@ $verEstilos = @filemtime(__DIR__ . '/assets/css/estilos.css') ?: '20261202_ui_v4
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+    <script defer src="assets/js/institucionales.js?v=<?= $verInstitucionales ?>"></script>
+    <script defer src="assets/js/tarjetas.js?v=<?= $verTarjetas ?>"></script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script defer src="assets/js/mexico_estados.js"></script>
-    <script defer src="assets/js/institucionales.js?v=<?= $verInstitucionales ?>"></script>
-    <script defer src="assets/js/tarjetas.js?v=<?= $verTarjetas ?>"></script>
     <script defer src="assets/js/admin_datos.js?v=<?= $verAdminDatos ?>"></script>
     <link rel="stylesheet" href="assets/css/estilos.css?v=<?= $verEstilos ?>">
 </head>

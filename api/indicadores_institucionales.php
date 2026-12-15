@@ -5,7 +5,6 @@ require_once __DIR__ . '/security.php';
 require_once __DIR__ . '/conexion.php';
 
 aplicarCabecerasSeguridadJson();
-iniciarSesionSegura();
 
 function responderInstJson(int $code, array $data): void
 {
@@ -218,6 +217,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 // Operaciones de escritura: requieren sesión administrativa válida + CSRF
+iniciarSesionSegura();
 $raw = file_get_contents('php://input');
 $payload = is_string($raw) && $raw !== '' ? json_decode($raw, true) : [];
 if (!is_array($payload)) {

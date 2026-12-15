@@ -1085,7 +1085,12 @@
     }
 
     cargarLocalStore();
-    sincronizarDesdeServidor(false);
+    if (window.__GESMUJER_INSTITUCIONALES_INICIAL && typeof window.__GESMUJER_INSTITUCIONALES_INICIAL === 'object') {
+        fusionarDesdeServidor(window.__GESMUJER_INSTITUCIONALES_INICIAL, true);
+        _cargaPromise = Promise.resolve(false);
+    } else {
+        sincronizarDesdeServidor(false);
+    }
 
     window.GESMujerInstitucional = {
         CATALOGO: CATALOGO,
