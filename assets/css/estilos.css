@@ -1530,14 +1530,6 @@ h1, h2, h3, h4, h5, h6,
 .grafica-barras-contenedor {
     min-width: 0;
     width: 100%;
-    overflow-x: auto;
-    overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
-}
-.grafica-canvas-inner {
-    position: relative;
-    width: 100%;
-    height: 100%;
 }
 .grafica-barras-contenedor canvas {
     max-width: 100% !important;
@@ -1692,11 +1684,13 @@ h1, h2, h3, h4, h5, h6,
         height: 270px;
     }
     .grafica-barras-contenedor {
-        height: 320px !important;
-        padding-bottom: 4px;
+        height: 340px !important;
+        overflow-x: hidden !important;
     }
-    .grafica-barras-contenedor > div {
-        height: 100% !important;
+    /* Teléfono: la gráfica "por mes" cabe completa en pantalla, sin scroll horizontal */
+    #wrapCanvasTematicoPrincipal {
+        min-width: 0 !important;
+        width: 100% !important;
     }
     .tarjetas-modal-sticky-bar {
         padding-inline: 8px !important;

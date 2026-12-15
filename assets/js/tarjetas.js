@@ -82,164 +82,85 @@
                 }
             });
 
-            const dividirEtiquetaMovil = (etiqueta, maxLinea) => {
-                if (Array.isArray(etiqueta)) return etiqueta;
-                const texto = String(etiqueta == null ? '' : etiqueta).trim();
-                if (!texto || texto.length <= maxLinea) return texto;
-                const palabras = texto.split(/\s+/);
-                if (palabras.length <= 1) return texto;
-                const lineas = [];
-                let actual = '';
-                palabras.forEach((p) => {
-                    if (!actual) {
-                        actual = p;
-                    } else if ((actual.length + 1 + p.length) <= maxLinea) {
-                        actual += ' ' + p;
-                    } else {
-                        lineas.push(actual);
-                        actual = p;
-                    }
-                });
-                if (actual) lineas.push(actual);
-                return lineas.length > 1 ? lineas : texto;
-            };
-
-            const ajustarContenedorResponsivo = (chart, reiniciarScroll) => {
-                const tipo = chart.config && chart.config.type;
-                if (tipo !== 'bar' && tipo !== 'line') return;
-                if (chart.options && chart.options.indexAxis === 'y') return;
-                const canvas = chart.canvas;
-                if (!canvas || !canvas.parentElement) return;
-
-                let innerWrap = canvas.parentElement;
-                let scrollContainer = innerWrap;
-
-                if (innerWrap.classList.contains('grafica-barras-contenedor')) {
-                    const divWrap = document.createElement('div');
-                    divWrap.className = 'grafica-canvas-inner';
-                    innerWrap.insertBefore(divWrap, canvas);
-                    divWrap.appendChild(canvas);
-                    scrollContainer = innerWrap;
-                    innerWrap = divWrap;
-                } else if (innerWrap.parentElement && innerWrap.parentElement.classList.contains('grafica-barras-contenedor')) {
-                    scrollContainer = innerWrap.parentElement;
-                } else {
-                    return;
-                }
-
-                if (reiniciarScroll) {
-                    scrollContainer.scrollLeft = 0;
-                }
-
-                if (innerWrap.id === 'wrapCanvasTematicoPrincipal') return;
-
-                const esMovil = window.innerWidth < 768;
-                const labels = Array.isArray(chart.data && chart.data.labels) ? chart.data.labels : [];
-                const numCats = Math.max(1, labels.length);
-                const datasets = Array.isArray(chart.data && chart.data.datasets) ? chart.data.datasets : [];
-                const numSeries = Math.max(1, datasets.filter(ds => !ds.hidden).length);
-
-                let maxCharsLinea = 8;
-                labels.forEach((lbl) => {
-                    const partes = esMovil ? dividirEtiquetaMovil(lbl, 13) : lbl;
-                    const arr = Array.isArray(partes) ? partes : [String(partes || '')];
-                    arr.forEach((s) => {
-                        const len = String(s || '').trim().length;
-                        if (len > maxCharsLinea) maxCharsLinea = len;
-                    });
-                });
-                maxCharsLinea = Math.min(maxCharsLinea, 18);
-
-                const anchoPorCat = numSeries === 1
-                    ? Math.max(54, Math.round(maxCharsLinea * 6.2 + 12))
-                    : Math.max(numSeries * 30 + 18, Math.round(maxCharsLinea * 6.2 + 14));
-                const anchoRequerido = Math.round(numCats * anchoPorCat + 64);
-                const anchoVisible = scrollContainer.clientWidth || Math.max(280, window.innerWidth - 48);
-
-                const nuevoMinWidth = (anchoRequerido > anchoVisible + 4) ? (anchoRequerido + 'px') : '';
-                if (innerWrap.style.minWidth !== nuevoMinWidth) {
-                    innerWrap.style.minWidth = nuevoMinWidth;
-                }
+            // Adaptación SOLO para teléfonos (< 768px): nombres largos inclinados, sin scroll.
+            // En tablet y computadora las gráficas se ven exactamente como estaban.
+            const MAX_CHARS_SIN_INCLINAR = 9;
+            const etiquetaEsLarga = (lbl) => {
+                const partes = Array.isArray(lbl) ? lbl : [lbl];
+                return partes.some(p => String(p == null ? '' : p).trim().length > MAX_CHARS_SIN_INCLINAR);
             };
 
             Chart.register({
                 id: 'adaptacionResponsivaMovil',
-                beforeInit: function(chart) {
-                    ajustarContenedorResponsivo(chart, true);
-                },
                 beforeUpdate: function(chart) {
                     const tipo = chart.config && chart.config.type;
                     if (tipo !== 'bar' && tipo !== 'line') return;
                     if (chart.options && chart.options.indexAxis === 'y') return;
 
-                    ajustarContenedorResponsivo(chart, false);
-
                     const esMovil = window.innerWidth < 768;
                     const scales = chart.options && chart.options.scales;
+                    const plugins = chart.options && chart.options.plugins;
+
+                    // --- Eje X: inclinar solo si hay nombres largos ---
                     if (scales && scales.x) {
                         if (!scales.x.ticks) scales.x.ticks = {};
-                        if (!chart._origXTickGuardado) {
-                            chart._origXTickGuardado = true;
-                            chart._origXTickCb = typeof scales.x.ticks.callback === 'function' ? scales.x.ticks.callback : null;
-                            chart._origXFontSize = scales.x.ticks.font && scales.x.ticks.font.size ? scales.x.ticks.font.size : null;
+                        const tk = scales.x.ticks;
+                        if (!chart._origX) {
+                            chart._origX = {
+                                maxRotation: tk.maxRotation,
+                                minRotation: tk.minRotation,
+                                autoSkip: tk.autoSkip,
+                                fontSize: (tk.font && typeof tk.font === 'object') ? tk.font.size : undefined
+                            };
                         }
-                        const origCb = chart._origXTickCb;
-                        scales.x.ticks.callback = function(value, index, ticks) {
-                            const raw = origCb ? origCb.call(this, value, index, ticks) : this.getLabelForValue(value);
-                            return window.innerWidth < 768 ? dividirEtiquetaMovil(raw, 13) : raw;
-                        };
-                        if (scales.x.ticks.font && typeof scales.x.ticks.font === 'object') {
-                            if (esMovil) {
-                                scales.x.ticks.font.size = Math.min(chart._origXFontSize || 10, 9.5);
-                            } else if (chart._origXFontSize) {
-                                scales.x.ticks.font.size = chart._origXFontSize;
+                        const o = chart._origX;
+                        const labels = Array.isArray(chart.data && chart.data.labels) ? chart.data.labels : [];
+                        const hayLargos = labels.some(etiquetaEsLarga);
+
+                        if (esMovil) {
+                            tk.autoSkip = false;
+                            if (hayLargos) {
+                                tk.maxRotation = 45;
+                                tk.minRotation = 45;
+                            }
+                            if (tk.font && typeof tk.font === 'object') {
+                                tk.font.size = Math.min(o.fontSize || 10, 9);
+                            }
+                        } else {
+                            tk.maxRotation = o.maxRotation;
+                            tk.minRotation = o.minRotation;
+                            tk.autoSkip = o.autoSkip;
+                            if (tk.font && typeof tk.font === 'object' && o.fontSize !== undefined) {
+                                tk.font.size = o.fontSize;
                             }
                         }
                     }
 
+                    // --- Eje Y: letra un poco menor en teléfono ---
                     if (scales && scales.y && scales.y.ticks && scales.y.ticks.font && typeof scales.y.ticks.font === 'object') {
-                        if (!chart._origYFontGuardado) {
-                            chart._origYFontGuardado = true;
-                            chart._origYFontSize = scales.y.ticks.font.size || null;
-                        }
-                        if (esMovil) {
-                            scales.y.ticks.font.size = Math.min(chart._origYFontSize || 10, 9.5);
-                        } else if (chart._origYFontSize) {
-                            scales.y.ticks.font.size = chart._origYFontSize;
-                        }
+                        if (chart._origYSize === undefined) chart._origYSize = scales.y.ticks.font.size;
+                        scales.y.ticks.font.size = esMovil ? Math.min(chart._origYSize || 10, 9) : chart._origYSize;
                     }
 
-                    const plugins = chart.options && chart.options.plugins;
+                    // --- Valores sobre las barras ---
                     if (plugins && plugins.datalabels && plugins.datalabels.font && typeof plugins.datalabels.font === 'object') {
-                        if (!chart._origDlFontGuardado) {
-                            chart._origDlFontGuardado = true;
-                            chart._origDlFontSize = plugins.datalabels.font.size || null;
-                        }
-                        if (esMovil) {
-                            plugins.datalabels.font.size = Math.min(chart._origDlFontSize || 10, 9);
-                        } else if (chart._origDlFontSize) {
-                            plugins.datalabels.font.size = chart._origDlFontSize;
-                        }
+                        if (chart._origDlSize === undefined) chart._origDlSize = plugins.datalabels.font.size;
+                        plugins.datalabels.font.size = esMovil ? Math.min(chart._origDlSize || 10, 8.5) : chart._origDlSize;
                     }
 
+                    // --- Leyenda ---
                     if (plugins && plugins.legend && plugins.legend.labels && typeof plugins.legend.labels === 'object') {
-                        if (!chart._origLegGuardado) {
-                            chart._origLegGuardado = true;
-                            chart._origLegFontSize = plugins.legend.labels.font && plugins.legend.labels.font.size ? plugins.legend.labels.font.size : null;
-                            chart._origLegPadding = plugins.legend.labels.padding || null;
+                        const lg = plugins.legend.labels;
+                        if (chart._origLg === undefined) {
+                            chart._origLg = {
+                                size: (lg.font && typeof lg.font === 'object') ? lg.font.size : undefined,
+                                padding: lg.padding
+                            };
                         }
-                        if (plugins.legend.labels.font && typeof plugins.legend.labels.font === 'object') {
-                            if (esMovil) {
-                                plugins.legend.labels.font.size = Math.min(chart._origLegFontSize || 11, 10);
-                            } else if (chart._origLegFontSize) {
-                                plugins.legend.labels.font.size = chart._origLegFontSize;
-                            }
+                        if (lg.font && typeof lg.font === 'object') {
+                            lg.font.size = esMovil ? Math.min(chart._origLg.size || 11, 10) : chart._origLg.size;
                         }
-                        if (esMovil) {
-                            plugins.legend.labels.padding = Math.min(chart._origLegPadding || 12, 10);
-                        } else if (chart._origLegPadding) {
-                            plugins.legend.labels.padding = chart._origLegPadding;
-                        }
+                        lg.padding = esMovil ? Math.min(chart._origLg.padding || 12, 10) : chart._origLg.padding;
                     }
                 }
             });
