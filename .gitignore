@@ -1,3 +1,5 @@
-# Archivos locales con credenciales y secretos (no subir a Git)
+# Archivos locales con credenciales, secretos y respaldos SQL (no subir a Git)
 .env
 .env.local
+api/config.php
+*.sql
