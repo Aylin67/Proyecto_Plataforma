@@ -1205,7 +1205,7 @@ if ($action === 'delete_user') {
         } catch (Exception $eRef4) {}
 
         $pdo->prepare("DELETE FROM admin_dispositivos WHERE id_admin = :id")->execute([':id' => $targetId]);
-        $pdo->prepare("DELETE FROM admin_codigos_sms WHERE id_admin = :id")->execute([':id' => $targetId]);
+        $pdo->prepare("DELETE FROM admin_codigos_correos WHERE id_admin = :id")->execute([':id' => $targetId]);
         $pdo->prepare("DELETE FROM administradores WHERE id_admin = :id")->execute([':id' => $targetId]);
         $pdo->commit();
 

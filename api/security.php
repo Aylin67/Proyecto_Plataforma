@@ -227,146 +227,7 @@ function validarPoliticaPassword(string $password): ?string
 
 function asegurarEsquemaSeguridad(PDO $pdo): void
 {
-    static $verificado = false;
-    if ($verificado) {
-        return;
-    }
-    $verificado = true;
-
-    if (session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['gesmujer_schema_v7_ok'])) {
-        return;
-    }
-
-    try {
-        $pdo->exec("
-            CREATE TABLE IF NOT EXISTS `auth_intentos` (
-                `id` INT NOT NULL AUTO_INCREMENT,
-                `clave_rate` VARCHAR(120) NOT NULL,
-                `intentos` INT NOT NULL DEFAULT 0,
-                `bloqueado_hasta` DATETIME NULL,
-                `actualizado_en` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                PRIMARY KEY (`id`),
-                UNIQUE KEY `uk_auth_clave_rate` (`clave_rate`)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-        ");
-
-        $pdo->exec("
-            CREATE TABLE IF NOT EXISTS `admin_dispositivos` (
-                `id_dispositivo` INT NOT NULL AUTO_INCREMENT,
-                `id_admin` INT NOT NULL,
-                `selector` VARCHAR(32) NOT NULL,
-                `token_hash` VARCHAR(64) NOT NULL,
-                `user_agent_hash` VARCHAR(64) NOT NULL,
-                `dispositivo_info` VARCHAR(180) NOT NULL,
-                `ip_ultimo` VARCHAR(45) NOT NULL,
-                `autorizado_en` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                `expira_en` DATETIME NOT NULL,
-                `ultimo_uso` DATETIME NULL,
-                `revocado` TINYINT(1) NOT NULL DEFAULT 0,
-                `revocado_en` DATETIME NULL,
-                PRIMARY KEY (`id_dispositivo`),
-                UNIQUE KEY `uk_dispositivo_selector` (`selector`),
-                KEY `idx_dispositivo_admin` (`id_admin`)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-        ");
-
-        $pdo->exec("
-            CREATE TABLE IF NOT EXISTS `admin_codigos_sms` (
-                `id_codigo` INT NOT NULL AUTO_INCREMENT,
-                `id_admin` INT NOT NULL,
-                `codigo_hash` VARCHAR(64) NOT NULL,
-                `codigo_salt` VARCHAR(32) NOT NULL,
-                `ip` VARCHAR(45) NOT NULL,
-                `intentos` INT NOT NULL DEFAULT 0,
-                `usado` TINYINT(1) NOT NULL DEFAULT 0,
-                `expira_en` DATETIME NOT NULL,
-                `creado_en` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                PRIMARY KEY (`id_codigo`),
-                KEY `idx_sms_admin_uso` (`id_admin`, `usado`, `expira_en`)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-        ");
-
-        $pdo->exec("
-            CREATE TABLE IF NOT EXISTS `admin_logs_seguridad` (
-                `id_log` INT NOT NULL AUTO_INCREMENT,
-                `id_admin` INT NULL,
-                `evento` VARCHAR(50) NOT NULL,
-                `ip` VARCHAR(45) NOT NULL,
-                `user_agent` VARCHAR(255) NOT NULL,
-                `detalles` VARCHAR(500) NOT NULL,
-                `fecha` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                PRIMARY KEY (`id_log`),
-                KEY `idx_seg_fecha` (`fecha`),
-                KEY `idx_seg_evento` (`evento`)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-        ");
-    } catch (Exception $e) {
-        error_log('Error asegurando tablas de seguridad: ' . $e->getMessage());
-    }
-
-    $columnasRequeridas = [
-        'correo'             => "ALTER TABLE `administradores` ADD COLUMN `correo` VARCHAR(150) NULL AFTER `usuario`",
-        'foto_perfil'        => "ALTER TABLE `administradores` ADD COLUMN `foto_perfil` MEDIUMTEXT NULL AFTER `nombre_completo`",
-        'login_logo'         => "ALTER TABLE `administradores` ADD COLUMN `login_logo` MEDIUMTEXT NULL AFTER `foto_perfil`",
-        'rol'                   => "ALTER TABLE `administradores` ADD COLUMN `rol` VARCHAR(20) NOT NULL DEFAULT 'usuario' AFTER `activo`",
-        'creado_por'            => "ALTER TABLE `administradores` ADD COLUMN `creado_por` INT NULL AFTER `rol`",
-        'debe_cambiar_password' => "ALTER TABLE `administradores` ADD COLUMN `debe_cambiar_password` TINYINT(1) NOT NULL DEFAULT 0 AFTER `creado_por`",
-        'reset_token_hash'   => "ALTER TABLE `administradores` ADD COLUMN `reset_token_hash` VARCHAR(64) NULL AFTER `activo`",
-        'reset_token_expira' => "ALTER TABLE `administradores` ADD COLUMN `reset_token_expira` DATETIME NULL AFTER `reset_token_hash`",
-        'ultimo_login'       => "ALTER TABLE `administradores` ADD COLUMN `ultimo_login` DATETIME NULL AFTER `reset_token_expira`",
-    ];
-
-    try {
-        $stmtCols = $pdo->query("SHOW COLUMNS FROM `administradores`");
-        $existentes = [];
-        while ($col = $stmtCols->fetch(PDO::FETCH_ASSOC)) {
-            $existentes[$col['Field']] = true;
-        }
-        $agregadoCorreo = empty($existentes['correo']);
-        foreach ($columnasRequeridas as $campo => $sqlAlter) {
-            if (empty($existentes[$campo])) {
-                $pdo->exec($sqlAlter);
-            }
-        }
-        if ($agregadoCorreo) {
-            try {
-                $pdo->exec("ALTER TABLE `administradores` ADD UNIQUE KEY `uk_admin_correo` (`correo`)");
-            } catch (Exception $e) {}
-        }
-
-        // Garantizar que siempre exista una administradora principal (la cuenta original más antigua)
-        try {
-            $hayPrincipal = (int)$pdo->query("SELECT COUNT(*) FROM `administradores` WHERE `rol` = 'admin'")->fetchColumn();
-            if ($hayPrincipal === 0) {
-                $stmtPrimero = $pdo->query("SELECT id_admin FROM `administradores` ORDER BY id_admin ASC LIMIT 1");
-                $idPrimero = $stmtPrimero ? $stmtPrimero->fetchColumn() : false;
-                if ($idPrimero) {
-                    $pdo->prepare("UPDATE `administradores` SET `rol` = 'admin' WHERE id_admin = :id")
-                        ->execute([':id' => (int)$idPrimero]);
-                }
-            }
-        } catch (Exception $e) {}
-
-        // Migrar si existía tabla temporal plataforma_config y eliminarla para no generar tablas extra
-        try {
-            $stmtChk = $pdo->query("SHOW TABLES LIKE 'plataforma_config'");
-            if ($stmtChk && $stmtChk->fetchColumn()) {
-                $stmtLogo = $pdo->query("SELECT valor FROM plataforma_config WHERE clave = 'login_logo' LIMIT 1");
-                $logoViejo = $stmtLogo ? $stmtLogo->fetchColumn() : null;
-                if (is_string($logoViejo) && $logoViejo !== '') {
-                    $pdo->prepare("UPDATE administradores SET login_logo = :logo WHERE (login_logo IS NULL OR login_logo = '') ORDER BY id_admin ASC LIMIT 1")
-                        ->execute([':logo' => $logoViejo]);
-                }
-                $pdo->exec("DROP TABLE IF EXISTS `plataforma_config`");
-            }
-        } catch (Exception $e) {}
-
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            $_SESSION['gesmujer_schema_v7_ok'] = true;
-        }
-    } catch (Exception $e) {
-        error_log('Error asegurando esquema de seguridad en administradores: ' . $e->getMessage());
-    }
+    // El esquema de la base de datos se administra directamente en MySQL (sin DDL en código).
 }
 
 function validarImagenDataUrl(string $dataUrl, int $maxBytes = 2097152): array
@@ -958,7 +819,7 @@ function generarYEnviarCodigo2FACorreo(PDO $pdo, array $admin, string $ip): arra
         ];
     }
 
-    $pdo->prepare("UPDATE admin_codigos_sms SET usado = 1 WHERE id_admin = :id AND usado = 0")
+    $pdo->prepare("UPDATE admin_codigos_correos SET usado = 1 WHERE id_admin = :id AND usado = 0")
         ->execute([':id' => $adminId]);
 
     $codigo = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
@@ -966,7 +827,7 @@ function generarYEnviarCodigo2FACorreo(PDO $pdo, array $admin, string $ip): arra
     $codigoHash = hash('sha256', $salt . ':' . $codigo);
 
     $ins = $pdo->prepare("
-        INSERT INTO admin_codigos_sms (id_admin, codigo_hash, codigo_salt, ip, intentos, usado, expira_en, creado_en)
+        INSERT INTO admin_codigos_correos (id_admin, codigo_hash, codigo_salt, ip, intentos, usado, expira_en, creado_en)
         VALUES (:id_admin, :hash, :salt, :ip, 0, 0, DATE_ADD(NOW(), INTERVAL 3 MINUTE), NOW())
     ");
     $ins->execute([
@@ -979,7 +840,7 @@ function generarYEnviarCodigo2FACorreo(PDO $pdo, array $admin, string $ip): arra
 
     $envio = enviarCorreoCodigo2FA($correo, (string)($admin['nombre_completo'] ?? ''), $codigo);
     if (!$envio['ok']) {
-        $pdo->prepare("UPDATE admin_codigos_sms SET usado = 1 WHERE id_codigo = :id")
+        $pdo->prepare("UPDATE admin_codigos_correos SET usado = 1 WHERE id_codigo = :id")
             ->execute([':id' => $idCodigo]);
         return ['ok' => false, 'error' => $envio['error']];
     }
@@ -1001,7 +862,7 @@ function verificarCodigo2FA(PDO $pdo, int $adminId, string $codigoIngresado): ar
 
     $stmt = $pdo->prepare("
         SELECT id_codigo, codigo_hash, codigo_salt, intentos
-        FROM admin_codigos_sms
+        FROM admin_codigos_correos
         WHERE id_admin = :id AND usado = 0 AND expira_en >= NOW()
         ORDER BY id_codigo DESC
         LIMIT 1
@@ -1014,7 +875,7 @@ function verificarCodigo2FA(PDO $pdo, int $adminId, string $codigoIngresado): ar
     }
 
     if ((int)$row['intentos'] >= 3) {
-        $pdo->prepare("UPDATE admin_codigos_sms SET usado = 1 WHERE id_codigo = :id")->execute([':id' => (int)$row['id_codigo']]);
+        $pdo->prepare("UPDATE admin_codigos_correos SET usado = 1 WHERE id_codigo = :id")->execute([':id' => (int)$row['id_codigo']]);
         return ['ok' => false, 'mensaje' => 'Agotaste los 3 intentos permitidos para este código. Solicita uno nuevo.'];
     }
 
@@ -1022,7 +883,7 @@ function verificarCodigo2FA(PDO $pdo, int $adminId, string $codigoIngresado): ar
     if (!hash_equals((string)$row['codigo_hash'], $hashIngresado)) {
         $nuevosIntentos = (int)$row['intentos'] + 1;
         $marcarUsado = $nuevosIntentos >= 3 ? 1 : 0;
-        $pdo->prepare("UPDATE admin_codigos_sms SET intentos = :int, usado = :usado WHERE id_codigo = :id")
+        $pdo->prepare("UPDATE admin_codigos_correos SET intentos = :int, usado = :usado WHERE id_codigo = :id")
             ->execute([':int' => $nuevosIntentos, ':usado' => $marcarUsado, ':id' => (int)$row['id_codigo']]);
         $restantes = max(0, 3 - $nuevosIntentos);
         $msg = $restantes > 0
@@ -1031,7 +892,7 @@ function verificarCodigo2FA(PDO $pdo, int $adminId, string $codigoIngresado): ar
         return ['ok' => false, 'mensaje' => $msg];
     }
 
-    $upd = $pdo->prepare("UPDATE admin_codigos_sms SET usado = 1 WHERE id_codigo = :id AND usado = 0");
+    $upd = $pdo->prepare("UPDATE admin_codigos_correos SET usado = 1 WHERE id_codigo = :id AND usado = 0");
     $upd->execute([':id' => (int)$row['id_codigo']]);
     if ($upd->rowCount() !== 1) {
         return ['ok' => false, 'mensaje' => 'Este código ya fue utilizado.'];
@@ -1585,19 +1446,7 @@ function clavesDatosPlataformaPermitidas(): array
 
 function asegurarTablaDatosPlataforma(PDO $pdo): void
 {
-    static $creada = false;
-    if ($creada) {
-        return;
-    }
-    $pdo->exec("
-        CREATE TABLE IF NOT EXISTS plataforma_datos_categorias (
-            clave VARCHAR(80) NOT NULL PRIMARY KEY,
-            datos_json LONGTEXT NOT NULL,
-            actualizado_por INT NULL,
-            actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-    ");
-    $creada = true;
+    // La tabla plataforma_datos_categorias se administra directamente en MySQL (sin DDL en código).
 }
 
 function obtenerDatosPlataformaServidor(PDO $pdo): array
